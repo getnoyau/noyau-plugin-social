@@ -1,44 +1,75 @@
-// Server side of the plugin. ctx.storage is private to this plugin and to the signed-in account.
-import { blocks, definePlugin, storedCollection } from "@getnoyau/plugin-sdk";
+// Social: follower and engagement figures of each project's social accounts. This plugin only reads.
+import { definePlugin } from "@getnoyau/plugin-sdk";
+import { addAccounts, fail, listAccounts, proposals, publicZernioAccount, removeAccount, updateAccount } from "./lib/accounts.js";
+import { dashboard } from "./lib/dashboard.js";
+import { NETWORKS, NETWORK_IDS } from "./lib/networks.js";
+import { readStatus, requestRun, runSnapshots, ZERNIO_KEY } from "./lib/sync.js";
+import { zernio } from "./lib/zernio.js";
 
-const count = async (ctx) => (await ctx.storage.get("count")) || 0;
+const PREFS = "prefs";
 
-async function greet({ name }, ctx) {
-  const total = (await count(ctx)) + 1;
-  await ctx.storage.set("count", total);
-  return { message: `${ctx.settings.greeting || "Hello"} ${String(name || "").slice(0, 60)}!`, total };
+// Accounts connected to Zernio on the supported networks; the error, if any, is returned as text.
+async function zernioAccounts(ctx) {
+  const key = await ctx.accountSecrets.get(ZERNIO_KEY);
+  if (!key) return { connected: false, accounts: [], error: null };
+  try {
+    const client = zernio(ctx, key);
+    const [accounts, profiles] = await Promise.all([client.accounts(), client.profiles()]);
+    const names = new Map(profiles.map(({ id, name }) => [id, name]));
+    return { connected: true, accounts: accounts.map((item) => publicZernioAccount({ ...item, profile: item.profile || { name: names.get(item.profileId) } })).filter(({ network }) => network), error: null };
+  } catch (error) { return { connected: true, accounts: [], error: error.message }; }
 }
 
-const summary = async (ctx) => [
-  blocks.stat("Greetings", String(await count(ctx)), "for your account"),
-  blocks.button("Reset", "reset"),
-];
+async function accountRows(ctx, project) {
+  const [accounts, status] = await Promise.all([listAccounts(ctx, project), readStatus(ctx)]);
+  return accounts.map((account) => ({ ...account, label: NETWORKS[account.network].label, status: status.accounts[account.id] || null }));
+}
+
+// Errors meant for the user keep their status; only their message crosses the worker boundary otherwise.
+const answer = (handler) => async (request, ctx) => {
+  try { return await handler(request, ctx); }
+  catch (error) {
+    if (!error.statusCode) throw error;
+    return { status: error.statusCode, body: { error: error.message, code: error.code || null } };
+  }
+};
+
+const routes = {
+  "GET /prefs": async (_request, ctx) => ({ project: (await ctx.storage.get(PREFS))?.project || null, networks: NETWORK_IDS.map((id) => ({ id, label: NETWORKS[id].label })) }),
+  "PUT /prefs": async ({ body }, ctx) => { await ctx.storage.set(PREFS, { project: String(body?.project || "").slice(0, 80) }); return { ok: true }; },
+  "GET /dashboard": ({ query }, ctx) => dashboard(ctx, query),
+  "POST /refresh": async (_request, ctx) => { await requestRun(ctx, { force: true }); return { ok: true }; },
+
+  "GET /accounts": async ({ query }, ctx) => ({ accounts: await accountRows(ctx, query.project) }),
+  "POST /accounts": async ({ body }, ctx) => {
+    const added = await addAccounts(ctx, body?.project, body?.items);
+    await requestRun(ctx);
+    return { added: added.length, accounts: await accountRows(ctx, body.project) };
+  },
+  "PATCH /accounts/:id": async ({ params, body }, ctx) => {
+    await updateAccount(ctx, body?.project, params.id, { network: body.network, handle: body.handle, zernioId: body.zernioId ?? null });
+    await requestRun(ctx);
+    return { accounts: await accountRows(ctx, body.project) };
+  },
+  "DELETE /accounts/:id": async ({ params, query }, ctx) => {
+    await removeAccount(ctx, query.project, params.id);
+    return { accounts: await accountRows(ctx, query.project) };
+  },
+  "GET /proposals": ({ query }, ctx) => proposals(ctx, query.project, zernioAccounts(ctx)),
+
+  // The key goes in and never comes back: the page only learns whether one is saved.
+  "GET /zernio": (_request, ctx) => zernioAccounts(ctx),
+  "PUT /zernio": async ({ body }, ctx) => {
+    const key = String(body?.key || "").trim();
+    if (!/^[\x21-\x7e]{8,500}$/.test(key)) throw fail("Paste the whole API key.");
+    await zernio(ctx, key).profiles();
+    await ctx.accountSecrets.set(ZERNIO_KEY, key);
+    return zernioAccounts(ctx);
+  },
+  "DELETE /zernio": async (_request, ctx) => { await ctx.accountSecrets.delete(ZERNIO_KEY); return { connected: false, accounts: [], error: null }; },
+};
 
 export default definePlugin({
-  // MCP tools: agents can call them once the plugin is enabled.
-  tools: { greet },
-  // HTTP routes under /api/plugins/hello-world/routes/...
-  routes: {
-    "GET /count": async (_request, ctx) => ({ count: await count(ctx) }),
-  },
-  // Actions: called by buttons and forms in views, or by the framed page.
-  actions: {
-    greet: (payload, ctx) => greet(payload, ctx),
-    reset: async (_payload, ctx) => { await ctx.storage.set("count", 0); return { count: 0 }; },
-  },
-  views: {
-    home: async (_payload, ctx) => blocks.view("Hello",
-      blocks.text("Each account has its own counter; the plugin only sees its own data."),
-      await summary(ctx),
-      blocks.divider(),
-      blocks.form("greet", [{ key: "name", label: "Who should we greet?", type: "text", placeholder: "Sam" }], "Greet"),
-    ),
-  },
-  widgets: {
-    counter: async (_payload, ctx) => blocks.view("Greetings", await summary(ctx)),
-  },
-  // Offline collection: readable and editable without network, synced when the device is back online.
-  offline: {
-    notes: storedCollection("notes", { validate: ({ text }) => { if (!String(text || "").trim()) throw new Error("Empty note."); return { text: String(text).slice(0, 280) }; } }),
-  },
+  routes: Object.fromEntries(Object.entries(routes).map(([path, handler]) => [path, answer(handler)])),
+  schedules: { snapshots: (ctx) => runSnapshots(ctx) },
 });

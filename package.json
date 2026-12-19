@@ -1,16 +1,21 @@
 {
-  "name": "noyau-plugin-hello-world",
+  "name": "noyau-plugin-social",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "license": "MIT",
   "scripts": {
+    "build": "node scripts/build.mjs",
     "validate": "noyau-plugin validate",
-    "test": "node --test",
+    "test": "node --test test/*.test.js",
+    "e2e": "playwright test --config e2e/playwright.config.mjs",
     "pack": "noyau-plugin pack"
   },
   "devDependencies": {
-    "@getnoyau/plugin-sdk": "^0.4.0"
+    "@getnoyau/plugin-sdk": "file:vendor/plugin-sdk",
+    "esbuild": "^0.25.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
   },
   "engines": { "node": ">=20" }
 }

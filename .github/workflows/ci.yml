@@ -17,3 +17,5 @@ jobs:
       - run: npm install --ignore-scripts --no-audit --no-fund
       - run: npm run validate
       - run: npm test
+      # The committed page must match its sources.
+      - run: node node_modules/esbuild/install.js && npm run build && git diff --exit-code -- ui

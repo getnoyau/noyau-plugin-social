@@ -1,0 +1,62 @@
+// Small controls that follow Noyau's design tokens and control heights.
+import { useId } from "react";
+
+const ICONS = {
+  refresh: "M20 11a8 8 0 0 0-14.3-4L3 9.5M3 4.5v5h5M4 13a8 8 0 0 0 14.3 4l2.7-2.5M21 19.5v-5h-5",
+  plus: "M12 5v14M5 12h14",
+  edit: "M4 20h4L19 9l-4-4L4 16v4M13.5 6.5l4 4",
+  trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
+  search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M20 20l-4-4",
+  download: "M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14",
+  up: "M12 19V5M6 11l6-6 6 6",
+  down: "M12 5v14M6 13l6 6 6-6",
+  alert: "M12 4 2.8 20h18.4L12 4M12 10v4M12 17v.01",
+};
+
+export const Icon = ({ name, size = 16 }) => <svg className="icon" viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[name]} /></svg>;
+
+export function Button({ kind = "secondary", icon, busy = false, disabled = false, children, label, ...props }) {
+  return <button type="button" className={`btn btn--${kind}${children ? "" : " btn--icon"}`} aria-label={label} title={label} aria-busy={busy || undefined} disabled={busy || disabled} {...props}>
+    {icon && <span className={busy ? "spin" : "btn-icon"}><Icon name={icon} /></span>}{children}
+  </button>;
+}
+
+export function Segmented({ label, options, value, onChange }) {
+  const move = (event) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const index = (options.findIndex((option) => option.value === value) + step + options.length) % options.length;
+    onChange(options[index].value);
+    event.currentTarget.children[index].focus();
+  };
+  return <div className="segmented" role="radiogroup" aria-label={label} onKeyDown={move}>
+    {options.map((option) => <button key={option.value} type="button" role="radio" aria-checked={option.value === value} tabIndex={option.value === value ? 0 : -1} onClick={() => onChange(option.value)}>{option.label}</button>)}
+  </div>;
+}
+
+export function Field({ label, hint, error, children }) {
+  const id = useId();
+  const note = error || hint;
+  return <div className="field">
+    <label htmlFor={id}>{label}</label>
+    {children({ id, "aria-invalid": error ? true : undefined, "aria-describedby": note ? `${id}-note` : undefined })}
+    {note && <p id={`${id}-note`} className={error ? "field-error" : "field-hint"}>{note}</p>}
+  </div>;
+}
+
+export const Banner = ({ tone = "error", children, action }) => <div className={`banner banner--${tone}`} role={tone === "error" ? "alert" : "status"}><Icon name="alert" /><p>{children}</p>{action}</div>;
+
+export const Empty = ({ title, children, action }) => <div className="empty"><h2>{title}</h2><p>{children}</p>{action}</div>;
+
+export const Skeleton = ({ height = 14, width = "100%" }) => <span className="skeleton" style={{ height, width }} />;
+
+// Change against the compared day: colour, arrow and sign all say the direction.
+export function Delta({ change, format, note }) {
+  if (!change) return <span className="delta delta--none" title="No earlier snapshot to compare with yet.">No earlier figure</span>;
+  const tone = change.value > 0 ? "up" : change.value < 0 ? "down" : "flat";
+  return <span className={`delta delta--${tone}`} title={note}>{tone !== "flat" && <Icon name={tone} size={12} />}{format(change)}</span>;
+}
+
+const TICKS = 48;
+export const TickBar = ({ share }) => <div className="ticks" aria-hidden="true">{Array.from({ length: TICKS }, (_, index) => <i key={index} className={index < Math.max(1, Math.round(share * TICKS)) ? "on" : ""} />)}</div>;

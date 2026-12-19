@@ -1,0 +1,56 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { addDays, series, snapshots, summary } from "../lib/stats.js";
+
+const today = "2026-03-01";
+const account = (entries, source = "zernio") => ({ days: snapshots(Object.fromEntries(entries.map(([back, values]) => [addDays(today, -back), { [source]: { at: 1, ...values } }]))) });
+
+test("followers: number and percentage against 7 and 30 days earlier", () => {
+  const item = account([[30, { followers: 1000 }], [7, { followers: 1200 }], [0, { followers: 1500 }]]);
+  assert.deepEqual(summary([item], { today, compare: 7 }).followersDelta, { value: 300, percent: 0.25, since: addDays(today, -7), accounts: 1, of: 1 });
+  assert.deepEqual(summary([item], { today, compare: 30 }).followersDelta, { value: 500, percent: 0.5, since: addDays(today, -30), accounts: 1, of: 1 });
+});
+
+test("a missed day uses the nearest earlier snapshot, never a later one", () => {
+  const item = account([[9, { followers: 900 }], [6, { followers: 990 }], [0, { followers: 1000 }]]);
+  const delta = summary([item], { today, compare: 7 }).followersDelta;
+  assert.equal(delta.value, 100);
+  assert.equal(delta.since, addDays(today, -9));
+  assert.equal(summary([account([[6, { followers: 990 }], [0, { followers: 1000 }]])], { today, compare: 7 }).followersDelta, null, "no earlier snapshot, no made-up delta");
+});
+
+test("today not read yet: the last snapshot stands and is compared from its own day", () => {
+  const item = account([[9, { followers: 900 }], [2, { followers: 1000 }]]);
+  assert.equal(summary([item], { today, compare: 7 }).followersDelta.value, 100);
+});
+
+test("a total compares the same accounts on both dates", () => {
+  const old = account([[7, { followers: 100 }], [0, { followers: 110 }]]);
+  const recent = account([[0, { followers: 5000 }]]);
+  const total = summary([old, recent], { today, compare: 7 });
+  assert.equal(total.followers, 5110);
+  assert.deepEqual(total.followersDelta, { value: 10, percent: 0.1, since: addDays(today, -7), accounts: 1, of: 2 });
+});
+
+test("engagement rate: interactions over views of the last 7 days, reach when there are no views", () => {
+  const days = Array.from({ length: 14 }, (_, back) => [back, { views: 100, likes: back < 7 ? 8 : 4, comments: 2 }]);
+  const result = summary([account(days)], { today, compare: 7 });
+  assert.equal(result.engagement, 0.1);
+  assert.equal(result.interactions, 70);
+  assert.ok(Math.abs(result.engagementDelta.value - 0.04) < 1e-9);
+  assert.equal(result.engagementDelta.days, 7);
+  assert.equal(summary([account([[0, { reach: 50, likes: 5 }]])], { today, compare: 7 }).engagement, 0.1);
+  assert.equal(summary([account([[0, { likes: 5 }]])], { today, compare: 7 }).engagement, null, "no audience, no rate");
+  assert.equal(summary([account([[0, { views: 0, likes: 0 }]])], { today, compare: 7 }).engagement, null);
+});
+
+test("Zernio wins over the public page for the same day", () => {
+  const [day] = snapshots({ [today]: { web: { at: 2, followers: 1200, approx: true }, zernio: { at: 1, followers: 1234 } } });
+  assert.deepEqual(day.followers, { value: 1234, source: "zernio", at: 1 });
+});
+
+test("chart: missed days carry the last value, and each point says how many accounts it counts", () => {
+  const points = series([account([[3, { followers: 10 }], [0, { followers: 12 }]]), account([[1, { followers: 100 }]])], { today, range: 7 });
+  assert.deepEqual(points.map(({ followers, accounts }) => [followers, accounts]), [[10, 1], [10, 1], [110, 2], [112, 2]]);
+  assert.deepEqual(series([], { today, range: 7 }), []);
+});

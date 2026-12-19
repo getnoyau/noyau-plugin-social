@@ -1,34 +1,32 @@
 {
   "manifestVersion": 1,
-  "id": "hello-world",
-  "name": "Hello world",
+  "id": "noyau-social",
+  "name": "Social",
   "version": "0.1.0",
-  "description": "Starter plugin: an MCP tool, a blocks view, a widget, a setting, a route, a framed page and an offline collection.",
-  "author": { "name": "Your name" },
+  "description": "Followers, engagement and their evolution for the social accounts of each project. Reads only, never posts.",
+  "author": { "name": "Noyau" },
   "license": "MIT",
-  "noyau": ">=0.286.0",
-  "icon": "icon.svg",
+  "homepage": "https://github.com/getnoyau/noyau-plugin-social",
+  "noyau": ">=0.335.0",
   "availability": "members",
-  "permissions": [],
+  "icon": "icon.svg",
+  "categories": ["marketing"],
+  "permissions": [
+    "projects:read",
+    "projects:links",
+    "secrets:account",
+    "schedules",
+    "storage:large",
+    "web:read",
+    "network:api.zernio.com"
+  ],
   "server": "server.js",
   "contributes": {
-    "tools": [
-      {
-        "name": "greet",
-        "description": "Greets someone with the greeting chosen in the plugin settings.",
-        "inputSchema": { "type": "object", "properties": { "name": { "type": "string" } }, "required": ["name"] }
-      }
-    ],
     "views": [
-      { "id": "home", "title": "Hello", "icon": "app", "nav": "sidebar", "kind": "blocks" },
-      { "id": "notes", "title": "Notes", "icon": "app", "nav": "more", "kind": "frame", "entry": "ui/index.html" }
+      { "id": "social", "title": "Social", "subtitle": "Followers and engagement", "icon": "app", "nav": "sidebar", "kind": "frame", "entry": "ui/index.html" }
     ],
-    "widgets": [{ "id": "counter", "title": "Greetings", "size": "small" }],
-    "settings": [{ "key": "greeting", "label": "Greeting", "type": "text", "default": "Hello" }],
-    "offline": {
-      "views": ["home"],
-      "actions": ["greet"],
-      "collections": [{ "name": "notes", "title": "Notes" }]
-    }
+    "schedules": [
+      { "id": "snapshots", "title": "Daily figures", "every": "6h", "scope": "account" }
+    ]
   }
 }
