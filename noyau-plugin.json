@@ -1,0 +1,34 @@
+{
+  "manifestVersion": 1,
+  "id": "hello-world",
+  "name": "Hello world",
+  "version": "0.1.0",
+  "description": "Starter plugin: an MCP tool, a blocks view, a widget, a setting, a route, a framed page and an offline collection.",
+  "author": { "name": "Your name" },
+  "license": "MIT",
+  "noyau": ">=0.286.0",
+  "icon": "icon.svg",
+  "availability": "members",
+  "permissions": [],
+  "server": "server.js",
+  "contributes": {
+    "tools": [
+      {
+        "name": "greet",
+        "description": "Greets someone with the greeting chosen in the plugin settings.",
+        "inputSchema": { "type": "object", "properties": { "name": { "type": "string" } }, "required": ["name"] }
+      }
+    ],
+    "views": [
+      { "id": "home", "title": "Hello", "icon": "app", "nav": "sidebar", "kind": "blocks" },
+      { "id": "notes", "title": "Notes", "icon": "app", "nav": "more", "kind": "frame", "entry": "ui/index.html" }
+    ],
+    "widgets": [{ "id": "counter", "title": "Greetings", "size": "small" }],
+    "settings": [{ "key": "greeting", "label": "Greeting", "type": "text", "default": "Hello" }],
+    "offline": {
+      "views": ["home"],
+      "actions": ["greet"],
+      "collections": [{ "name": "notes", "title": "Notes" }]
+    }
+  }
+}
