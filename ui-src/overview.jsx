@@ -105,8 +105,8 @@ export function Overview({ data, error, filters, onFilter, onRetry, onOpen, refr
     <div className="cards" data-columns={columnsFor(cards.length)}>{cards.map((card) => <NetworkCard key={card.id} card={card} grouped={!data.network} />)}</div>
     <div className="section-head"><h2>Trend</h2><Segmented label="Period" options={RANGES} value={filters.range} onChange={(range) => onFilter({ range })} /></div>
     <div className="charts">
-      <section className="panel chart-panel"><h3 className="caption">Followers</h3><LineChart points={data.series} measure="followers" label="Followers" whole formatAxis={axisCount} formatValue={(value) => `${count(value)} followers`} note={covered} /></section>
-      <section className="panel chart-panel"><h3 className="caption">Engagement rate, last 7 days</h3><LineChart points={data.series} measure="engagement" label="Engagement rate" fromZero formatAxis={axisPercent} formatValue={(value) => percent(value)} /></section>
+      <section className="panel chart-panel"><h3 className="caption">Followers, last {data.range} days</h3><LineChart points={data.series} measure="followers" label="Followers" whole formatAxis={axisCount} formatValue={(value) => `${count(value)} followers`} note={covered} /></section>
+      <section className="panel chart-panel"><h3 className="caption">Engagement rate, last {data.range} days</h3><LineChart points={data.series} measure="engagement" label="Engagement rate" fromZero formatAxis={axisPercent} formatValue={(value) => percent(value)} note={() => "over 7 days"} /></section>
     </div>
     <History key={`${data.network}-${data.range}`} data={data} />
   </div>;

@@ -156,7 +156,9 @@ for (const { width, theme } of LOOKS) {
     expect(await auditUi(document, {})).toEqual([]);
     await page.keyboard.press("Escape");
 
+    await expect(frame.getByRole("heading", { name: "Engagement rate, last 30 days" })).toBeVisible();
     await frame.getByRole("radio", { name: "90 days", exact: true }).click();
+    await expect(frame.getByRole("heading", { name: "Engagement rate, last 90 days" })).toBeVisible();
     await frame.getByRole("button", { name: "Show all 31 days" }).click();
     await expect(frame.locator("tbody tr")).toHaveCount(31);
     await frame.getByRole("button", { name: "Show less" }).click();

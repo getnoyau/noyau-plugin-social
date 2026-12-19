@@ -15178,12 +15178,20 @@
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "charts", children: [
         /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("section", { className: "panel chart-panel", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("h3", { className: "caption", children: "Followers" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("h3", { className: "caption", children: [
+            "Followers, last ",
+            data.range,
+            " days"
+          ] }),
           /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(LineChart, { points: data.series, measure: "followers", label: "Followers", whole: true, formatAxis: axisCount, formatValue: (value) => `${count(value)} followers`, note: covered })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("section", { className: "panel chart-panel", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("h3", { className: "caption", children: "Engagement rate, last 7 days" }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(LineChart, { points: data.series, measure: "engagement", label: "Engagement rate", fromZero: true, formatAxis: axisPercent, formatValue: (value) => percent(value) })
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("h3", { className: "caption", children: [
+            "Engagement rate, last ",
+            data.range,
+            " days"
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(LineChart, { points: data.series, measure: "engagement", label: "Engagement rate", fromZero: true, formatAxis: axisPercent, formatValue: (value) => percent(value), note: () => "over 7 days" })
         ] })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(History, { data }, `${data.network}-${data.range}`)
