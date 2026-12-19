@@ -2,12 +2,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Accounts } from "./accounts.jsx";
 import { applyContext, noyau, withQuery } from "./bridge.js";
+import { Calendar } from "./calendar.jsx";
 import { Overview } from "./overview.jsx";
 import { Banner, Button, Empty, Skeleton } from "./ui.jsx";
 import { ZernioSettings } from "./zernio.jsx";
 import "./styles.css";
 
-const TABS = [["overview", "Overview"], ["accounts", "Accounts"], ["zernio", "Zernio"]];
+const TABS = [["overview", "Overview"], ["calendar", "Calendar"], ["accounts", "Accounts"], ["zernio", "Zernio"]];
 const POLL_MS = 1500;
 
 function Tabs({ value, onChange }) {
@@ -30,6 +31,7 @@ function App() {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [startError, setStartError] = useState("");
+  const [refreshed, setRefreshed] = useState(0);
   const asked = useRef(0);
 
   const start = useCallback(() => {
@@ -60,7 +62,7 @@ function App() {
   }, [running, load, data]);
 
   const choose = (id) => { asked.current += 1; setProject(id); setData(null); setError(""); setFilters((before) => ({ ...before, network: null })); noyau.put("/prefs", { project: id }).catch(() => {}); };
-  const refresh = () => noyau.post("/refresh").then(load, (failure) => setError(failure.message));
+  const refresh = () => { setRefreshed((before) => before + 1); noyau.post("/refresh").then(load, (failure) => setError(failure.message)); };
 
   if (startError) return <main className="page"><Banner action={<Button onClick={start}>Try again</Button>}>{startError}</Banner></main>;
   if (!projects) return <main className="page" aria-busy="true"><Skeleton width={220} height={32} /><Skeleton height={120} /></main>;
@@ -72,6 +74,7 @@ function App() {
     </header>
     <Tabs value={tab} onChange={setTab} />
     {tab === "overview" && <Overview data={data} error={error} filters={filters} refreshing={running} onRetry={load} onOpen={setTab} onFilter={(change) => setFilters((before) => ({ ...before, ...change }))} />}
+    {tab === "calendar" && <Calendar key={project} project={project} refreshed={refreshed} onOpen={setTab} />}
     {tab === "accounts" && <Accounts key={project} project={project} networks={networks} sync={data?.sync} onChanged={load} />}
     {tab === "zernio" && <ZernioSettings onChanged={load} onOpen={setTab} />}
   </main>;

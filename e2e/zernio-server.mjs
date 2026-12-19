@@ -22,8 +22,10 @@ export async function startFakeZernio({ port = Number(process.env.SOCIAL_ZERNIO_
   const [key, cert] = ["key.pem", "cert.pem"].map((name) => path.join(dir, name));
   await exec("openssl", ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj", "/CN=127.0.0.1", "-addext", "subjectAltName=IP:127.0.0.1", "-keyout", key, "-out", cert]);
   const state = { requests: [] };
-  const server = https.createServer({ key: await fs.readFile(key), cert: await fs.readFile(cert) }, (request, response) => {
-    const { status, body } = answer(request.method, new URL(request.url, `https://127.0.0.1:${port}`), request.headers, state);
+  const server = https.createServer({ key: await fs.readFile(key), cert: await fs.readFile(cert) }, async (request, response) => {
+    let sent = "";
+    for await (const chunk of request.setEncoding("utf8")) sent += chunk;
+    const { status, body } = answer(request.method, new URL(request.url, `https://127.0.0.1:${port}`), request.headers, state, sent);
     setTimeout(() => response.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(body)), state.delay || 0);
   });
   await new Promise((resolve, reject) => { server.once("error", reject).listen(port, "127.0.0.1", resolve); });

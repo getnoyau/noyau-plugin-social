@@ -10,6 +10,11 @@ const ICONS = {
   download: "M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14",
   up: "M12 19V5M6 11l6-6 6 6",
   down: "M12 5v14M6 13l6 6 6-6",
+  left: "M15 5l-7 7 7 7",
+  right: "M9 5l7 7-7 7",
+  close: "M6 6l12 12M18 6 6 18",
+  check: "M5 12.5l4.5 4.5L19 7.5",
+  clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 2",
   alert: "M12 4 2.8 20h18.4L12 4M12 10v4M12 17v.01",
 };
 
@@ -45,7 +50,7 @@ export function Field({ label, hint, error, children }) {
   </div>;
 }
 
-export const Banner = ({ tone = "error", children, action }) => <div className={`banner banner--${tone}`} role={tone === "error" ? "alert" : "status"}><Icon name="alert" /><p>{children}</p>{action}</div>;
+export const Banner = ({ tone = "error", children, action }) => <div className={`banner banner--${tone}`} role={tone === "error" ? "alert" : "status"}><Icon name="alert" /><div className="banner-text">{children}</div>{action}</div>;
 
 export const Empty = ({ title, children, action }) => <div className="empty"><h2>{title}</h2><p>{children}</p>{action}</div>;
 

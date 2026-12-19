@@ -14617,7 +14617,7 @@
   });
 
   // ui-src/main.jsx
-  var import_react6 = __toESM(require_react(), 1);
+  var import_react8 = __toESM(require_react(), 1);
   var import_client = __toESM(require_client(), 1);
 
   // ui-src/accounts.jsx
@@ -14653,6 +14653,7 @@
     context: () => call("noyau:context"),
     projects: async () => (await call("noyau:core", { op: "projects.list" })).projects,
     download: (content, filename, mimeType) => call("noyau:download", { content, filename, mimeType }),
+    open: (url) => call("noyau:open", { url }),
     get: send("GET"),
     post: send("POST"),
     put: send("PUT"),
@@ -14718,6 +14719,11 @@
     download: "M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14",
     up: "M12 19V5M6 11l6-6 6 6",
     down: "M12 5v14M6 13l6 6 6-6",
+    left: "M15 5l-7 7 7 7",
+    right: "M9 5l7 7-7 7",
+    close: "M6 6l12 12M18 6 6 18",
+    check: "M5 12.5l4.5 4.5L19 7.5",
+    clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 2",
     alert: "M12 4 2.8 20h18.4L12 4M12 10v4M12 17v.01"
   };
   var Icon = ({ name, size = 16 }) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("svg", { className: "icon", viewBox: "0 0 24 24", width: size, height: size, fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("path", { d: ICONS[name] }) });
@@ -14728,7 +14734,7 @@
     ] });
   }
   function Segmented({ label, options, value, onChange }) {
-    const move = (event) => {
+    const move2 = (event) => {
       const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
       if (!step) return;
       event.preventDefault();
@@ -14736,7 +14742,7 @@
       onChange(options[index].value);
       event.currentTarget.children[index].focus();
     };
-    return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "segmented", role: "radiogroup", "aria-label": label, onKeyDown: move, children: options.map((option) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", role: "radio", "aria-checked": option.value === value, tabIndex: option.value === value ? 0 : -1, onClick: () => onChange(option.value), children: option.label }, option.value)) });
+    return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "segmented", role: "radiogroup", "aria-label": label, onKeyDown: move2, children: options.map((option) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", role: "radio", "aria-checked": option.value === value, tabIndex: option.value === value ? 0 : -1, onClick: () => onChange(option.value), children: option.label }, option.value)) });
   }
   function Field({ label, hint, error, children }) {
     const id = (0, import_react.useId)();
@@ -14749,7 +14755,7 @@
   }
   var Banner = ({ tone = "error", children, action }) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: `banner banner--${tone}`, role: tone === "error" ? "alert" : "status", children: [
     /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Icon, { name: "alert" }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { children }),
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "banner-text", children }),
     action
   ] });
   var Empty = ({ title, children, action }) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "empty", children: [
@@ -14758,12 +14764,12 @@
     action
   ] });
   var Skeleton = ({ height = 14, width = "100%" }) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "skeleton", style: { height, width } });
-  function Delta({ change, format, note }) {
+  function Delta({ change, format: format2, note }) {
     if (!change) return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "delta delta--none", title: "No earlier snapshot to compare with yet.", children: "No earlier figure" });
     const tone = change.value > 0 ? "up" : change.value < 0 ? "down" : "flat";
     return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: `delta delta--${tone}`, title: note, children: [
       tone !== "flat" && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Icon, { name: tone, size: 12 }),
-      format(change)
+      format2(change)
     ] });
   }
   var TICKS = 48;
@@ -14956,12 +14962,590 @@
     ] });
   }
 
-  // ui-src/overview.jsx
+  // ui-src/calendar.jsx
   var import_react4 = __toESM(require_react(), 1);
 
-  // ui-src/chart.jsx
-  var import_react3 = __toESM(require_react(), 1);
+  // ui-src/dates.js
+  var two = (value) => String(value).padStart(2, "0");
+  var dayKey = (date) => `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+  var timeOf = (date) => `${two(date.getHours())}:${two(date.getMinutes())}`;
+  var dateOf = (key) => /* @__PURE__ */ new Date(`${key}T00:00`);
+  var addDays = (date, days) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+  var monday = (date) => addDays(date, -((date.getDay() + 6) % 7));
+  function daysOf(mode, anchor) {
+    const date = dateOf(anchor);
+    const first = monday(mode === "month" ? new Date(date.getFullYear(), date.getMonth(), 1) : date);
+    let length = 7;
+    if (mode === "month") {
+      const last = new Date(date.getFullYear(), date.getMonth() + 1, 0);
+      while (addDays(first, length) <= last) length += 7;
+    }
+    return Array.from({ length }, (_, index) => dayKey(addDays(first, index)));
+  }
+  function move(mode, anchor, step) {
+    const date = dateOf(anchor);
+    return dayKey(mode === "month" ? new Date(date.getFullYear(), date.getMonth() + step, 1) : addDays(date, step * 7));
+  }
+  var windowOf = (days) => ({ from: dateOf(days[0]).toISOString(), to: addDays(dateOf(days.at(-1)), 1).toISOString() });
+  var format = (options) => {
+    const formatter = new Intl.DateTimeFormat("en", options);
+    return (key) => formatter.format(dateOf(key));
+  };
+  var weekday = format({ weekday: "short" });
+  var longDay = format({ weekday: "long", day: "numeric", month: "long" });
+  var monthTitle = format({ month: "long", year: "numeric" });
+  var dayMonth = format({ day: "numeric", month: "short" });
+  var weekTitle = (first, last) => `${dayMonth(first)} \u2013 ${first.slice(0, 7) === last.slice(0, 7) ? dateOf(last).getDate() : dayMonth(last)}, ${last.slice(0, 4)}`;
+  var titleOf = (mode, anchor, days) => mode === "month" ? monthTitle(anchor) : weekTitle(days[0], days[6]);
+  function proposedTime(key, now = /* @__PURE__ */ new Date()) {
+    const ten = /* @__PURE__ */ new Date(`${key}T10:00`);
+    const soon = new Date(now.getTime() + 15 * 6e4);
+    if (ten >= soon) return ten;
+    const next = new Date(soon.getFullYear(), soon.getMonth(), soon.getDate(), soon.getHours() + 1);
+    return next;
+  }
+
+  // ui-src/network-tag.jsx
   var import_jsx_runtime4 = __toESM(require_jsx_runtime(), 1);
+  var NetworkMark = ({ network }) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "mark", "data-network": network, children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(NetworkIcon, { network, size: 12 }) });
+  var NetworkTag = ({ network, children }) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: "tag", "data-network": network, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(NetworkIcon, { network, size: 12 }),
+    children
+  ] });
+
+  // ui-src/post-editor.jsx
+  var import_react3 = __toESM(require_react(), 1);
+
+  // ui-src/post-rules.js
+  var LIMITS = { instagram: 2200, tiktok: 2200, x: 280, youtube: 5e3, facebook: 63206, linkedin: 3e3, threads: 500, telegram: 4096 };
+  var TELEGRAM_CAPTION = 1024;
+  var light = (code) => code <= 4351 || code >= 8192 && code <= 8205 || code >= 8208 && code <= 8223 || code >= 8242 && code <= 8247;
+  function textLength(network, text) {
+    if (network !== "x") return [...text].length;
+    return [...text.replace(/https?:\/\/\S+/g, "x".repeat(23))].reduce((sum, letter) => sum + (light(letter.codePointAt(0)) ? 1 : 2), 0);
+  }
+  var textLimit = (network, hasMedia) => network === "telegram" && hasMedia ? TELEGRAM_CAPTION : LIMITS[network];
+  var TYPES = { mp4: "video", mov: "video", webm: "video", m4v: "video", avi: "video", gif: "gif", pdf: "document" };
+  function mediaType(url) {
+    try {
+      return TYPES[new URL(url).pathname.split(".").at(-1).toLowerCase()] || "image";
+    } catch {
+      return "image";
+    }
+  }
+  var STATUS = { draft: "Draft", scheduled: "Scheduled", approval: "Waiting for approval", publishing: "Publishing", published: "Published", failed: "Failed", cancelled: "Cancelled" };
+
+  // ui-src/post-editor.jsx
+  var import_jsx_runtime5 = __toESM(require_jsx_runtime(), 1);
+  var OPTIONS = { tiktok: "inbox", title: "", visibility: "public" };
+  var at2 = (handle) => handle ? handle.includes("/") ? handle.replace(/^.*\//, "") : `@${handle}` : "";
+  var FIELDS = ["accounts", "text", "media", "at", "consent"];
+  function Dialog({ label, onClose, children }) {
+    const box = (0, import_react3.useRef)(null);
+    (0, import_react3.useEffect)(() => {
+      const node = box.current;
+      node.showModal();
+      return () => node.close();
+    }, []);
+    return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("dialog", { ref: box, className: "dialog", "aria-label": label, onCancel: (event) => {
+      event.preventDefault();
+      onClose();
+    }, onMouseDown: (event) => {
+      if (event.target === box.current) onClose();
+    }, children });
+  }
+  var DialogHead = ({ title, post, onClose }) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("header", { className: "dialog-head", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("h2", { children: title }),
+    post && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "state", "data-status": post.status, children: STATUS[post.status] }),
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { kind: "ghost", icon: "close", label: "Close", onClick: onClose })
+  ] });
+  function MediaFields({ media, onChange, error }) {
+    const id = (0, import_react3.useId)();
+    const set = (index, change) => onChange(media.map((item, place) => place === index ? { ...item, ...change } : item));
+    return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "field", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "field-label", id, children: "Files" }),
+      media.map((item, index) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "media-row", role: "group", "aria-label": `File ${index + 1}`, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("input", { type: "text", inputMode: "url", "aria-label": "Link to the file", "aria-invalid": error ? true : void 0, placeholder: "https://example.com/image.jpg", value: item.url, onChange: (event) => set(index, { url: event.target.value, type: mediaType(event.target.value) }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("select", { "aria-label": "Type", value: item.type, onChange: (event) => set(index, { type: event.target.value }), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: "image", children: "Image" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: "video", children: "Video" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: "gif", children: "GIF" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: "document", children: "Document" })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { kind: "ghost", icon: "trash", label: `Remove file ${index + 1}`, onClick: () => onChange(media.filter((_, place) => place !== index)) })
+      ] }, index)),
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { icon: "plus", onClick: () => onChange([...media, { type: "image", url: "" }]), children: media.length ? "Add another file" : "Add a file by link" }) }),
+      error ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "field-error", children: error }) : media.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "field-hint", children: "Public links that start with https://. The networks download the files when the post goes out." })
+    ] });
+  }
+  function Counters({ networks, text, hasMedia }) {
+    if (!text) return null;
+    return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "counters", children: networks.map(([id, label]) => {
+      const [used, limit] = [textLength(id, text), textLimit(id, hasMedia)];
+      return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { className: used > limit ? "over" : void 0, children: [
+        label,
+        " ",
+        count(used),
+        " / ",
+        count(limit)
+      ] }, id);
+    }) });
+  }
+  function Editor({ project, accounts, connected, post, copy, day: day2, onSaved, onChanged, onClose }) {
+    const source = post || copy;
+    const [id, setId] = (0, import_react3.useState)(post?.id || null);
+    const start = (0, import_react3.useRef)(null);
+    if (!start.current) {
+      const time = post ? post.at ? new Date(post.at) : null : proposedTime(day2);
+      start.current = {
+        chosen: source ? source.targets.map((target) => target.id).filter((item) => item && accounts.some((account) => account.id === item)) : accounts.length === 1 ? [accounts[0].id] : [],
+        text: source?.text || "",
+        media: source?.media || [],
+        date: time ? dayKey(time) : "",
+        time: time ? timeOf(time) : "10:00",
+        options: { ...OPTIONS, ...source?.options },
+        consent: false
+      };
+    }
+    const [form, setForm] = (0, import_react3.useState)(start.current);
+    const [busy, setBusy] = (0, import_react3.useState)("");
+    const [failure, setFailure] = (0, import_react3.useState)(null);
+    const [issues, setIssues] = (0, import_react3.useState)([]);
+    const [asking, setAsking] = (0, import_react3.useState)("");
+    const set = (change) => {
+      setForm((before) => ({ ...before, ...change }));
+      setFailure(null);
+      setIssues([]);
+      setAsking("");
+    };
+    const planned = post?.status === "scheduled";
+    const listed = [...accounts, ...(post?.targets || []).filter((target) => target.id && !accounts.some((account) => account.id === target.id))];
+    const networks = [...new Map(listed.filter((account) => form.chosen.includes(account.id)).map((account) => [account.network, account.label])).entries()];
+    const has = (network) => networks.some(([item]) => item === network);
+    const dirty = JSON.stringify(form) !== JSON.stringify(start.current);
+    const close = () => dirty && !busy ? setAsking("discard") : onClose();
+    const toggle = (account) => set({ chosen: form.chosen.includes(account) ? form.chosen.filter((item) => item !== account) : [...form.chosen, account] });
+    const run = async (name, work) => {
+      setBusy(name);
+      setFailure(null);
+      setIssues([]);
+      try {
+        await work();
+      } catch (error) {
+        setFailure(error);
+        setAsking("");
+      }
+      setBusy("");
+    };
+    const body = () => {
+      const time = form.date ? /* @__PURE__ */ new Date(`${form.date}T${form.time || "10:00"}`) : null;
+      return { project, text: form.text, accounts: form.chosen, media: form.media.filter(({ url }) => url.trim()), at: time && !Number.isNaN(time.getTime()) ? time.toISOString() : null, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, options: form.options, consent: form.consent };
+    };
+    const store = async () => {
+      const reply = id ? await noyau.patch(`/posts/${id}`, body()) : await noyau.post("/posts", body());
+      if (reply.post) {
+        setId(reply.post.id);
+        start.current = form;
+      }
+      return reply;
+    };
+    const save = () => run("save", async () => {
+      const reply = await store();
+      if (reply.issues) setIssues(reply.issues);
+      else onSaved(reply.post);
+    });
+    const schedule = () => run("schedule", async () => {
+      const { post: draft } = await store();
+      onChanged();
+      const reply = await noyau.post(`/posts/${draft.id}/schedule`, { project, consent: form.consent });
+      if (reply.issues) setIssues(reply.issues);
+      else onSaved(reply.post);
+    });
+    const cancel = () => run("cancel", async () => {
+      onSaved((await noyau.post(`/posts/${id}/cancel`, { project })).post);
+    });
+    const remove = () => run("delete", async () => {
+      await noyau.delete(withQuery(`/posts/${id}`, { project }));
+      onSaved(null);
+    });
+    const fieldOf = ({ message }) => /account first|one account|to its Zernio/.test(message) ? "accounts" : /date|time at least/.test(message) ? "at" : /link|type of each|files/i.test(message) ? "media" : /agree/.test(message) ? "consent" : "";
+    const errorAt = (field) => failure && fieldOf(failure) === field ? failure.message : void 0;
+    const general = failure && !FIELDS.includes(fieldOf(failure)) ? failure.message : "";
+    return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(Dialog, { label: planned ? "Edit scheduled post" : id ? "Edit draft" : "New post", onClose: close, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(DialogHead, { title: planned ? "Edit scheduled post" : id ? "Edit draft" : "New post", post, onClose: close }),
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "dialog-body", children: [
+        general && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Banner, { children: general }),
+        issues.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(Banner, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("strong", { children: planned ? "Not changed." : "Saved as a draft, not scheduled." }),
+          issues.map(({ label, message }, index) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { children: [
+            label ? `${label}: ` : "",
+            message
+          ] }, index))
+        ] }),
+        post?.unsure && !failure && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Banner, { tone: "warning", children: "Zernio has not confirmed this post yet. It may already be scheduled." }),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "field", role: "group", "aria-label": "Accounts", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "field-label", children: "Accounts" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "choices", children: listed.map((account) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("button", { type: "button", className: "chip chip--network", "data-network": account.network, "aria-pressed": form.chosen.includes(account.id), "aria-label": `${at2(account.handle)} on ${account.label}`, onClick: () => toggle(account.id), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(NetworkMark, { network: account.network }),
+            at2(account.handle)
+          ] }, account.id)) }),
+          errorAt("accounts") ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "field-error", children: errorAt("accounts") }) : connected && listed.some((account) => form.chosen.includes(account.id) && !account.linked) && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "field-hint", children: "Link the account to Zernio in Accounts before you schedule." })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Field, { label: "Text", children: (props) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("textarea", { ...props, rows: 4, value: form.text, onChange: (event) => set({ text: event.target.value }) }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Counters, { networks, text: form.text, hasMedia: form.media.length > 0 }),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(MediaFields, { media: form.media, onChange: (media) => set({ media }), error: errorAt("media") }),
+        has("youtube") && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "form-pair", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Field, { label: "YouTube title", hint: "The first line of the text if left empty", children: (props) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("input", { ...props, type: "text", maxLength: 100, value: form.options.title, onChange: (event) => set({ options: { ...form.options, title: event.target.value } }) }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Field, { label: "YouTube visibility", children: (props) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("select", { ...props, value: form.options.visibility, onChange: (event) => set({ options: { ...form.options, visibility: event.target.value } }), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: "public", children: "Public" }),
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: "unlisted", children: "Unlisted" }),
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: "private", children: "Private" })
+          ] }) })
+        ] }),
+        has("tiktok") && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "field", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Field, { label: "On TikTok", hint: form.options.tiktok === "inbox" ? "At the chosen time TikTok puts it in your inbox. You finish and publish it in the app." : void 0, children: (props) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("select", { ...props, value: form.options.tiktok, onChange: (event) => set({ options: { ...form.options, tiktok: event.target.value }, consent: false }), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: "inbox", children: "Send to my TikTok inbox" }),
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: "public", children: "Publish for everyone" }),
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: "private", children: "Publish for me only" })
+          ] }) }),
+          form.options.tiktok !== "inbox" && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("label", { className: "check", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("input", { type: "checkbox", checked: form.consent, onChange: (event) => set({ consent: event.target.checked }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: "I have checked this post and agree to publish it on TikTok" })
+          ] }),
+          errorAt("consent") && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "field-error", children: errorAt("consent") })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "form-pair", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Field, { label: "Date", error: errorAt("at"), hint: Intl.DateTimeFormat().resolvedOptions().timeZone.replace(/_/g, " "), children: (props) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("input", { ...props, type: "date", value: form.date, onChange: (event) => set({ date: event.target.value }) }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Field, { label: "Time", children: (props) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("input", { ...props, type: "time", value: form.time, disabled: !form.date, onChange: (event) => set({ time: event.target.value }) }) })
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("footer", { className: "dialog-foot", children: [
+        asking === "discard" && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { children: "Discard your changes?" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { onClick: () => setAsking(""), children: "Keep editing" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { kind: "danger", onClick: onClose, children: "Discard" })
+        ] }),
+        asking === "cancel" && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { children: "Cancel this post? It will not be published." }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { onClick: () => setAsking(""), children: "Keep it" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { kind: "danger", busy: busy === "cancel", onClick: cancel, children: "Cancel the post" })
+        ] }),
+        asking === "delete" && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { children: "Delete this draft?" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { onClick: () => setAsking(""), children: "Keep it" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { kind: "danger", busy: busy === "delete", onClick: remove, children: "Delete draft" })
+        ] }),
+        !asking && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
+          planned && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { kind: "danger", disabled: Boolean(busy), onClick: () => setAsking("cancel"), children: "Cancel post" }),
+          !planned && post && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { kind: "ghost", icon: "trash", label: "Delete draft", disabled: Boolean(busy), onClick: () => setAsking("delete") }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "spacer" }),
+          planned ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { kind: "primary", busy: busy === "save", disabled: !dirty, onClick: save, children: "Save changes" }) : /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { kind: connected ? "secondary" : "primary", busy: busy === "save", disabled: Boolean(busy), onClick: save, children: "Save draft" }),
+            connected && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { kind: "primary", busy: busy === "schedule", disabled: Boolean(busy), onClick: schedule, children: "Schedule" })
+          ] })
+        ] })
+      ] })
+    ] });
+  }
+  function fileName(url) {
+    try {
+      return decodeURIComponent(new URL(url).pathname.split("/").at(-1)) || url;
+    } catch {
+      return url;
+    }
+  }
+  var RESULT = { published: "Published", failed: "Failed", cancelled: "Cancelled", publishing: "Publishing", pending: "Waiting" };
+  function Details({ project, post, onCopy, onSaved, onClose }) {
+    const [error, setError] = (0, import_react3.useState)("");
+    const [asking, setAsking] = (0, import_react3.useState)(false);
+    const [busy, setBusy] = (0, import_react3.useState)(false);
+    const removable = !post.external && ["cancelled", "failed"].includes(post.status) && !post.targets.some(({ status }) => status === "published");
+    const remove = async () => {
+      setBusy(true);
+      try {
+        await noyau.delete(withQuery(`/posts/${post.id}`, { project }));
+        onSaved(null);
+      } catch (failure) {
+        setError(failure.message);
+        setBusy(false);
+        setAsking(false);
+      }
+    };
+    const open = (url) => noyau.open(url).catch((failure) => setError(failure.message));
+    const time = new Date(post.at);
+    return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(Dialog, { label: "Post", onClose, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(DialogHead, { title: "Post", post, onClose }),
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "dialog-body", children: [
+        error && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Banner, { children: error }),
+        post.note && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Banner, { tone: "warning", children: post.note }),
+        post.external && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "note", children: "Created in Zernio. Change or cancel it there." }),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("p", { className: "note", children: [
+          longDay(dayKey(time)),
+          " at ",
+          timeOf(time)
+        ] }),
+        post.text && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "post-body", children: post.text }),
+        post.media.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("ul", { className: "files", children: post.media.map(({ url }) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", className: "link", onClick: () => open(url), children: fileName(url) }) }, url)) }),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("ul", { className: "results", "aria-label": "Networks", children: post.targets.map((target, index) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("li", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(NetworkTag, { network: target.network, children: target.label }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { className: "result-text", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: at2(target.handle) }),
+            target.status && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { className: target.status === "failed" ? "field-error" : "note", children: [
+              RESULT[target.status] || "",
+              target.error ? `: ${target.error}` : ""
+            ] })
+          ] }),
+          target.url && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { kind: "ghost", onClick: () => open(target.url), children: "View post" })
+        ] }, index)) })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("footer", { className: "dialog-foot", children: asking ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { children: "Delete this post from the calendar?" }),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { onClick: () => setAsking(false), children: "Keep it" }),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { kind: "danger", busy, onClick: remove, children: "Delete" })
+      ] }) : /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
+        removable && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { kind: "ghost", icon: "trash", label: "Delete from the calendar", onClick: () => setAsking(true) }),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "spacer" }),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { onClick: () => onCopy(post), children: "Copy to a new post" })
+      ] }) })
+    ] });
+  }
+  function PostEditor(props) {
+    const { post } = props;
+    const editable = !post || !post.external && ["draft", "scheduled"].includes(post.status);
+    return editable ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Editor, { ...props }, post?.id || props.copy?.id || "new") : /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Details, { ...props });
+  }
+
+  // ui-src/calendar.jsx
+  var import_jsx_runtime6 = __toESM(require_jsx_runtime(), 1);
+  var MODES = [{ value: "week", label: "Week" }, { value: "month", label: "Month" }];
+  var CELL_POSTS = 3;
+  var SYNC_MS = 6e4;
+  var NARROW = "(max-width: 759px)";
+  var STATUS_ICON = { published: "check", failed: "alert", cancelled: "close", draft: "edit", publishing: "refresh", approval: "clock" };
+  function useNarrow() {
+    const [narrow, setNarrow] = (0, import_react4.useState)(() => matchMedia(NARROW).matches);
+    (0, import_react4.useEffect)(() => {
+      const query = matchMedia(NARROW);
+      const change = () => setNarrow(query.matches);
+      query.addEventListener("change", change);
+      return () => query.removeEventListener("change", change);
+    }, []);
+    return narrow;
+  }
+  var networksOf = (post) => [...new Map(post.targets.map((target) => [target.network, target.label])).entries()].map(([id, label]) => ({ id, label }));
+  var summaryOf = (post) => post.text.replace(/\s+/g, " ").trim() || plural(post.media.length, "file");
+  var stateOf = (post) => post.unsure ? "Not confirmed" : STATUS[post.status];
+  function PostButton({ post, detailed = false, onOpen }) {
+    const networks = networksOf(post);
+    const time = post.at ? timeOf(new Date(post.at)) : null;
+    const icon = post.unsure ? "alert" : STATUS_ICON[post.status];
+    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
+      "button",
+      {
+        type: "button",
+        className: `post${detailed ? " post--detailed" : ""}`,
+        "data-status": post.unsure ? "unsure" : post.status,
+        "data-network": networks[0]?.id,
+        "aria-label": [time, summaryOf(post), networks.map(({ label }) => label).join(" and "), stateOf(post)].filter(Boolean).join(", "),
+        onClick: () => onOpen(post),
+        children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "post-head", children: [
+            networks.length ? networks.map(({ id }) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(NetworkMark, { network: id }, id)) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "mark" }),
+            time && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("time", { children: time }),
+            icon && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "post-state", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Icon, { name: icon, size: 12 }) })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "post-text", children: summaryOf(post) }),
+          detailed && (post.status !== "scheduled" || post.unsure) && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "post-status", children: stateOf(post) })
+        ]
+      }
+    );
+  }
+  var AddButton = ({ day: day2, onAdd }) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Button, { kind: "ghost", icon: "plus", label: `New post on ${longDay(day2)}`, onClick: () => onAdd(day2) });
+  function MonthGrid({ days, anchor, today, byDay, onOpen, onAdd, onWeek }) {
+    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "month", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "month-head", "aria-hidden": "true", children: days.slice(0, 7).map((day2) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: weekday(day2) }, day2)) }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("ul", { className: "month-days", children: days.map((day2) => {
+        const posts = byDay.get(day2) || [];
+        const shown = posts.length > CELL_POSTS ? posts.slice(0, CELL_POSTS - 1) : posts;
+        return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("li", { className: "cell", "aria-label": longDay(day2), "data-outside": day2.slice(0, 7) !== anchor.slice(0, 7) || void 0, "data-today": day2 === today || void 0, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "cell-head", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "cell-day", children: dateOf(day2).getDate() }),
+            day2 >= today && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(AddButton, { day: day2, onAdd })
+          ] }),
+          shown.map((post) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(PostButton, { post, onOpen }, post.id)),
+          posts.length > shown.length && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { type: "button", className: "more", onClick: () => onWeek(day2), children: [
+            posts.length - shown.length,
+            " more"
+          ] })
+        ] }, day2);
+      }) })
+    ] });
+  }
+  function WeekGrid({ days, today, byDay, onOpen, onAdd }) {
+    return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("ul", { className: "week", children: days.map((day2) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("li", { className: "week-day", "aria-label": longDay(day2), "data-today": day2 === today || void 0, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "cell-head", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "week-name", children: weekday(day2) }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "cell-day", children: dateOf(day2).getDate() }),
+        day2 >= today && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(AddButton, { day: day2, onAdd })
+      ] }),
+      (byDay.get(day2) || []).map((post) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(PostButton, { post, detailed: true, onOpen }, post.id))
+    ] }, day2)) });
+  }
+  function PhoneMonth({ days, anchor, today, byDay, selected, onSelect, onOpen, onAdd }) {
+    const posts = byDay.get(selected) || [];
+    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "month month--phone", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "month-head", "aria-hidden": "true", children: days.slice(0, 7).map((day2) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: weekday(day2).slice(0, 1) }, day2)) }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "month-days", children: days.map((day2) => {
+          const list = byDay.get(day2) || [];
+          const networks = [...new Set(list.flatMap((post) => post.targets.map(({ network }) => network)))];
+          return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { type: "button", className: "cell", "aria-pressed": day2 === selected, "aria-label": `${longDay(day2)}${list.length ? `, ${plural(list.length, "post")}` : ""}`, "data-outside": day2.slice(0, 7) !== anchor.slice(0, 7) || void 0, "data-today": day2 === today || void 0, onClick: () => onSelect(day2), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "cell-day", children: dateOf(day2).getDate() }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "dots", children: [
+              networks.slice(0, 4).map((network) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("i", { "data-network": network }, network)),
+              list.length > 0 && !networks.length && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("i", {})
+            ] })
+          ] }, day2);
+        }) })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(DayList, { day: selected, today, posts, onOpen, onAdd })
+    ] });
+  }
+  var DayList = ({ day: day2, today, posts, onOpen, onAdd }) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: "day", "aria-label": longDay(day2), "data-today": day2 === today || void 0, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("header", { className: "day-head", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h3", { children: longDay(day2) }),
+      day2 >= today && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(AddButton, { day: day2, onAdd })
+    ] }),
+    posts.length ? posts.map((post) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(PostButton, { post, detailed: true, onOpen }, post.id)) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "note", children: "No posts" })
+  ] });
+  var PhoneWeek = ({ days, byDay, ...props }) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "agenda", children: days.map((day2) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(DayList, { day: day2, posts: byDay.get(day2) || [], ...props }, day2)) });
+  function Calendar({ project, refreshed, onOpen }) {
+    const narrow = useNarrow();
+    const today = dayKey(/* @__PURE__ */ new Date());
+    const [mode, setMode] = (0, import_react4.useState)("month");
+    const [anchor, setAnchor] = (0, import_react4.useState)(today);
+    const [selected, setSelected] = (0, import_react4.useState)(today);
+    const [network, setNetwork] = (0, import_react4.useState)(null);
+    const [data, setData] = (0, import_react4.useState)(null);
+    const [error, setError] = (0, import_react4.useState)("");
+    const [syncing, setSyncing] = (0, import_react4.useState)(false);
+    const [editing, setEditing] = (0, import_react4.useState)(null);
+    const asked = (0, import_react4.useRef)(0);
+    const days = daysOf(mode, anchor);
+    const { from, to } = windowOf(days);
+    const load = (0, import_react4.useCallback)(async ({ quick = true } = {}) => {
+      const ticket = ++asked.current;
+      const mine = () => ticket === asked.current;
+      const query = { project, from, to };
+      setSyncing(true);
+      try {
+        if (quick) {
+          const saved2 = await noyau.get(withQuery("/calendar", query));
+          if (mine()) setData((before) => ({ ...saved2, posts: [...saved2.posts, ...before?.key === from + to ? before.posts.filter(({ external }) => external) : []], key: from + to }));
+        }
+        const { error: late, ...fresh } = await noyau.post("/calendar/sync", query);
+        if (mine()) {
+          setData({ ...fresh, key: from + to });
+          setError(late || "");
+        }
+      } catch (failure) {
+        if (mine()) setError(failure.message);
+      }
+      if (mine()) setSyncing(false);
+    }, [project, from, to]);
+    (0, import_react4.useEffect)(() => {
+      load();
+      return () => {
+        asked.current += 1;
+      };
+    }, [load, refreshed]);
+    (0, import_react4.useEffect)(() => {
+      const timer = setInterval(() => {
+        if (document.visibilityState === "visible") load({ quick: false });
+      }, SYNC_MS);
+      return () => clearInterval(timer);
+    }, [load]);
+    const go = (day2) => {
+      setAnchor(day2);
+      setSelected(day2);
+    };
+    const step = (by) => go(move(mode, anchor, by));
+    const add = (day2) => setEditing({ day: day2 });
+    const saved = (post) => {
+      setEditing(null);
+      if (post?.at) {
+        const day2 = dayKey(new Date(post.at));
+        if (!days.includes(day2)) return go(day2);
+        setSelected(day2);
+      }
+      return load();
+    };
+    if (!data) return error ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Banner, { action: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Button, { onClick: () => load(), children: "Try again" }), children: error }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "stack", "aria-busy": "true", "aria-label": "Reading the calendar", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Skeleton, { width: "50%", height: 32 }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Skeleton, { height: 420 })
+    ] });
+    if (!data.accounts.length && !data.posts.length && !data.undated.length) return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Empty, { title: "No accounts yet", action: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Button, { kind: "primary", onClick: () => onOpen("accounts"), children: "Add accounts" }), children: "Add this project's social accounts to plan posts for them." });
+    const all = [...data.posts, ...data.undated];
+    const networks = [...new Map([...data.accounts.map((account) => [account.network, account.label]), ...all.flatMap((post) => post.targets.map((target) => [target.network, target.label]))]).entries()];
+    const active = networks.some(([id]) => id === network) ? network : null;
+    const matches = (post) => !active || post.targets.some((target) => target.network === active);
+    const byDay = /* @__PURE__ */ new Map();
+    for (const post of data.posts.filter(matches)) {
+      const day2 = dayKey(new Date(post.at));
+      byDay.set(day2, [...byDay.get(day2) || [], post]);
+    }
+    const undated = data.undated.filter(matches);
+    const count2 = data.posts.filter((post) => matches(post) && (mode === "week" || dayKey(new Date(post.at)).slice(0, 7) === anchor.slice(0, 7))).length;
+    const common = { days, anchor, today, byDay, onOpen: (post) => setEditing({ post }), onAdd: add };
+    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "stack", children: [
+      error && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Banner, { action: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Button, { onClick: () => load(), children: "Try again" }), children: error }),
+      !data.connected && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Banner, { tone: "warning", action: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Button, { onClick: () => onOpen("zernio"), children: "Connect Zernio" }), children: "You can write drafts now. Connect Zernio to schedule them." }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "toolbar", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "chips", role: "group", "aria-label": "Network", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "chip", "aria-pressed": !active, onClick: () => setNetwork(null), children: "All" }),
+          networks.map(([id, label]) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { type: "button", className: "chip chip--network", "data-network": id, "aria-pressed": active === id, onClick: () => setNetwork(active === id ? null : id), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(NetworkMark, { network: id }),
+            label
+          ] }, id))
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Segmented, { label: "View", options: MODES, value: mode, onChange: (value) => {
+          setMode(value);
+          setAnchor(selected);
+        } })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: "panel", "aria-label": "Calendar", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("header", { className: "calendar-head", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h2", { "aria-live": "polite", children: titleOf(mode, anchor, days) }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "calendar-nav", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Button, { kind: "ghost", icon: "left", label: `Previous ${mode}`, onClick: () => step(-1) }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Button, { onClick: () => go(today), children: "Today" }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Button, { kind: "ghost", icon: "right", label: `Next ${mode}`, onClick: () => step(1) })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Button, { kind: "primary", icon: "plus", onClick: () => add(selected >= today ? selected : today), children: "New post" })
+        ] }),
+        mode === "month" ? narrow ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(PhoneMonth, { ...common, selected, onSelect: setSelected }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(MonthGrid, { ...common, onWeek: (day2) => {
+          setMode("week");
+          go(day2);
+        } }) : narrow ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(PhoneWeek, { ...common }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(WeekGrid, { ...common }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("footer", { className: "strip", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: plural(count2, "post") }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: syncing ? "Updating\u2026" : data.connected && !error ? "Up to date with Zernio" : "" })
+        ] })
+      ] }),
+      undated.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: "panel", "aria-label": "Drafts without a date", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("header", { className: "panel-head", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h2", { children: "Drafts without a date" }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "undated", children: undated.map((post) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(PostButton, { post, detailed: true, onOpen: (item) => setEditing({ post: item }) }, post.id)) })
+      ] }),
+      editing && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(PostEditor, { project, accounts: data.accounts, connected: data.connected, post: editing.post, day: editing.day, copy: editing.copy, onCopy: (post) => setEditing({ copy: post, day: today }), onSaved: saved, onChanged: () => load(), onClose: () => setEditing(null) })
+    ] });
+  }
+
+  // ui-src/overview.jsx
+  var import_react6 = __toESM(require_react(), 1);
+
+  // ui-src/chart.jsx
+  var import_react5 = __toESM(require_react(), 1);
+  var import_jsx_runtime7 = __toESM(require_jsx_runtime(), 1);
   var HEIGHT = 168;
   var PAD = { top: 12, right: 12, bottom: 24, left: 46 };
   function scale(min, max, fromZero) {
@@ -14984,17 +15568,17 @@
     return ticks;
   }
   function LineChart({ points, measure, label, formatAxis, formatValue, fromZero = false, whole: whole2 = false, note }) {
-    const box = (0, import_react3.useRef)(null);
+    const box = (0, import_react5.useRef)(null);
     const fill = `fill-${measure}`;
-    const [width, setWidth] = (0, import_react3.useState)(0);
-    const [hover, setHover] = (0, import_react3.useState)(null);
-    (0, import_react3.useEffect)(() => {
+    const [width, setWidth] = (0, import_react5.useState)(0);
+    const [hover, setHover] = (0, import_react5.useState)(null);
+    (0, import_react5.useEffect)(() => {
       const observer = new ResizeObserver(([entry]) => setWidth(Math.floor(entry.contentRect.width)));
       observer.observe(box.current);
       return () => observer.disconnect();
     }, []);
     const known = points.map((point2, index) => ({ index, value: point2[measure] })).filter(({ value }) => value !== null);
-    if (!known.length) return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { ref: box, className: "chart chart--empty", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: "No data yet for this period." }) });
+    if (!known.length) return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { ref: box, className: "chart chart--empty", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { children: "No data yet for this period." }) });
     const values = known.map(({ value }) => value);
     const ticks = scale(Math.min(...values), Math.max(...values), fromZero).filter((value) => !whole2 || Number.isInteger(value));
     const [low, high] = [ticks[0], ticks.at(-1)];
@@ -15013,37 +15597,37 @@
       if (event.key === "Escape") setHover(null);
       if (!step) return;
       event.preventDefault();
-      const at2 = known.indexOf(active || known.at(-1));
-      setHover(known[Math.min(known.length - 1, Math.max(0, active ? at2 + step : at2))].index);
+      const at3 = known.indexOf(active || known.at(-1));
+      setHover(known[Math.min(known.length - 1, Math.max(0, active ? at3 + step : at3))].index);
     };
     const last = known.at(-1);
     const summary = `${label}: from ${formatValue(values[0])} on ${shortDate(points[known[0].index].date)} to ${formatValue(last.value)} on ${shortDate(points[last.index].date)}`;
-    return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { ref: box, className: "chart", children: [
-      width > 0 && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("svg", { width, height: HEIGHT, role: "img", "aria-label": summary, tabIndex: 0, onPointerMove: point, onPointerDown: point, onPointerLeave: () => setHover(null), onKeyDown: keys, onBlur: () => setHover(null), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("defs", { children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("linearGradient", { id: fill, x1: "0", y1: "0", x2: "0", y2: "1", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("stop", { offset: "0", className: "chart-fill-top" }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("stop", { offset: "1", className: "chart-fill-end" })
+    return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { ref: box, className: "chart", children: [
+      width > 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("svg", { width, height: HEIGHT, role: "img", "aria-label": summary, tabIndex: 0, onPointerMove: point, onPointerDown: point, onPointerLeave: () => setHover(null), onKeyDown: keys, onBlur: () => setHover(null), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("defs", { children: /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("linearGradient", { id: fill, x1: "0", y1: "0", x2: "0", y2: "1", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("stop", { offset: "0", className: "chart-fill-top" }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("stop", { offset: "1", className: "chart-fill-end" })
         ] }) }),
-        ticks.map((value) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("g", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("line", { className: "chart-grid", x1: PAD.left, x2: width - PAD.right, y1: y(value), y2: y(value) }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("text", { className: "chart-label", x: PAD.left - 8, y: y(value) + 4, textAnchor: "end", children: formatAxis(value, ticks[1] - ticks[0] || 1) })
+        ticks.map((value) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("g", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("line", { className: "chart-grid", x1: PAD.left, x2: width - PAD.right, y1: y(value), y2: y(value) }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("text", { className: "chart-label", x: PAD.left - 8, y: y(value) + 4, textAnchor: "end", children: formatAxis(value, ticks[1] - ticks[0] || 1) })
         ] }, value)),
-        dates.map((index, order) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("text", { className: "chart-label", x: x(index), y: HEIGHT - 6, textAnchor: dates.length === 1 ? "middle" : order === 0 ? "start" : order === dates.length - 1 ? "end" : "middle", children: shortDate(points[index].date) }, index)),
-        known.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("path", { d: `${line}L${x(last.index).toFixed(1)} ${base}L${x(known[0].index).toFixed(1)} ${base}Z`, fill: `url(#${fill})` }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("path", { className: "chart-line", d: line }),
-        active && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("line", { className: "chart-cross", x1: x(active.index), x2: x(active.index), y1: PAD.top, y2: base }),
-        (active || known.length === 1) && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("circle", { className: "chart-dot", cx: x((active || last).index), cy: y((active || last).value), r: "4" })
+        dates.map((index, order) => /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("text", { className: "chart-label", x: x(index), y: HEIGHT - 6, textAnchor: dates.length === 1 ? "middle" : order === 0 ? "start" : order === dates.length - 1 ? "end" : "middle", children: shortDate(points[index].date) }, index)),
+        known.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("path", { d: `${line}L${x(last.index).toFixed(1)} ${base}L${x(known[0].index).toFixed(1)} ${base}Z`, fill: `url(#${fill})` }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("path", { className: "chart-line", d: line }),
+        active && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("line", { className: "chart-cross", x1: x(active.index), x2: x(active.index), y1: PAD.top, y2: base }),
+        (active || known.length === 1) && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("circle", { className: "chart-dot", cx: x((active || last).index), cy: y((active || last).value), r: "4" })
       ] }),
-      active && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "chart-tip", style: x(active.index) > width / 2 ? { right: width - x(active.index) + 10 } : { left: x(active.index) + 10 }, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("strong", { children: formatValue(active.value) }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: shortDate(points[active.index].date) }),
-        note?.(points[active.index]) && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: note(points[active.index]) })
+      active && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "chart-tip", style: x(active.index) > width / 2 ? { right: width - x(active.index) + 10 } : { left: x(active.index) + 10 }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("strong", { children: formatValue(active.value) }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: shortDate(points[active.index].date) }),
+        note?.(points[active.index]) && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: note(points[active.index]) })
       ] })
     ] });
   }
 
   // ui-src/overview.jsx
-  var import_jsx_runtime5 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime8 = __toESM(require_jsx_runtime(), 1);
   var ROWS = 8;
   var SOURCES = { zernio: "Zernio", web: "Public page" };
   var COMPARE = [{ value: 7, label: "vs 7 days" }, { value: 30, label: "vs 30 days" }];
@@ -15057,162 +15641,162 @@
   }
   var rateNote = (delta) => delta ? `Earlier rate computed from ${plural(delta.days, "day")} of figures` : void 0;
   function Figure({ caption, value, children }) {
-    return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "figure", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "caption", children: caption }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("strong", { className: "figure-value", children: value ?? "\u2014" }),
+    return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "figure", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "caption", children: caption }),
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("strong", { className: "figure-value", children: value ?? "\u2014" }),
       children
     ] });
   }
   function NetworkCard({ card, grouped }) {
     const handles = card.handles.map((handle) => `@${handle.replace(/^.*\//, "")}`).join(", ");
-    return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("article", { className: "card", "data-network": card.network, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("header", { className: "card-head", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(NetworkIcon, { network: card.network }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("h3", { children: grouped ? card.label : handles }),
-        grouped && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "card-handle", title: handles, children: card.handles.length > 1 ? plural(card.handles.length, "account") : handles })
+    return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("article", { className: "card", "data-network": card.network, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("header", { className: "card-head", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(NetworkIcon, { network: card.network }),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("h3", { children: grouped ? card.label : handles }),
+        grouped && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "card-handle", title: handles, children: card.handles.length > 1 ? plural(card.handles.length, "account") : handles })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "card-main", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "caption", children: "Followers" }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("strong", { className: "card-value", children: card.followers === null ? "\u2014" : `${card.approx ? "\u2248 " : ""}${count(card.followers)}` }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Delta, { change: card.followersDelta, format: followersChange, note: followersNote(card.followersDelta) })
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "card-main", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "caption", children: "Followers" }),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("strong", { className: "card-value", children: card.followers === null ? "\u2014" : `${card.approx ? "\u2248 " : ""}${count(card.followers)}` }),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Delta, { change: card.followersDelta, format: followersChange, note: followersNote(card.followersDelta) })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "card-share", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(TickBar, { share: card.share || 0 }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "caption", children: card.share === null ? "No share yet" : `${percent(card.share, 0)} of followers` })
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "card-share", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(TickBar, { share: card.share || 0 }),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "caption", children: card.share === null ? "No share yet" : `${percent(card.share, 0)} of followers` })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("dl", { className: "card-rate", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("dt", { className: "caption", children: "Engagement" }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("dd", { children: card.engagement === null ? "\u2014" : percent(card.engagement) }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("dd", { children: card.engagementDelta ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Delta, { change: card.engagementDelta, format: rateChange, note: rateNote(card.engagementDelta) }) : null })
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("dl", { className: "card-rate", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("dt", { className: "caption", children: "Engagement" }),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("dd", { children: card.engagement === null ? "\u2014" : percent(card.engagement) }),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("dd", { children: card.engagementDelta ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Delta, { change: card.engagementDelta, format: rateChange, note: rateNote(card.engagementDelta) }) : null })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("footer", { className: "strip", title: card.errors[0], children: card.errors.length ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "strip-error", children: card.errors[0] }) : /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: card.updatedAt ? `${SOURCES[card.source]} \xB7 ${ago(card.updatedAt)}` : "Not read yet" }) })
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("footer", { className: "strip", title: card.errors[0], children: card.errors.length ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "strip-error", children: card.errors[0] }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: card.updatedAt ? `${SOURCES[card.source]} \xB7 ${ago(card.updatedAt)}` : "Not read yet" }) })
     ] });
   }
   function History({ data }) {
-    const [all, setAll] = (0, import_react4.useState)(false);
+    const [all, setAll] = (0, import_react6.useState)(false);
     const rows = data.series.map((point, index) => ({ ...point, change: index && point.followers !== null && data.series[index - 1].followers !== null && data.series[index - 1].accounts === point.accounts ? point.followers - data.series[index - 1].followers : null })).reverse();
     const save = () => noyau.download(["date,followers,engagement_rate,interactions_7_days", ...data.series.map((point) => [point.date, point.followers ?? "", point.engagement === null ? "" : point.engagement.toFixed(4), point.interactions ?? ""].join(","))].join("\n"), `social-${data.today}.csv`, "text/csv");
-    return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("section", { className: "panel", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("header", { className: "panel-head", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("h2", { children: "Daily history" }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "table-wrap", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("table", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("tr", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("th", { children: "Date" }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("th", { children: "Followers" }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("th", { children: "Change" }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("th", { children: "Engagement" }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("th", { className: "wide", children: "Interactions, 7 days" })
+    return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("section", { className: "panel", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("header", { className: "panel-head", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("h2", { children: "Daily history" }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "table-wrap", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("table", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("tr", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("th", { children: "Date" }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("th", { children: "Followers" }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("th", { children: "Change" }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("th", { children: "Engagement" }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("th", { className: "wide", children: "Interactions, 7 days" })
         ] }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("tbody", { children: (all ? rows : rows.slice(0, ROWS)).map((row) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("tr", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("td", { children: shortDate(row.date) }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("td", { children: row.followers === null ? "\u2014" : count(row.followers) }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("td", { children: row.change === null ? "\u2014" : /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: row.change > 0 ? "up" : row.change < 0 ? "down" : "", children: row.change ? signed(count(Math.abs(row.change)), row.change) : "0" }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("td", { children: row.engagement === null ? "\u2014" : percent(row.engagement) }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("td", { className: "wide", children: row.interactions === null ? "\u2014" : count(row.interactions) })
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("tbody", { children: (all ? rows : rows.slice(0, ROWS)).map((row) => /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("tr", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("td", { children: shortDate(row.date) }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("td", { children: row.followers === null ? "\u2014" : count(row.followers) }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("td", { children: row.change === null ? "\u2014" : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: row.change > 0 ? "up" : row.change < 0 ? "down" : "", children: row.change ? signed(count(Math.abs(row.change)), row.change) : "0" }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("td", { children: row.engagement === null ? "\u2014" : percent(row.engagement) }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("td", { className: "wide", children: row.interactions === null ? "\u2014" : count(row.interactions) })
         ] }, row.date)) })
       ] }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("footer", { className: "strip strip--actions", children: [
-        rows.length > ROWS && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { kind: "ghost", onClick: () => setAll(!all), children: all ? "Show less" : `Show all ${rows.length} days` }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { kind: "ghost", icon: "download", onClick: save, children: "Export CSV" })
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("footer", { className: "strip strip--actions", children: [
+        rows.length > ROWS && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Button, { kind: "ghost", onClick: () => setAll(!all), children: all ? "Show less" : `Show all ${rows.length} days` }),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Button, { kind: "ghost", icon: "download", onClick: save, children: "Export CSV" })
       ] })
     ] });
   }
   function Loading() {
-    return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "stack", "aria-busy": "true", "aria-label": "Reading figures", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "panel figures", children: [0, 1, 2].map((index) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "figure", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Skeleton, { width: "50%", height: 12 }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Skeleton, { width: "70%", height: 32 }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Skeleton, { width: "40%" })
+    return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "stack", "aria-busy": "true", "aria-label": "Reading figures", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "panel figures", children: [0, 1, 2].map((index) => /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "figure", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Skeleton, { width: "50%", height: 12 }),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Skeleton, { width: "70%", height: 32 }),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Skeleton, { width: "40%" })
       ] }, index)) }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "cards", "data-columns": "3", children: [0, 1, 2].map((index) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "card card--loading", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Skeleton, { width: "50%" }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Skeleton, { width: "70%", height: 28 }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Skeleton, {}),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Skeleton, { width: "60%" })
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "cards", "data-columns": "3", children: [0, 1, 2].map((index) => /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "card card--loading", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Skeleton, { width: "50%" }),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Skeleton, { width: "70%", height: 28 }),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Skeleton, {}),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Skeleton, { width: "60%" })
       ] }, index)) })
     ] });
   }
   var columnsFor = (cards) => ({ 1: 1, 2: 2, 3: 3, 4: 4, 5: 3, 6: 3, 7: 4, 8: 4 })[cards] || (cards % 3 === 1 ? 4 : 3);
   function Overview({ data, error, filters, onFilter, onRetry, onOpen, refreshing }) {
-    if (!data) return error ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Banner, { action: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { onClick: onRetry, children: "Try again" }), children: error }) : /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Loading, {});
-    if (!data.accounts) return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Empty, { title: "No data yet", action: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { kind: "primary", onClick: () => onOpen("accounts"), children: "Add accounts" }), children: "Add this project's social accounts to follow their audience here." });
+    if (!data) return error ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Banner, { action: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Button, { onClick: onRetry, children: "Try again" }), children: error }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Loading, {});
+    if (!data.accounts) return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Empty, { title: "No data yet", action: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Button, { kind: "primary", onClick: () => onOpen("accounts"), children: "Add accounts" }), children: "Add this project's social accounts to follow their audience here." });
     if (!data.hasData) {
-      if (refreshing) return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "note", role: "status", children: "Reading the first figures. This takes up to a minute." }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Loading, {})
+      if (refreshing) return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(import_jsx_runtime8.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "note", role: "status", children: "Reading the first figures. This takes up to a minute." }),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Loading, {})
       ] });
-      return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
-        (error || data.sync.error) && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Banner, { children: error || data.sync.error }),
-        data.zernio ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Empty, { title: "No data yet", action: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { kind: "primary", onClick: () => onOpen("accounts"), children: "Review accounts" }), children: "None of this project's accounts could be read. Link each one to its Zernio account." }) : /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Empty, { title: "No data yet", action: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { kind: "primary", onClick: () => onOpen("zernio"), children: "Connect Zernio" }), children: "Connect Zernio to read followers and engagement of this project's accounts every day." })
+      return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(import_jsx_runtime8.Fragment, { children: [
+        (error || data.sync.error) && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Banner, { children: error || data.sync.error }),
+        data.zernio ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Empty, { title: "No data yet", action: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Button, { kind: "primary", onClick: () => onOpen("accounts"), children: "Review accounts" }), children: "None of this project's accounts could be read. Link each one to its Zernio account." }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Empty, { title: "No data yet", action: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Button, { kind: "primary", onClick: () => onOpen("zernio"), children: "Connect Zernio" }), children: "Connect Zernio to read followers and engagement of this project's accounts every day." })
       ] });
     }
     const { total, cards } = data;
     const covered = (point) => point.accounts < data.series.at(-1).accounts ? `${point.accounts} of ${plural(data.series.at(-1).accounts, "account")}` : null;
     const scope = data.network ? data.networks.find(({ id }) => id === data.network).label : "All networks";
-    return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "stack", children: [
-      (error || data.sync.error) && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Banner, { action: error ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { onClick: onRetry, children: "Try again" }) : null, children: error || data.sync.error }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "toolbar", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "chips", role: "group", "aria-label": "Network", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", className: "chip", "aria-pressed": !data.network, onClick: () => onFilter({ network: null }), children: "All" }),
-          data.networks.map(({ id, label }) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("button", { type: "button", className: "chip", "aria-pressed": data.network === id, onClick: () => onFilter({ network: id }), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(NetworkIcon, { network: id, size: 14 }),
+    return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "stack", children: [
+      (error || data.sync.error) && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Banner, { action: error ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Button, { onClick: onRetry, children: "Try again" }) : null, children: error || data.sync.error }),
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "toolbar", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "chips", role: "group", "aria-label": "Network", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", className: "chip", "aria-pressed": !data.network, onClick: () => onFilter({ network: null }), children: "All" }),
+          data.networks.map(({ id, label }) => /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("button", { type: "button", className: "chip", "aria-pressed": data.network === id, onClick: () => onFilter({ network: id }), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(NetworkIcon, { network: id, size: 14 }),
             label
           ] }, id))
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Segmented, { label: "Compare with", options: COMPARE, value: filters.compare, onChange: (compare) => onFilter({ compare }) })
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Segmented, { label: "Compare with", options: COMPARE, value: filters.compare, onChange: (compare) => onFilter({ compare }) })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("section", { className: "panel", "aria-label": `${scope}, totals`, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "figures", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Figure, { caption: "Total followers", value: total.followers === null ? null : `${total.approx ? "\u2248 " : ""}${count(total.followers)}`, children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Delta, { change: total.followersDelta, format: followersChange, note: followersNote(total.followersDelta) }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Figure, { caption: "Engagement rate", value: total.engagement === null ? null : percent(total.engagement), children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Delta, { change: total.engagementDelta, format: rateChange, note: rateNote(total.engagementDelta) }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Figure, { caption: "Interactions", value: total.interactions === null ? null : count(total.interactions), children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "delta delta--none", title: "Likes, comments, shares and saves", children: "Last 7 days" }) })
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("section", { className: "panel", "aria-label": `${scope}, totals`, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "figures", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Figure, { caption: "Total followers", value: total.followers === null ? null : `${total.approx ? "\u2248 " : ""}${count(total.followers)}`, children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Delta, { change: total.followersDelta, format: followersChange, note: followersNote(total.followersDelta) }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Figure, { caption: "Engagement rate", value: total.engagement === null ? null : percent(total.engagement), children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Delta, { change: total.engagementDelta, format: rateChange, note: rateNote(total.engagementDelta) }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Figure, { caption: "Interactions", value: total.interactions === null ? null : count(total.interactions), children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "delta delta--none", title: "Likes, comments, shares and saves", children: "Last 7 days" }) })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("footer", { className: "strip", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: scope }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: refreshing ? "Updating\u2026" : data.sync.finishedAt ? `Updated ${ago(data.sync.finishedAt)}` : "" })
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("footer", { className: "strip", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: scope }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: refreshing ? "Updating\u2026" : data.sync.finishedAt ? `Updated ${ago(data.sync.finishedAt)}` : "" })
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "cards", "data-columns": columnsFor(cards.length), children: cards.map((card) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(NetworkCard, { card, grouped: !data.network }, card.id)) }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "section-head", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("h2", { children: "Trend" }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Segmented, { label: "Period", options: RANGES, value: filters.range, onChange: (range) => onFilter({ range }) })
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "cards", "data-columns": columnsFor(cards.length), children: cards.map((card) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(NetworkCard, { card, grouped: !data.network }, card.id)) }),
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "section-head", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("h2", { children: "Trend" }),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Segmented, { label: "Period", options: RANGES, value: filters.range, onChange: (range) => onFilter({ range }) })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "charts", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("section", { className: "panel chart-panel", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("h3", { className: "caption", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "charts", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("section", { className: "panel chart-panel", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("h3", { className: "caption", children: [
             "Followers, last ",
             data.range,
             " days"
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(LineChart, { points: data.series, measure: "followers", label: "Followers", whole: true, formatAxis: axisCount, formatValue: (value) => `${count(value)} followers`, note: covered })
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(LineChart, { points: data.series, measure: "followers", label: "Followers", whole: true, formatAxis: axisCount, formatValue: (value) => `${count(value)} followers`, note: covered })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("section", { className: "panel chart-panel", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("h3", { className: "caption", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("section", { className: "panel chart-panel", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("h3", { className: "caption", children: [
             "Engagement rate, last ",
             data.range,
             " days"
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(LineChart, { points: data.series, measure: "engagement", label: "Engagement rate", fromZero: true, formatAxis: axisPercent, formatValue: (value) => percent(value), note: () => "over 7 days" })
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(LineChart, { points: data.series, measure: "engagement", label: "Engagement rate", fromZero: true, formatAxis: axisPercent, formatValue: (value) => percent(value), note: () => "over 7 days" })
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(History, { data }, `${data.network}-${data.range}`)
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(History, { data }, `${data.network}-${data.range}`)
     ] });
   }
 
   // ui-src/zernio.jsx
-  var import_react5 = __toESM(require_react(), 1);
-  var import_jsx_runtime6 = __toESM(require_jsx_runtime(), 1);
+  var import_react7 = __toESM(require_react(), 1);
+  var import_jsx_runtime9 = __toESM(require_jsx_runtime(), 1);
   function ZernioSettings({ onChanged, onOpen }) {
-    const [state, setState] = (0, import_react5.useState)(null);
-    const [key, setKey] = (0, import_react5.useState)("");
-    const [editing, setEditing] = (0, import_react5.useState)(false);
-    const [asking, setAsking] = (0, import_react5.useState)(false);
-    const [busy, setBusy] = (0, import_react5.useState)(false);
-    const [error, setError] = (0, import_react5.useState)("");
-    const load = (0, import_react5.useCallback)(() => {
+    const [state, setState] = (0, import_react7.useState)(null);
+    const [key, setKey] = (0, import_react7.useState)("");
+    const [editing, setEditing] = (0, import_react7.useState)(false);
+    const [asking, setAsking] = (0, import_react7.useState)(false);
+    const [busy, setBusy] = (0, import_react7.useState)(false);
+    const [error, setError] = (0, import_react7.useState)("");
+    const load = (0, import_react7.useCallback)(() => {
       setError("");
       noyau.get("/zernio").then(setState, (failure) => setError(failure.message));
     }, []);
-    (0, import_react5.useEffect)(load, [load]);
+    (0, import_react7.useEffect)(load, [load]);
     const run = async (work) => {
       setBusy(true);
       setError("");
@@ -15233,79 +15817,81 @@
       run(() => noyau.put("/zernio", { key }));
     };
     const form = state && (!state.connected || editing);
-    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "stack", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "section-head", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h2", { children: "Zernio" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { children: "Zernio reads the figures of the networks you connected there. This plugin only reads: it never posts." })
+    return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "stack", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "section-head", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("h2", { children: "Zernio" }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { children: "Zernio reads the figures of the networks you connected there and publishes the posts you schedule in Calendar." })
       ] }) }),
-      !state && !error && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "panel rows", "aria-busy": "true", "aria-label": "Reading the connection", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "row", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Skeleton, { width: "45%" }) }) }),
-      !state && error && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Banner, { action: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Button, { onClick: load, children: "Try again" }), children: error }),
-      form && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("form", { className: "panel form", onSubmit: save, "aria-label": "Zernio connection", noValidate: true, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "API key", hint: "Create one in Zernio with read access. Noyau seals it and never shows it again.", error, children: (props) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { ...props, type: "password", value: key, onChange: (event) => setKey(event.target.value), autoComplete: "off", spellCheck: "false" }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "form-actions", children: [
-          editing && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Button, { onClick: () => {
+      !state && !error && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "panel rows", "aria-busy": "true", "aria-label": "Reading the connection", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "row", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Skeleton, { width: "45%" }) }) }),
+      !state && error && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Banner, { action: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button, { onClick: load, children: "Try again" }), children: error }),
+      form && /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("form", { className: "panel form", onSubmit: save, "aria-label": "Zernio connection", noValidate: true, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Field, { label: "API key", hint: "Create one in Zernio: read access for figures, write access to posts to schedule them. Noyau seals it and never shows it again.", error, children: (props) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("input", { ...props, type: "password", value: key, onChange: (event) => setKey(event.target.value), autoComplete: "off", spellCheck: "false" }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "form-actions", children: [
+          editing && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button, { onClick: () => {
             setEditing(false);
             setError("");
           }, children: "Cancel" }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Button, { kind: "primary", type: "submit", busy, children: editing ? "Replace key" : "Connect Zernio" })
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button, { kind: "primary", type: "submit", busy, children: editing ? "Replace key" : "Connect Zernio" })
         ] })
       ] }),
-      state?.connected && !editing && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: "panel", "aria-label": "Zernio accounts", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("header", { className: "panel-head", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h2", { children: "Connected" }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { children: state.error ? "The key is saved, but Zernio did not answer." : `${plural(state.accounts.length, "account")} found in Zernio` })
+      state?.connected && !editing && /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("section", { className: "panel", "aria-label": "Zernio accounts", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("header", { className: "panel-head", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("h2", { children: "Connected" }),
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { children: state.error ? "The key is saved, but Zernio did not answer." : `${plural(state.accounts.length, "account")} found in Zernio` })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "actions", children: asking ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Button, { onClick: () => setAsking(false), children: "Keep" }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Button, { kind: "danger", busy, onClick: () => run(() => noyau.delete("/zernio")), children: "Delete the key" })
-          ] }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Button, { onClick: () => setEditing(true), children: "Replace key" }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Button, { onClick: () => setAsking(true), children: "Disconnect" })
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "actions", children: asking ? /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(import_jsx_runtime9.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button, { onClick: () => setAsking(false), children: "Keep" }),
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button, { kind: "danger", busy, onClick: () => run(() => noyau.delete("/zernio")), children: "Delete the key" })
+          ] }) : /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(import_jsx_runtime9.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button, { onClick: () => setEditing(true), children: "Replace key" }),
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button, { onClick: () => setAsking(true), children: "Disconnect" })
           ] }) })
         ] }),
-        (state.error || error) && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "panel-body", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Banner, { children: state.error || error }) }),
-        state.accounts.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("ul", { className: "rows", children: state.accounts.map((item) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("li", { className: "row", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(NetworkIcon, { network: item.network, size: 18 }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "row-text", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("strong", { children: [
+        asking && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "panel-body note", children: "Posts already scheduled stay in Zernio and will still be published. Cancel them first if you do not want them." }),
+        (state.error || error) && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "panel-body", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Banner, { children: state.error || error }) }),
+        state.accounts.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("ul", { className: "rows", children: state.accounts.map((item) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("li", { className: "row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(NetworkIcon, { network: item.network, size: 18 }),
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "row-text", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("strong", { children: [
               "@",
               item.handle.replace(/^@/, "")
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: [item.profile && `Profile ${item.profile}`, item.followers !== null && `${count(item.followers)} followers`].filter(Boolean).join(" \xB7 ") || item.name }),
-            item.needsReconnection && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "row-error", children: "Reconnect this account in Zernio" })
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { children: [item.profile && `Profile ${item.profile}`, item.followers !== null && `${count(item.followers)} followers`].filter(Boolean).join(" \xB7 ") || item.name }),
+            item.needsReconnection && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "row-error", children: "Reconnect this account in Zernio" })
           ] })
         ] }, item.id)) }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("footer", { className: "strip strip--actions", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Button, { kind: "ghost", onClick: () => onOpen("accounts"), children: "Choose this project's accounts" }) })
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("footer", { className: "strip strip--actions", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button, { kind: "ghost", onClick: () => onOpen("accounts"), children: "Choose this project's accounts" }) })
       ] })
     ] });
   }
 
   // ui-src/main.jsx
-  var import_jsx_runtime7 = __toESM(require_jsx_runtime(), 1);
-  var TABS = [["overview", "Overview"], ["accounts", "Accounts"], ["zernio", "Zernio"]];
+  var import_jsx_runtime10 = __toESM(require_jsx_runtime(), 1);
+  var TABS = [["overview", "Overview"], ["calendar", "Calendar"], ["accounts", "Accounts"], ["zernio", "Zernio"]];
   var POLL_MS = 1500;
   function Tabs({ value, onChange }) {
-    const move = (event) => {
+    const move2 = (event) => {
       const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
       if (!step) return;
       const index = (TABS.findIndex(([id]) => id === value) + step + TABS.length) % TABS.length;
       onChange(TABS[index][0]);
       event.currentTarget.children[index].focus();
     };
-    return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "tabs", role: "tablist", "aria-label": "Social", onKeyDown: move, children: TABS.map(([id, label]) => /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", role: "tab", "aria-selected": id === value, tabIndex: id === value ? 0 : -1, onClick: () => onChange(id), children: label }, id)) });
+    return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "tabs", role: "tablist", "aria-label": "Social", onKeyDown: move2, children: TABS.map(([id, label]) => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { type: "button", role: "tab", "aria-selected": id === value, tabIndex: id === value ? 0 : -1, onClick: () => onChange(id), children: label }, id)) });
   }
   function App() {
-    const [projects, setProjects] = (0, import_react6.useState)(null);
-    const [networks, setNetworks] = (0, import_react6.useState)([]);
-    const [project, setProject] = (0, import_react6.useState)("");
-    const [tab, setTab] = (0, import_react6.useState)("overview");
-    const [filters, setFilters] = (0, import_react6.useState)({ network: null, compare: 7, range: 30 });
-    const [data, setData] = (0, import_react6.useState)(null);
-    const [error, setError] = (0, import_react6.useState)("");
-    const [startError, setStartError] = (0, import_react6.useState)("");
-    const asked = (0, import_react6.useRef)(0);
-    const start = (0, import_react6.useCallback)(() => {
+    const [projects, setProjects] = (0, import_react8.useState)(null);
+    const [networks, setNetworks] = (0, import_react8.useState)([]);
+    const [project, setProject] = (0, import_react8.useState)("");
+    const [tab, setTab] = (0, import_react8.useState)("overview");
+    const [filters, setFilters] = (0, import_react8.useState)({ network: null, compare: 7, range: 30 });
+    const [data, setData] = (0, import_react8.useState)(null);
+    const [error, setError] = (0, import_react8.useState)("");
+    const [startError, setStartError] = (0, import_react8.useState)("");
+    const [refreshed, setRefreshed] = (0, import_react8.useState)(0);
+    const asked = (0, import_react8.useRef)(0);
+    const start = (0, import_react8.useCallback)(() => {
       setStartError("");
       Promise.all([noyau.projects(), noyau.get("/prefs")]).then(([list, prefs]) => {
         setNetworks(prefs.networks);
@@ -15313,12 +15899,12 @@
         setProjects(list);
       }, (failure) => setStartError(failure.message));
     }, []);
-    (0, import_react6.useEffect)(() => {
+    (0, import_react8.useEffect)(() => {
       noyau.context().then(applyContext, () => {
       });
       start();
     }, [start]);
-    const load = (0, import_react6.useCallback)(async () => {
+    const load = (0, import_react8.useCallback)(async () => {
       if (!project) return;
       const ticket = ++asked.current;
       try {
@@ -15331,11 +15917,11 @@
         if (ticket === asked.current) setError(failure.message);
       }
     }, [project, filters]);
-    (0, import_react6.useEffect)(() => {
+    (0, import_react8.useEffect)(() => {
       load();
     }, [load]);
     const running = data?.sync.running === true;
-    (0, import_react6.useEffect)(() => {
+    (0, import_react8.useEffect)(() => {
       if (!running) return void 0;
       const timer = setTimeout(load, POLL_MS);
       return () => clearTimeout(timer);
@@ -15349,26 +15935,30 @@
       noyau.put("/prefs", { project: id }).catch(() => {
       });
     };
-    const refresh = () => noyau.post("/refresh").then(load, (failure) => setError(failure.message));
-    if (startError) return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("main", { className: "page", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Banner, { action: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Button, { onClick: start, children: "Try again" }), children: startError }) });
-    if (!projects) return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("main", { className: "page", "aria-busy": "true", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Skeleton, { width: 220, height: 32 }),
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Skeleton, { height: 120 })
+    const refresh = () => {
+      setRefreshed((before) => before + 1);
+      noyau.post("/refresh").then(load, (failure) => setError(failure.message));
+    };
+    if (startError) return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("main", { className: "page", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Banner, { action: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Button, { onClick: start, children: "Try again" }), children: startError }) });
+    if (!projects) return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("main", { className: "page", "aria-busy": "true", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Skeleton, { width: 220, height: 32 }),
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Skeleton, { height: 120 })
     ] });
-    if (!projects.length) return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("main", { className: "page", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Empty, { title: "No project yet", children: "Create a project in Noyau, then come back to follow its social accounts." }) });
-    return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("main", { className: "page", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("header", { className: "top", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("label", { className: "project", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "caption", children: "Project" }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("select", { "aria-label": "Project", value: project, onChange: (event) => choose(event.target.value), children: projects.map(({ id, name }) => /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("option", { value: id, children: name }, id)) })
+    if (!projects.length) return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("main", { className: "page", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Empty, { title: "No project yet", children: "Create a project in Noyau, then come back to follow its social accounts." }) });
+    return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("main", { className: "page", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("header", { className: "top", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("label", { className: "project", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "caption", children: "Project" }),
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("select", { "aria-label": "Project", value: project, onChange: (event) => choose(event.target.value), children: projects.map(({ id, name }) => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("option", { value: id, children: name }, id)) })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Button, { icon: "refresh", busy: running, onClick: refresh, children: "Refresh" })
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Button, { icon: "refresh", busy: running, onClick: refresh, children: "Refresh" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Tabs, { value: tab, onChange: setTab }),
-      tab === "overview" && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Overview, { data, error, filters, refreshing: running, onRetry: load, onOpen: setTab, onFilter: (change) => setFilters((before) => ({ ...before, ...change })) }),
-      tab === "accounts" && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Accounts, { project, networks, sync: data?.sync, onChanged: load }, project),
-      tab === "zernio" && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(ZernioSettings, { onChanged: load, onOpen: setTab })
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Tabs, { value: tab, onChange: setTab }),
+      tab === "overview" && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Overview, { data, error, filters, refreshing: running, onRetry: load, onOpen: setTab, onFilter: (change) => setFilters((before) => ({ ...before, ...change })) }),
+      tab === "calendar" && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Calendar, { project, refreshed, onOpen: setTab }, project),
+      tab === "accounts" && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Accounts, { project, networks, sync: data?.sync, onChanged: load }, project),
+      tab === "zernio" && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(ZernioSettings, { onChanged: load, onOpen: setTab })
     ] });
   }
-  (0, import_client.createRoot)(document.getElementById("root")).render(/* @__PURE__ */ (0, import_jsx_runtime7.jsx)(App, {}));
+  (0, import_client.createRoot)(document.getElementById("root")).render(/* @__PURE__ */ (0, import_jsx_runtime10.jsx)(App, {}));
 })();

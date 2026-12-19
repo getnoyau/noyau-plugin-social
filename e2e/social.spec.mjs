@@ -207,6 +207,138 @@ for (const { width, theme } of LOOKS) {
   });
 }
 
+const inDays = (days) => { const date = new Date(); date.setDate(date.getDate() + days); return date; };
+const localDay = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+const overflow = (document) => document.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+
+for (const { width, theme } of LOOKS) {
+  test(`calendar at ${width} px, ${theme}: draft, schedule, filter, move, cancel, audit`, async ({ browser }) => {
+    const context = await openContext(browser, { width, theme });
+    const { page, frame, document } = await openPlugin(context);
+    const name = `${width}-${theme === "light" ? "light" : "dark"}`;
+    const audit = async () => { expect(await auditUi(document, {})).toEqual([]); expect(await overflow(document)).toBeLessThanOrEqual(0); };
+    const { state } = zernio;
+    state.posts = [];
+    await frame.getByRole("tab", { name: "Calendar" }).click();
+    const board = frame.getByRole("region", { name: "Calendar", exact: true });
+    await expect(board.getByText("Up to date with Zernio")).toBeVisible();
+    await audit();
+
+    // A draft without Instagram's image: the reason is shown and nothing is planned.
+    const day = inDays(1);
+    const text = `Launch ${name}`;
+    await frame.getByRole("button", { name: "New post", exact: true }).click();
+    const editor = frame.getByRole("dialog");
+    await editor.getByRole("button", { name: "@atlas_hq on X" }).click();
+    await editor.getByRole("button", { name: "@atlas.app on Instagram" }).click();
+    await editor.getByLabel("Text").fill(`${text} https://example.com/a/long/address/to/the/announcement`);
+    await expect(editor.getByText(/^X \d+ \/ 280$/)).toBeVisible();
+    await editor.getByLabel("Date").fill(localDay(day));
+    await editor.getByLabel("Time").fill("10:30");
+    await audit();
+    await editor.getByRole("button", { name: "Schedule", exact: true }).click();
+    await expect(editor.getByRole("alert")).toContainText("Instagram posts require media");
+    expect(state.posts).toEqual([]);
+    await audit();
+    await editor.getByRole("button", { name: "Add a file by link" }).click();
+    await editor.getByLabel("Link to the file").fill("https://cdn.example.com/launch.jpg");
+    await audit();
+    await shot(page, `calendar-editor-${name}`);
+    await editor.getByRole("button", { name: "Schedule", exact: true }).click();
+    await expect(editor).toBeHidden();
+    expect(state.posts).toHaveLength(1);
+    const planned = new Date(day); planned.setHours(10, 30, 0, 0);
+    expect(state.posts[0]).toMatchObject({ status: "scheduled", scheduledFor: planned.toISOString() });
+    expect(state.posts[0].platforms.map(({ accountId }) => accountId)).toEqual(["acc-x", "acc-instagram"]);
+
+    // More posts, in every state.
+    const item = (id, days, hour, status, platform, content, more = {}) => { const at = inDays(days); at.setHours(hour, 0, 0, 0); return { id, status, content, scheduledFor: at.toISOString(), mediaItems: [], platforms: [{ platform, accountId: platform === "twitter" ? "acc-x" : "acc-instagram", status: status === "scheduled" ? "pending" : status, platformPostUrl: null, error: null, ...more }] }; };
+    state.posts.push(
+      item("seen-1", -2, 9, "published", "twitter", "What changed this week", { platformPostUrl: "https://x.com/atlas_hq/status/1" }),
+      item("seen-2", -1, 14, "failed", "instagram", "Behind the scenes", { error: "The image could not be read" }),
+      item("seen-3", 1, 9, "scheduled", "twitter", "A question for our readers"), item("seen-4", 1, 12, "scheduled", "instagram", "New colours"), item("seen-5", 1, 18, "scheduled", "twitter", "Evening recap"),
+    );
+    await frame.getByRole("button", { name: "Refresh" }).click();
+    const mine = frame.getByRole("button", { name: new RegExp(`10:30, ${text} .*X and Instagram, Scheduled`) });
+    if (width < 600) await expect(frame.getByRole("region", { name: new Intl.DateTimeFormat("en", { weekday: "long", day: "numeric", month: "long" }).format(day) })).toContainText("New colours");
+    else await expect(frame.getByRole("button", { name: "2 more" })).toBeVisible();
+    await audit();
+    await shot(page, `calendar-month-${name}`);
+    await wholeShot(page, document, `calendar-month-whole-${name}`);
+    await page.setViewportSize({ width, height: width < 600 ? 844 : 900 });
+
+    await frame.getByRole("radio", { name: "Week" }).click();
+    await expect(mine).toBeVisible();
+    await audit();
+    await shot(page, `calendar-week-${name}`);
+    const question = frame.getByRole("button", { name: /A question for our readers/ });
+    const colours = frame.getByRole("button", { name: /New colours/ });
+    await board.locator("..").getByRole("button", { name: "Instagram", exact: true }).click();
+    await expect(question).toBeHidden();
+    await expect(colours).toBeVisible();
+    await expect(mine).toBeVisible();
+    await audit();
+    await frame.getByRole("button", { name: "X", exact: true }).click();
+    await expect(colours).toBeHidden();
+    await expect(question).toBeVisible();
+    await frame.getByRole("button", { name: "All", exact: true }).click();
+
+    await shot(page, `calendar-filter-${name}`);
+
+    // A post made in Zernio is read only here.
+    await question.click();
+    await expect(editor).toContainText("Created in Zernio");
+    await expect(editor.getByRole("button", { name: "Cancel post" })).toHaveCount(0);
+    await audit();
+    await editor.getByRole("button", { name: "Close" }).click();
+
+    // Move it, then cancel it: it leaves Zernio.
+    await mine.click();
+    await editor.getByLabel("Time").fill("16:45");
+    await editor.getByRole("button", { name: "Save changes" }).click();
+    await expect(editor).toBeHidden();
+    await expect(frame.getByRole("button", { name: new RegExp(`16:45, ${text}`) })).toBeVisible();
+    await shot(page, `calendar-moved-${name}`);
+    planned.setHours(16, 45);
+    expect(state.posts[0].scheduledFor).toBe(planned.toISOString());
+    await frame.getByRole("button", { name: new RegExp(`16:45, ${text}`) }).click();
+    await editor.getByRole("button", { name: "Cancel post" }).click();
+    await expect(editor.getByText("Cancel this post? It will not be published.")).toBeVisible();
+    await audit();
+    await shot(page, `calendar-cancel-${name}`);
+    await editor.getByRole("button", { name: "Cancel the post" }).click();
+    await expect(editor).toBeHidden();
+    const cancelled = frame.getByRole("button", { name: new RegExp(`${text} .*Cancelled`) });
+    await expect(cancelled).toBeVisible();
+    expect(state.posts.some(({ content }) => content.startsWith(text))).toBe(false);
+    await audit();
+    await cancelled.click();
+    await audit();
+    await editor.getByRole("button", { name: "Delete from the calendar" }).click();
+    await editor.getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(cancelled).toHaveCount(0);
+
+    // A draft without a date, kept through a reload, then deleted. A changed form is not lost by mistake.
+    await frame.getByRole("button", { name: "New post", exact: true }).click();
+    await editor.getByLabel("Text").fill("An idea for later");
+    await page.keyboard.press("Escape");
+    await expect(editor.getByText("Discard your changes?")).toBeVisible();
+    await editor.getByRole("button", { name: "Keep editing" }).click();
+    await editor.getByLabel("Date").fill("");
+    await editor.getByRole("button", { name: "Save draft" }).click();
+    const drafts = frame.getByRole("region", { name: "Drafts without a date" });
+    await expect(drafts).toContainText("An idea for later");
+    await audit();
+    await drafts.getByRole("button", { name: /An idea for later/ }).click();
+    await editor.getByRole("button", { name: "Delete draft" }).click();
+    await editor.getByRole("button", { name: "Delete draft" }).click();
+    await expect(drafts).toHaveCount(0);
+    expect(state.published).toEqual([]);
+    state.posts = [];
+    await context.close();
+  });
+}
+
 test("another project starts empty; a Zernio failure keeps the figures and says so", async ({ browser }) => {
   const context = await openContext(browser, { width: 390 });
   const { page, frame, document } = await openPlugin(context);

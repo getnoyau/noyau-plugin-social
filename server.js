@@ -1,8 +1,9 @@
-// Social: follower and engagement figures of each project's social accounts. This plugin only reads.
+// Social: figures and publishing calendar of each project's social accounts.
 import { definePlugin } from "@getnoyau/plugin-sdk";
 import { addAccounts, fail, listAccounts, proposals, publicZernioAccount, removeAccount, updateAccount } from "./lib/accounts.js";
 import { dashboard } from "./lib/dashboard.js";
 import { NETWORKS, NETWORK_IDS } from "./lib/networks.js";
+import { calendar, cancelPost, createPost, deletePost, schedulePost, syncCalendar, updatePost } from "./lib/posts.js";
 import { readStatus, requestRun, runSnapshots, ZERNIO_KEY } from "./lib/sync.js";
 import { zernio } from "./lib/zernio.js";
 
@@ -56,6 +57,14 @@ const routes = {
     return { accounts: await accountRows(ctx, query.project) };
   },
   "GET /proposals": ({ query }, ctx) => proposals(ctx, query.project, zernioAccounts(ctx)),
+
+  "GET /calendar": ({ query }, ctx) => calendar(ctx, query),
+  "POST /calendar/sync": ({ body }, ctx) => syncCalendar(ctx, body || {}),
+  "POST /posts": ({ body }, ctx) => createPost(ctx, body || {}),
+  "PATCH /posts/:id": ({ params, body }, ctx) => updatePost(ctx, params.id, body || {}),
+  "POST /posts/:id/schedule": ({ params, body }, ctx) => schedulePost(ctx, params.id, body || {}),
+  "POST /posts/:id/cancel": ({ params, body }, ctx) => cancelPost(ctx, params.id, body || {}),
+  "DELETE /posts/:id": ({ params, query }, ctx) => deletePost(ctx, params.id, query.project),
 
   // The key goes in and never comes back: the page only learns whether one is saved.
   "GET /zernio": (_request, ctx) => zernioAccounts(ctx),

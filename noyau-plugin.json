@@ -2,8 +2,8 @@
   "manifestVersion": 1,
   "id": "noyau-social",
   "name": "Social",
-  "version": "0.1.0",
-  "description": "Followers, engagement and their evolution for the social accounts of each project. Reads only, never posts.",
+  "version": "0.2.0",
+  "description": "Followers, engagement and a publishing calendar for the social accounts of each project. Only publishes the posts you schedule.",
   "author": { "name": "Noyau" },
   "license": "MIT",
   "homepage": "https://github.com/getnoyau/noyau-plugin-social",
@@ -23,7 +23,7 @@
   "server": "server.js",
   "contributes": {
     "views": [
-      { "id": "social", "title": "Social", "subtitle": "Followers and engagement", "icon": "app", "nav": "sidebar", "kind": "frame", "entry": "ui/index.html" }
+      { "id": "social", "title": "Social", "subtitle": "Followers, engagement and publishing", "icon": "app", "nav": "sidebar", "kind": "frame", "entry": "ui/index.html" }
     ],
     "schedules": [
       { "id": "snapshots", "title": "Daily figures", "every": "6h", "scope": "account" }

@@ -35,6 +35,7 @@ export const noyau = {
   context: () => call("noyau:context"),
   projects: async () => (await call("noyau:core", { op: "projects.list" })).projects,
   download: (content, filename, mimeType) => call("noyau:download", { content, filename, mimeType }),
+  open: (url) => call("noyau:open", { url }),
   get: send("GET"), post: send("POST"), put: send("PUT"), patch: send("PATCH"), delete: send("DELETE"),
 };
 
