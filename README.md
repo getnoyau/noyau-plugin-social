@@ -12,7 +12,7 @@ This version only reads. It never posts, likes, replies or changes anything on a
 
 ## Install
 
-In Noyau, open **Administration › Plugins › Install › Git** and paste `https://github.com/getnoyau/noyau-plugin-social`. Noyau 0.335.0 or later is required.
+In Noyau, open **Administration › Plugins › Install › Git** and paste `https://github.com/getnoyau/noyau-plugin-social`. Noyau 0.336.0 or later is required.
 
 Then open **Social** in the sidebar:
 
