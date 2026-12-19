@@ -10,7 +10,7 @@
   "noyau": ">=0.336.0",
   "availability": "members",
   "icon": "icon.svg",
-  "categories": ["marketing"],
+  "categories": ["communication"],
   "permissions": [
     "projects:read",
     "projects:links",
