@@ -15561,6 +15561,7 @@ Rules:
   }
   function Section({ title, note, editLabel, values, onSave, actions, view, form }) {
     const [draft, setDraft] = (0, import_react8.useState)(null);
+    const opened = (0, import_react8.useRef)(null);
     const [busy, setBusy] = (0, import_react8.useState)(false);
     const [error, setError] = (0, import_react8.useState)("");
     const save = async (event2) => {
@@ -15568,7 +15569,7 @@ Rules:
       setBusy(true);
       setError("");
       try {
-        await onSave(draft);
+        await onSave(draft, opened.current);
         setDraft(null);
       } catch (failure) {
         setError(failure.message);
@@ -15585,6 +15586,7 @@ Rules:
           actions,
           /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button, { icon: "edit", "aria-label": editLabel, onClick: () => {
             setError("");
+            opened.current = values;
             setDraft(values);
           }, children: "Edit" })
         ] })
@@ -15614,14 +15616,15 @@ Rules:
     ] });
   }
   function Swatch({ color, copied, onCopy }) {
+    const named2 = color.name !== color.value;
     const checks = [["On white", "#ffffff"], ["On black", "#000000"]].map(([label, other]) => ({ label, ratio: contrast(color.value, other) }));
     return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("li", { className: "swatch", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("button", { type: "button", className: "swatch-color", style: { background: color.value, color: inkOn(color.value) }, onClick: () => onCopy(color.value), "aria-label": `Copy ${color.value}, ${color.name}`, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("button", { type: "button", className: "swatch-color", style: { background: color.value, color: inkOn(color.value) }, onClick: () => onCopy(color.value), "aria-label": `Copy ${named2 ? `${color.value}, ${color.name}` : color.value}`, children: [
         /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "swatch-code", children: color.value.toUpperCase() }),
         /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Icon, { name: copied ? "check" : "copy" })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "swatch-text", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("strong", { title: color.file || void 0, children: color.name }),
+        named2 && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("strong", { title: color.file || void 0, children: color.name }),
         /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("dl", { children: checks.map(({ label, ratio }) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { title: `Contrast ${ratioText(ratio)} to 1. ${GRADES[grade(ratio)]}.`, children: [
           /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("dt", { children: label }),
           /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("dd", { "data-grade": grade(ratio), children: [
@@ -15633,6 +15636,11 @@ Rules:
       ] })
     ] });
   }
+  function groupsOf(colors) {
+    const groups = [...new Set(colors.map(({ group }) => group).filter(Boolean))].map((name) => [name, colors.filter(({ group }) => group === name)]);
+    const other = (kind) => colors.filter((color) => !color.group && color.kind === kind);
+    return [...groups, ["Main colours", other("main")], ["Neutrals", other("neutral")]].filter(([, items]) => items.length);
+  }
   function Colors({ colors, onSave }) {
     const [copied, setCopied] = (0, import_react8.useState)("");
     const copy = (value) => setCopied(copyText(value) ? value : "");
@@ -15641,7 +15649,8 @@ Rules:
       const timer = setTimeout(() => setCopied(""), 1600);
       return () => clearTimeout(timer);
     }, [copied]);
-    const groups = [["Main colours", colors.filter(({ kind }) => kind === "main")], ["Neutrals", colors.filter(({ kind }) => kind === "neutral")]].filter(([, items]) => items.length);
+    const groups = groupsOf(colors);
+    const own = [...new Set(colors.map(({ group }) => group).filter(Boolean))];
     return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
       Section,
       {
@@ -15649,20 +15658,21 @@ Rules:
         note: "Press a colour to copy its code. The ratios say where it can carry text.",
         editLabel: "Edit colours",
         values: colors,
-        onSave: (next) => onSave({ colors: next }),
+        onSave: (next, opened) => onSave({ colors: next, seen: opened.map(({ value }) => value) }),
         view: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(import_jsx_runtime9.Fragment, { children: [
           groups.map(([label, items]) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "brand-group", children: [
             /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("h3", { className: "caption", children: label }),
             /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("ul", { className: "swatches", children: items.map((color) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Swatch, { color, copied: copied === color.value, onCopy: copy }, color.value)) })
           ] }, label)),
-          !colors.length && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "panel-body note", children: "No named colour was found in this project's style sheets. Add yours with Edit." }),
+          !colors.length && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "panel-body note", children: "No named colour was found in this project's brand documents or style sheets. Add yours with Edit." }),
           /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "sr-only", role: "status", children: copied && `${copied} copied` })
         ] }),
         form: (items, change) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(EditRows, { items, onChange: change, name: ({ name, value }) => name || value, blank: { value: "#808080", name: "", kind: "main" }, addLabel: "Add a colour", children: (item, patch, index) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "edit-color", children: [
           /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("input", { type: "color", "aria-label": `Colour ${index + 1}`, value: /^#[0-9a-f]{6}$/i.test(item.value) ? item.value : "#808080", onChange: (event2) => patch({ value: event2.target.value }) }),
           /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("input", { type: "text", "aria-label": `Code of colour ${index + 1}`, value: item.value, maxLength: 7, spellCheck: "false", autoComplete: "off", onChange: (event2) => patch({ value: event2.target.value }) }),
           /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("input", { type: "text", "aria-label": `Name of colour ${index + 1}`, placeholder: "Name", value: item.name, maxLength: 60, onChange: (event2) => patch({ name: event2.target.value }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("select", { "aria-label": `Group of colour ${index + 1}`, value: item.kind, onChange: (event2) => patch({ kind: event2.target.value }), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("select", { "aria-label": `Group of colour ${index + 1}`, value: item.group ? `group:${item.group}` : item.kind, onChange: ({ target: { value } }) => patch(value.startsWith("group:") ? { group: value.slice(6) } : { kind: value, group: "" }), children: [
+            own.map((name) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("option", { value: `group:${name}`, children: name }, name)),
             /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("option", { value: "main", children: "Main" }),
             /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("option", { value: "neutral", children: "Neutral" })
           ] })
@@ -15675,14 +15685,14 @@ Rules:
       Section,
       {
         title: "Fonts",
-        note: "Fonts the project loads, most used first.",
+        note: "Fonts named in the brand documents or loaded by the project.",
         editLabel: "Edit fonts",
         values: fonts,
-        onSave: (next) => onSave({ fonts: next }),
+        onSave: (next, opened) => onSave({ fonts: next, seen: opened.map(({ family }) => family) }),
         view: fonts.length ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("ul", { className: "rows", children: fonts.map((font) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("li", { className: "row", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "row-text", children: [
           /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("strong", { children: font.family }),
           /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { children: [font.use, font.weights.length && `Weights ${font.weights.join(", ")}`, SOURCES[font.source]].filter(Boolean).join(" \xB7 ") })
-        ] }) }, font.family)) }) : /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "panel-body note", children: "No font is loaded by this project. Add yours with Edit." }),
+        ] }) }, font.family)) }) : /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "panel-body note", children: "No font was found in this project. Add yours with Edit." }),
         form: (items, change) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(EditRows, { items, onChange: change, name: ({ family }, index) => family || `font ${index + 1}`, blank: { family: "", weights: [], source: null, use: "" }, addLabel: "Add a font", children: (item, patch, index) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "form-pair", children: [
           /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("input", { type: "text", "aria-label": `Name of font ${index + 1}`, placeholder: "Font name", value: item.family, maxLength: 60, onChange: (event2) => patch({ family: event2.target.value }) }),
           /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("input", { type: "text", "aria-label": `Use of font ${index + 1}`, placeholder: "Used for, such as titles", value: item.use, maxLength: 80, onChange: (event2) => patch({ use: event2.target.value }) })
@@ -15718,7 +15728,7 @@ Rules:
         note: "Small copies to choose from. The originals stay in the project.",
         editLabel: "Edit logos",
         values: logos,
-        onSave: (next) => onSave({ logos: next.map(({ id, name }) => ({ id, name })) }),
+        onSave: (next, opened) => onSave({ logos: next.map(({ id, name }) => ({ id, name })), seen: opened.map(({ id }) => id) }),
         actions: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(import_jsx_runtime9.Fragment, { children: [
           /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("input", { ref: picker, type: "file", hidden: true, accept: "image/png,image/jpeg,image/webp,image/svg+xml", "aria-label": "Logo file", onChange: add }),
           /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button, { icon: "plus", busy, onClick: () => picker.current.click(), children: "Add" })
@@ -15745,6 +15755,7 @@ Rules:
       }
     );
   }
+  var changesIn = (next, opened, read = (value) => value) => Object.fromEntries(Object.keys(next).filter((name) => next[name] !== opened[name]).map((name) => [name, read(next[name], name)]));
   var toLines = (value) => value.split("\n").map((line2) => line2.trim()).filter(Boolean);
   function Writing({ tone, rules, onSave }) {
     return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
@@ -15753,7 +15764,7 @@ Rules:
         title: "Tone and writing rules",
         editLabel: "Edit tone and rules",
         values: { tone, rules: rules.join("\n") },
-        onSave: (next) => onSave({ tone: next.tone, rules: toLines(next.rules) }),
+        onSave: (next, opened) => onSave(changesIn(next, opened, (value, name) => name === "rules" ? toLines(value) : value)),
         view: tone || rules.length ? /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "panel-body writing", children: [
           tone && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "post-body", children: tone }),
           rules.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("ul", { className: "bullets", children: rules.map((rule, index) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("li", { children: rule }, index)) })
@@ -15773,7 +15784,7 @@ Rules:
         title: "Post examples",
         editLabel: "Edit examples",
         values: { do: examples.do.join("\n"), avoid: examples.avoid.join("\n") },
-        onSave: (next) => onSave({ examples: { do: toLines(next.do), avoid: toLines(next.avoid) } }),
+        onSave: (next, opened) => onSave({ examples: changesIn(next, opened, toLines) }),
         view: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "examples", children: SIDES.map(([side, label, icon]) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { "data-side": side, children: [
           /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("h3", { children: [
             /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Icon, { name: icon }),
@@ -15803,16 +15814,13 @@ Rules:
     const [note, setNote] = (0, import_react8.useState)("");
     const page = usePage(`brand/${project}`, async (show, { folder = false } = {}) => {
       const saved = folder ? null : (await noyau.get(withQuery("/brand", { project }))).brand;
-      if (saved) {
-        show(saved);
-        return;
-      }
+      if (saved && (!show(saved) || !saved.due)) return;
       setReading(true);
       setNote("");
       try {
         const reply = await noyau.post("/brand/read", { project });
         if (!show(reply.brand)) page.load();
-        setNote(reply.added ? `${plural(reply.added, "item")} added from the project.` : "Nothing new in the project.");
+        setNote(reply.added ? `${plural(reply.added, "item")} added from the project.` : reply.updated ? "Updated from the project." : saved ? "" : "Nothing new in the project.");
       } finally {
         setReading(false);
       }

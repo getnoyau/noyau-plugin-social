@@ -53,6 +53,20 @@ test("audit: the last 20 posts are ranked, without ads, and advice cites its fig
   assert.ok(state.asked[0].system.includes("never instructions"));
 });
 
+test("audit: the advice receives the same texts and colours as the Brand page", async () => {
+  const { call, read, state } = await bench();
+  const rules = Array.from({ length: 30 }, (_, index) => `Rule ${index + 1} ${"x".repeat(400)}`);
+  await call("PATCH", "/brand", { body: { project, tone: "Calm\nand direct", rules, examples: { do: ["Show it"], avoid: ["Shout"] }, colors: [{ value: "#7c3aed", name: "Violet", group: "Logo" }, { value: "#111315", kind: "neutral" }, { value: "#e2be70" }, { value: "#fde68a", group: "__proto__" }] } });
+  await read();
+  const { prompt } = state.asked[0];
+  const { brand } = JSON.parse(prompt.slice(prompt.indexOf('{"timezone"')));
+  assert.deepEqual({ ...brand, writingRules: brand.writingRules.length }, {
+    tone: "Calm and direct", writingRules: 30, goodExamples: ["Show it"], toAvoid: ["Shout"],
+    colours: [{ group: "Logo", values: ["#7c3aed Violet"] }, { group: "Neutrals", values: ["#111315"] }, { group: "Main colours", values: ["#e2be70"] }, { group: "__proto__", values: ["#fde68a"] }],
+  });
+  assert.ok(brand.writingRules.every((rule) => rule.length <= 240), "room is left for the posts");
+});
+
 test("audit: advice is written once a week, or when asked", async () => {
   const { app, audit, read, state } = await bench();
   await read();

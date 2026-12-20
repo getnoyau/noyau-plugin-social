@@ -1,4 +1,6 @@
 // The Brand page: filled from a real folder, edited, read again. BRAND_PROJECT shows any folder of yours instead.
+import fs from "node:fs/promises";
+import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { png } from "../test/png.js";
 import { auditUi, LOOKS, startSocial, wholeShot } from "./harness.mjs";
@@ -72,6 +74,53 @@ test("brand: filled from the folder, then edited, and edits outlive a new readin
   await expect(colours).toContainText("Coin gold");
   await expect(colours.getByRole("button", { name: /Copy #7c3aed/ })).toHaveCount(0);
   await expect(part("Post examples")).toContainText("Three emojis in a row");
+  expect(errors).toEqual([]);
+  await context.close();
+});
+
+const GROUPS = ["Logo", "Mascot", "Dark theme"];
+const GUIDE = `${FILES["docs/brand.md"].replace("Calm and direct.", "Warm and direct.")}
+
+## Fonts
+- **Space Grotesk** (700): titles
+- **Caveat** (700): handwritten notes
+
+## Colours
+
+### Logo
+- Violet \`#7c3aed\`
+- Sky \`#38bdf8\`
+
+### Mascot
+\`#f472b6\` \`#fb923c\` \`#fde68a\`
+
+### Dark theme
+\`#111315\` \`#1f2937\` \`#38bdf8\``;
+
+test("brand: a guide changed since yesterday is read behind the page, without undoing an edit", async () => {
+  test.skip(Boolean(process.env.BRAND_PROJECT), "needs the sample folder");
+  await fs.writeFile(path.join(social.noyau.directory, "atlas/docs/brand.md"), GUIDE);
+  const context = await social.open();
+  // The saved page says that it is a day old.
+  let aged = false;
+  await context.route(/\/routes\/brand\?/, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    if (!aged && body.brand) { aged = true; body.brand.due = true; }
+    await route.fulfill({ response, json: body });
+  });
+  const { frame, errors } = await social.openTab(context, "Brand");
+  const colours = frame.getByRole("region", { name: "Colours", exact: true });
+  for (const name of GROUPS) await expect(colours.getByRole("heading", { name, exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(frame.getByText(/items added from the project/)).toBeVisible();
+  await expect(colours.getByRole("button", { name: /Copy #38bdf8/ })).toHaveCount(1);
+  await expect(colours).toContainText("Coin gold");
+  await expect(colours.getByRole("button", { name: /Copy #7c3aed/ })).toHaveCount(0);
+  await expect(frame.getByRole("region", { name: "Fonts", exact: true })).toContainText("handwritten notes");
+  await expect(frame.getByRole("region", { name: "Tone and writing rules" })).toContainText("Warm and direct.");
+  await expect(frame.getByRole("region", { name: "Post examples" })).toContainText("Three emojis in a row");
+  await frame.getByRole("button", { name: "Edit colours" }).click();
+  await expect(frame.getByRole("form", { name: "Edit colours" }).getByLabel("Group of colour 1", { exact: true }).locator("option")).toHaveText([...GROUPS, "Main", "Neutral"]);
   expect(errors).toEqual([]);
   await context.close();
 });
