@@ -144,6 +144,9 @@ test("the preview shows the real posts, and the planned ones above them in the r
   assert.equal(thumbId(picture("newest")), thumbId(picture("newest").replace("sig=1", "sig=2")));
   assert.notEqual(thumbId("https://example.com/i?id=1"), thumbId("https://example.com/i?id=2"));
 
+  const list = await call("GET", "/profiles", { query: { project } });
+  assert.deepEqual(list.accounts.find(({ id }) => id === instagram).posts, 2, "the page opens on a profile with posts");
+
   zernio.noPosts = true;
   const late = await call("POST", "/profile/sync", { body: { project, account: instagram } });
   assert.deepEqual([late.current.length, /does not give access/.test(late.error)], [2, true], "what was read stays");

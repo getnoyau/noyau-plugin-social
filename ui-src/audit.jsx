@@ -6,13 +6,16 @@ import { Outside, Preparing, useInsight, ZONE } from "./insight.jsx";
 import { useChoice } from "./kept.js";
 import { NetworkFilter, severalOf } from "./network-filter.jsx";
 import { NetworkIcon } from "./network-icon.jsx";
-import { Banner, Button, Empty, Icon, Segmented } from "./ui.jsx";
+import { Banner, Button, Empty, Icon } from "./ui.jsx";
 
 const FORMATS = { video: "Video", carousel: "Carousel", image: "Image", text: "Text" };
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const BLOCKS = [0, 1, 2, 3, 4, 5];
-const SORTS = [{ value: "rate", label: "Engagement" }, { value: "audience", label: "Reach" }, { value: "at", label: "Time" }];
-const ORDERS = { rate: ["Best first", "Worst first"], audience: ["Highest first", "Lowest first"], at: ["Newest first", "Oldest first"] };
+// Counts a post may have; a service gives some of them, never a zero it did not read.
+const COUNTS = [["views", "Views"], ["reach", "Reach"], ["likes", "Likes"], ["comments", "Comments"], ["shares", "Shares"], ["saves", "Saves"]];
+const SORTS = [["rate", "Engagement"], ["usual", "Compared with usual"], ...COUNTS, ["at", "Time"]];
+const orders = (sort) => (sort === "at" ? ["Newest first", "Oldest first"] : ["Highest first", "Lowest first"]);
+const given = (value) => typeof value === "number";
 const ADVICE_EVERY = 7;
 const STANDS_OUT = 1.2;
 
@@ -40,24 +43,39 @@ function Advice({ data, onWrite }) {
 // A post without a caption is named by what is known of it.
 const named = (post, label, day) => post.text || `${label} ${post.format === "text" ? "post" : FORMATS[post.format].toLowerCase()} of ${day.format(new Date(post.at))}`;
 
+// What a post has, then what its service did not give.
+function Counts({ post }) {
+  const have = COUNTS.filter(([name]) => given(post[name]));
+  const lack = COUNTS.filter(([name]) => !given(post[name])).map(([, label]) => label.toLowerCase());
+  return <span className="ranking-counts">{have.map(([name, label]) => `${count(post[name])} ${label.toLowerCase()}`).join(" · ")}{lack.length > 0 && <span className="ranking-lack">{have.length ? " · " : ""}{`${lack.join(", ")}: not given by ${post.source || "the service"}`}</span>}</span>;
+}
+
 function Ranking({ posts, total, zone, networks, several }) {
   const moment = moments(zone);
   const day = new Intl.DateTimeFormat("en", { timeZone: zone, day: "numeric", month: "short" });
   const labelOf = (network) => networks.find(({ id }) => id === network)?.label || "";
-  const [sort, setSort] = useState("rate");
+  // Only the figures at least one post has can sort them.
+  const sorts = SORTS.filter(([name]) => name === "at" || posts.some((post) => given(post[name])));
+  const [wanted, setSort] = useChoice("audit/sort", "rate");
+  const sort = sorts.some(([name]) => name === wanted) ? wanted : "at";
   const [reversed, setReversed] = useState(false);
   // A post without this figure is neither the best nor the worst: it stays last.
-  const value = (post) => (sort === "at" ? Date.parse(post.at) : post[sort]);
+  const value = (post) => (sort === "at" ? Date.parse(post.at) : given(post[sort]) ? post[sort] : null);
   const ranked = [...posts].sort((a, b) => (value(a) === null) - (value(b) === null) || (value(b) - value(a)) * (reversed ? -1 : 1));
+  const counted = COUNTS.some(([name]) => name === sort);
+  const label = SORTS.find(([name]) => name === sort)[1];
   return <section className="panel" aria-label="Last posts">
     <header className="panel-head"><div><h2>{total > posts.length ? `Last ${posts.length} posts` : plural(posts.length, "post")}</h2><p>Engagement: likes, comments, shares and saves for each view. Reach: views, or people reached when views are not given.</p></div></header>
-    <div className="ranking-tools"><Segmented label="Sort by" options={SORTS} value={sort} onChange={(next) => { setSort(next); setReversed(false); }} /><Button icon={reversed ? "up" : "down"} onClick={() => setReversed(!reversed)}>{ORDERS[sort][Number(reversed)]}</Button></div>
+    <div className="ranking-tools">
+      <label className="sort"><span>Sort by</span><select value={sort} onChange={(event) => { setSort(event.target.value); setReversed(false); }}>{sorts.map(([name, text]) => <option key={name} value={name}>{text}</option>)}</select></label>
+      <Button icon={reversed ? "up" : "down"} onClick={() => setReversed(!reversed)}>{orders(sort)[Number(reversed)]}</Button>
+    </div>
     <ol className="ranking">{ranked.map((post, index) => <li key={post.id}>
       <span className="ranking-place">{index + 1}</span>
       <NetworkIcon network={post.network} size={16} />
-      <div className="ranking-text"><Outside url={post.url}>{named(post, labelOf(post.network), day)}</Outside><span>{several.has(post.network) ? `${at(post.handle)} · ` : ""}{moment.format(new Date(post.at))} · {FORMATS[post.format]}{post.fresh ? " · still growing" : ""}</span></div>
+      <div className="ranking-text"><Outside url={post.url}>{named(post, labelOf(post.network), day)}</Outside><span>{several.has(post.network) ? `${at(post.handle)} · ` : ""}{moment.format(new Date(post.at))} · {FORMATS[post.format]}{post.fresh ? " · still growing" : ""}</span><Counts post={post} /></div>
       <dl className="ranking-figures">
-        <div><dt>Reach</dt><dd>{post.audience === null ? "—" : count(post.audience)}</dd></div>
+        {counted ? <div><dt>{label}</dt><dd>{given(post[sort]) ? count(post[sort]) : <span title={`Not given by ${post.source || "the service"}`}>—</span>}</dd></div> : <div><dt>Reach</dt><dd>{post.audience === null ? "—" : count(post.audience)}</dd></div>}
         <div><dt>Engagement</dt><dd>{post.rate === null ? "—" : percent(post.rate)}</dd></div>
         <div><dt>vs usual</dt><dd><Usual value={post.usual} /></dd></div>
       </dl>
@@ -94,6 +112,15 @@ function Slots({ slots, zone }) {
   </section>;
 }
 
+const PAGES = { accounts: "Open Accounts", connections: "Open Connections" };
+
+function Skipped({ data, onOpen }) {
+  return <section className="panel" aria-label="Accounts without figures per post">
+    <header className="panel-head"><div><h2>{plural(data.skipped.length, "account")} without figures per post</h2><p>{data.running ? "Checking again…" : `Checked ${ago(data.readAt)}. Checked again when an account or a connection changes.`}</p></div></header>
+    <ul className="rows">{data.skipped.map(({ label, reason, action }) => <li key={label} className="row row--wrap"><Icon name="alert" /><div className="row-text"><strong>{label}</strong><span>{reason}</span></div>{PAGES[action] && <div className="row-actions"><Button onClick={() => onOpen(action)}>{PAGES[action]}</Button></div>}</li>)}</ul>
+  </section>;
+}
+
 export function Audit({ project, refreshed, onOpen }) {
   const [network, setNetwork] = useChoice(`audit/${project}/network`, null);
   const { data, error, busy, load, act } = useInsight("audit", project, refreshed, { network });
@@ -107,7 +134,7 @@ export function Audit({ project, refreshed, onOpen }) {
   return <div className="stack">
     {problem && <Banner action={<Button onClick={() => start(false)}>Try again</Button>}>{problem}</Banner>}
     {(data.networks.length > 1 || severalOf(data.choices).size > 0) && <NetworkFilter networks={data.networks} accounts={data.choices} value={data.network} onChange={setNetwork} />}
-    {data.skipped.length > 0 && <section className="panel" aria-label="Accounts left out"><ul className="rows">{data.skipped.map(({ label, reason }) => <li key={label} className="row"><Icon name="alert" /><div className="row-text"><strong>{label}</strong><span>{reason}</span></div></li>)}</ul></section>}
+    {data.skipped.length > 0 && <Skipped data={data} onOpen={onOpen} />}
     {data.total ? <>
       <Advice data={data} onWrite={() => start(true)} />
       <Ranking networks={data.networks} several={severalOf(data.choices)} key={data.network} posts={data.posts} total={data.total} zone={data.zone} />
@@ -115,6 +142,6 @@ export function Audit({ project, refreshed, onOpen }) {
       <Groups title="Formats" note={`What ${plural(data.counted, "post")} of the last ${data.days} days show.`} items={data.formats} name={({ format }) => FORMATS[format]} empty="No figures yet." />
       <Groups title="Hashtags" note="Hashtags used at least twice." items={data.tags} name={({ tag }) => tag} empty="No hashtag was used twice in this period." />
       <p className="note">{data.running ? "Updating…" : `Figures read ${ago(data.readAt)}, then once a day.`}</p>
-    </> : <Empty title="No post to rank" action={data.skipped.length ? <Button kind="primary" onClick={() => onOpen("connections")}>Open Connections</Button> : <Button busy={data.running} onClick={() => start(false)}>Read again</Button>}>No post with figures was found in the last {data.days} days.</Empty>}
+    </> : <Empty title="No post to rank" action={<Button busy={data.running} onClick={() => start(false)}>Read again</Button>}>{data.skipped.length ? "None of the accounts above has figures for each post yet." : `No post with figures was found in the last ${data.days} days.`}</Empty>}
   </div>;
 }

@@ -31,9 +31,9 @@ test("audit: asks for accounts, then ranks the last posts and gives at least 3 p
   const rates = async () => (await places.locator("dd:nth-of-type(1)").allInnerTexts()).filter((text) => text.endsWith("%")).map(Number.parseFloat);
   const best = await rates();
   expect(best).toEqual([...best].sort((a, b) => b - a));
-  await ranking.getByRole("button", { name: "Best first" }).click();
+  await ranking.getByRole("button", { name: "Highest first" }).click();
   expect(await rates()).toEqual([...best].sort((a, b) => a - b));
-  await ranking.getByRole("radio", { name: "Reach" }).click();
+  await ranking.getByLabel("Sort by").selectOption("reach");
   await expect(ranking.getByRole("button", { name: "Highest first" })).toBeVisible();
 
   const advice = part(frame, "What to do next");

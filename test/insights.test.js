@@ -104,6 +104,25 @@ test("audit: says what is missing: no plan, no link, no post", async () => {
   assert.equal((await alone.audit()).accounts, 0);
 });
 
+test("audit: each account left out says what to do, and a new link reads the posts again", async () => {
+  const { call, audit, read } = await bench({}, { linked: false });
+  await call("POST", "/accounts", { body: { project, items: [{ network: "instagram", handle: "atlas.app" }, { network: "telegram", handle: "atlas_news" }] } });
+  await read();
+  const before = await audit();
+  assert.equal(before.total, 0);
+  assert.deepEqual(before.skipped.map(({ reason, action }) => [reason, action]), [
+    ["Connect Zernio or Buffer in Connections, then link Instagram @atlas.app in Accounts to get its posts.", "connections"],
+    ["Connect Zernio in Connections, then link Telegram @atlas_news in Accounts to get its posts.", "connections"],
+  ]);
+  // Connecting links the account Zernio has: the audit kept from before is out of date.
+  await call("PUT", "/connections/zernio", { body: { key: KEY } });
+  const asked = await audit();
+  const after = asked.running ? await audit() : asked;
+  assert.ok(after.readAt >= before.readAt && after.total > 0, "the posts of the linked account are read");
+  assert.deepEqual(after.skipped.map(({ reason, action }) => [reason, action]), [["Telegram @atlas_news is not linked to Zernio. Link it in Accounts, after adding it in Zernio if it is not there yet.", "accounts"]]);
+  assert.ok(after.posts.every(({ source }) => source === "Zernio"));
+});
+
 test("figures: medians by account, young posts left out, local time slots", () => {
   const now = Date.parse("2026-12-20T12:00:00Z");
   const post = (id, days, likes, more) => ({ id, account: "a", network: "instagram", format: "image", text: "Hello #One #one", at: new Date(now - days * DAY).toISOString(), likes, views: 100, ...more });

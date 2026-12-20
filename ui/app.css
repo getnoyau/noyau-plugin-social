@@ -112,9 +112,26 @@ a.outside:hover > span {
   min-width: 0;
   font-size: var(--sm);
 }
-.ranking-text > span:last-child {
+.ranking-text > span {
   color: var(--muted);
   font-size: var(--xs);
+}
+.sort {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+  font-size: var(--sm);
+  color: var(--muted);
+}
+.sort > span {
+  flex: none;
+}
+.sort select {
+  width: auto;
+  min-width: 0;
+  max-width: 220px;
+  color: var(--ink);
 }
 .ranking-figures {
   display: grid;
@@ -323,6 +340,16 @@ a.outside:hover > span {
   }
   .ranking-tools {
     flex-wrap: wrap;
+  }
+  .ranking-tools .sort {
+    flex: 1 1 100%;
+  }
+  .ranking-tools .sort select {
+    flex: 1;
+    max-width: none;
+  }
+  .ranking-tools > .btn {
+    flex: 1;
   }
   .groups > li {
     grid-template-columns: minmax(0, 1fr) 64px 56px;
@@ -1513,6 +1540,87 @@ td {
 th:first-child,
 td:first-child {
   text-align: left;
+}
+.figures-table tbody th,
+.figures-table tfoot th {
+  font-weight: inherit;
+  color: var(--ink);
+}
+.figures-table tbody th,
+.figures-table tbody td,
+.figures-table tfoot th,
+.figures-table tfoot td {
+  border-top: 1px solid var(--hairline);
+}
+.figures-table tfoot {
+  font-weight: var(--medium);
+}
+.figures-table th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--surface);
+}
+.figures-table tbody th {
+  height: 52px;
+}
+.figures-account {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 140px;
+  max-width: 260px;
+}
+.figures-account .icon,
+.figures-account > svg {
+  flex: none;
+}
+.figures-account > span {
+  display: grid;
+  min-width: 0;
+  font-family: var(--ny-font-sans, Inter, system-ui, sans-serif);
+  font-size: var(--sm);
+}
+.figures-account strong,
+.figures-account span span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.figures-account strong {
+  font-weight: var(--medium);
+}
+.figures-account span span {
+  color: var(--muted);
+  font-size: var(--2xs);
+}
+.figures-table .none {
+  color: var(--muted);
+}
+.sort-head {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  border-radius: var(--radius-md);
+}
+.sort-head:hover {
+  color: var(--ink);
+}
+.sort-head:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+th[aria-sort=ascending] .sort-head,
+th[aria-sort=descending] .sort-head {
+  color: var(--ink);
 }
 .rows {
   display: grid;
