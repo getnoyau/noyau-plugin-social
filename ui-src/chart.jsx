@@ -9,7 +9,7 @@ const PAD = { top: 12, right: 12, bottom: 24, left: 46 };
 function scale(min, max, fromZero) {
   let low = fromZero ? 0 : min;
   let high = max;
-  if (low === high) { const margin = Math.abs(high) * 0.05 || 1; low = fromZero ? 0 : low - margin; high += margin; }
+  if (low === high) { const margin = Math.abs(high) * 0.05 || 1; low = fromZero ? 0 : Math.max(0, low - margin); high += margin; }
   const raw = (high - low) / 3;
   const unit = 10 ** Math.floor(Math.log10(raw));
   const step = unit * [1, 2, 2.5, 5, 10].find((factor) => factor * unit >= raw);

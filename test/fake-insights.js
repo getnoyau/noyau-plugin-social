@@ -29,6 +29,7 @@ const FALLING = [1, 10, 12, 9, 20, 22, 25];
 // Public pages by address. { status, contentType, text }, like ctx.web.read.
 export function publicPage(address, now = Date.now()) {
   const url = new URL(address);
+  if (/(?:^|\.)(?:instagram|x|threads|facebook|linkedin)\.com$/.test(url.hostname)) throw new Error("robots.txt disallows reading this page.");
   const at = (index) => new Date(now - (index % 6) * DAY - HOUR).toISOString();
   if (url.hostname === "api.bsky.app") {
     const topic = url.searchParams.get("q").replace(/\s/g, "");
@@ -58,7 +59,7 @@ export function aiAnswer({ system, prompt }) {
   if (system.includes("recommendations")) return { recommendations: [
     { title: "Post two videos a week", action: "Turn the next two image posts into short videos on Instagram.", why: "Videos get more interactions for each view than images, see post-1 and post-999.", evidence: ["format-video", "post-1", "post-999"] },
     { title: "Keep the evening slot", action: "Publish at the hour that already works, then compare after three posts.", why: "Most of the strongest posts went out then.", evidence: [data.groups.find(({ id }) => id.startsWith("slot-")).id] },
-    { title: "Use #atlas with a topic", action: "Add one precise hashtag next to #atlas in each post.", why: "It is the hashtag with the most posts behind it.", evidence: ["tag-atlas"] },
+    { title: "Use #atlas with a topic", action: "Add one precise hashtag next to #atlas in each post.", why: "It is the hashtag with the most posts behind it.", evidence: [(data.groups.find(({ id }) => id.startsWith("tag-")) || data.groups.findLast(({ id }) => id.startsWith("format-"))).id] },
     { title: "Made up", action: "Nothing in the figures supports this one.", why: "", evidence: ["format-podcast"] },
   ] };
   const about = (words) => data.posts.filter(({ text }) => text.includes(words)).map(({ id }) => id);

@@ -1,0 +1,256 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { readFileSync } from "node:fs";
+import { testPlugin } from "@getnoyau/plugin-sdk";
+import plugin from "../server.js";
+import { readFile } from "../lib/agents.js";
+import { gainsOf, nextTotals } from "../lib/gains.js";
+import { PROVIDERS } from "../lib/providers/index.js";
+import { addDays, dayOf } from "../lib/stats.js";
+import { runSnapshots } from "../lib/sync.js";
+import { FILE, instructionsFor } from "../ui-src/instructions.js";
+import { answerService, KEYS } from "./fake-services.js";
+import { fakeFetch, KEY } from "./fake-zernio.js";
+
+const manifest = JSON.parse(readFileSync(new URL("../noyau-plugin.json", import.meta.url)));
+const project = "project-abc-0a1b2c";
+const other = "project-def-0a1b2c";
+const DAY = 86_400_000;
+const today = dayOf(Date.now());
+const NAMES = { instagram: "atlas.app", facebook: "atlas.page", youtube: "atlas.tv", x: "atlas_hq" };
+const NETWORK = { twitterapis: "x" };
+const networkOf = (service) => NETWORK[service] || service;
+const keyOf = (service) => KEYS[service] || KEYS["facebook-person"];
+
+function bench(state = {}) {
+  state.requests ||= [];
+  const zernio = fakeFetch(state);
+  const app = testPlugin({ ...plugin, routes: { ...plugin.routes, "POST /later": ({ body }, ctx) => runSnapshots(ctx, body) } }, {
+    permissions: manifest.permissions, accountSchedules: ["snapshots"], web: async () => ({ status: 200, text: "" }),
+    noyau: { projects: { links: () => ({ links: [], truncated: false }), data: () => ({ data: null, updatedAt: null }) } },
+    fetch: async (url, init) => {
+      assert.ok(!Object.values(KEYS).some((key) => String(url).includes(key)), "a key never goes in an address");
+      const reply = answerService(new URL(url), init.headers, state);
+      return reply ? new Response(JSON.stringify(reply.body), { status: reply.status }) : zernio(url, init);
+    },
+  });
+  const call = async (method, path, options) => { const { status, body } = await app.route(method, path, options); return status === 200 ? body : { status, ...body }; };
+  return {
+    app, state, call,
+    connect: (service, key = keyOf(service)) => call("PUT", `/connections/${service}`, { body: { key } }),
+    add: (network, handle = NAMES[network], where = project) => call("POST", "/accounts", { body: { project: where, items: [{ network, handle }] } }),
+    row: async (where = project) => (await call("GET", "/accounts", { query: { project: where } })).accounts[0],
+    card: async () => (await call("GET", "/dashboard", { query: { project } })).cards[0],
+    history: () => { const all = app.storage(); return all[Object.keys(all).find((name) => name.startsWith("history."))] || {}; },
+    // A run as it would be some days from now.
+    later: (days) => app.route("POST", "/later", { body: { now: Date.now() + days * DAY } }),
+  };
+}
+
+test("each service can be connected from outside, and only with its declared host", () => {
+  assert.deepEqual(manifest.contributes.connections.map(({ id, route, field }) => [id, route, field]), PROVIDERS.map(({ id }) => [id, `PUT /connections/${id}`, "key"]));
+});
+
+for (const service of ["instagram", "facebook", "youtube", "x", "twitterapis"]) {
+  const name = PROVIDERS.find(({ id }) => id === service).name;
+
+  test(`${name}: a refused key is said and not kept; a good one is sealed and links the account already followed`, async () => {
+    const { app, call, connect, add, row, card, state } = bench();
+    await add(networkOf(service));
+    const refused = await connect(service, "wrong-key-value-1");
+    assert.deepEqual([refused.status, refused.code], [422, "key"]);
+    assert.match(refused.error, new RegExp(`^${name} refused the`));
+    assert.ok(!JSON.stringify(refused).includes("private words"));
+    assert.equal((await call("GET", "/connections")).services.find(({ id }) => id === service).connected, false);
+
+    const reply = await connect(service);
+    assert.equal(reply.services.find(({ id }) => id === service).connected, true);
+    const account = await row();
+    assert.ok(account.links[service]);
+    assert.deepEqual([account.status.ok, account.status.source, account.status.error], [true, service, undefined]);
+    assert.equal((await card()).followers, { instagram: 5200, facebook: 900, youtube: 3100 }[service] || 2400);
+    assert.ok(!JSON.stringify([reply, account, app.storage(), state.asked]).includes(keyOf(service)), "the key stays sealed");
+    assert.ok(!JSON.stringify([reply, app.storage()]).includes(KEYS["facebook-page"]), "nor does the key of a Page leave the service");
+  });
+
+  test(`${name}: an account it does not know says so`, async () => {
+    const { connect, add, row } = bench();
+    await add(networkOf(service), "nobody_here");
+    await connect(service);
+    const { status } = await row();
+    assert.equal(status.ok, false);
+    assert.match(status.note || status.error, { instagram: /belongs to another account/, facebook: /does not manage this Page/, youtube: /does not know this channel/ }[service] || /does not know this account/);
+  });
+
+  test(`${name}: when it fails the last figures stay`, async () => {
+    const { connect, add, row, card, state, later } = bench();
+    await add(networkOf(service));
+    await connect(service);
+    const { followers } = await card();
+    state.down = service;
+    await later(1);
+    assert.match((await row()).status.error, /The last figures are kept/);
+    assert.equal((await card()).followers, followers);
+  });
+}
+
+test("Instagram: every figure of each day, and one refused figure keeps the others", async () => {
+  const whole = bench();
+  await whole.add("instagram");
+  await whole.connect("instagram");
+  const { at: _at, ...values } = whole.history()[today].instagram;
+  assert.deepEqual(values, { followers: 5200, posts: 41, views: 1000, reach: 800, likes: 60, comments: 10, shares: 5, saves: 5 });
+  assert.equal(Object.keys(whole.history()).length, 30);
+  assert.equal((await whole.card()).engagement, 80 / 1000);
+  whole.state.asked.length = 0;
+  await whole.call("POST", "/refresh");
+  assert.equal(whole.state.asked.filter((line) => line.includes("/insights")).length, 4, "then only the days that still change");
+
+  const part = bench({ missingMetric: "saves" });
+  await part.add("instagram");
+  await part.connect("instagram");
+  const days = part.history();
+  assert.deepEqual([days[today].instagram.followers, days[today].instagram.likes, days[today].instagram.saves, days[addDays(today, -3)].instagram.views], [5200, 60, undefined, 1000]);
+  assert.deepEqual([(await part.row()).status.ok, (await part.row()).status.partial], [true, true]);
+});
+
+test("Instagram: the token is renewed before its end, once, and an ended one is said", async () => {
+  const { app, connect, add, row, state, later } = bench();
+  const renewed = () => state.asked.filter((line) => line.includes("refresh_access_token")).length;
+  await add("instagram");
+  await connect("instagram");
+  assert.equal(renewed(), 1, "the first renewal tells the end date");
+  await later(1);
+  await later(40);
+  assert.equal(renewed(), 1);
+  await later(51);
+  assert.equal(renewed(), 2);
+  assert.equal((await row()).status.ok, true, "the new token is the one used");
+  assert.ok(!JSON.stringify(app.storage()).includes(KEYS.instagram));
+  state.instagramToken = "replaced-elsewhere";
+  await later(60);
+  assert.match((await row()).status.error, /it expired, was revoked or is incomplete/);
+});
+
+test("Facebook: the token of a person or of a Page; plays that cannot be read keep the rest; a reel counts once", async () => {
+  const none = bench({ noPages: true });
+  assert.match((await none.connect("facebook")).error, /does not manage a Page/);
+  for (const key of [KEYS["facebook-person"], KEYS["facebook-page"]]) {
+    const { add, connect, history, later, state, row } = bench();
+    await add("facebook");
+    await connect("facebook", key);
+    state.growth = 7;
+    await later(1);
+    const { at: _at, ...gained } = history()[dayOf(Date.now() + DAY)].facebook;
+    assert.deepEqual(gained, { followers: 900, views: 7, likes: 7, comments: 0, shares: 0 });
+    state.noPlays = true;
+    state.growth = 9;
+    await later(2);
+    const next = history()[dayOf(Date.now() + 2 * DAY)].facebook;
+    assert.deepEqual([next.followers, next.likes, next.views, (await row()).status.partial], [900, 2, undefined, true]);
+  }
+});
+
+test("YouTube: hidden subscribers stay unknown, and videos that cannot be read keep the subscribers", async () => {
+  const { add, connect, history, later, state, row } = bench();
+  await add("youtube");
+  await connect("youtube");
+  assert.deepEqual([history()[today].youtube.followers, history()[today].youtube.posts, history()[today].youtube.views], [3100, 2, undefined], "a running total is not a figure of the day");
+  state.growth = 10;
+  await later(1);
+  const gained = history()[dayOf(Date.now() + DAY)].youtube;
+  assert.deepEqual([gained.views, gained.likes, gained.comments], [20, 10, 0]);
+  state.noVideos = true;
+  await later(2);
+  assert.equal(history()[dayOf(Date.now() + 2 * DAY)].youtube.followers, 3100);
+  assert.deepEqual([(await row()).status.ok, (await row()).status.partial], [true, true]);
+  state.quota = true;
+  await later(3);
+  assert.match((await row()).status.error, /daily quota/);
+
+  const hidden = bench({ hidden: true });
+  await hidden.add("youtube");
+  await hidden.connect("youtube");
+  assert.deepEqual([hidden.history()[today].youtube.followers, hidden.history()[today].youtube.posts], [undefined, 2]);
+});
+
+for (const service of ["x", "twitterapis"]) {
+  const reads = (state) => state.asked.filter((line) => /by\/username|user\/info/.test(line)).length;
+
+  test(`${service}: billed reads: one a day for each account, whatever asks; posts that fail keep the followers`, async () => {
+    const { add, connect, call, card, later, state, history, row } = bench({ noPosts: true });
+    await add("x");
+    await connect(service);
+    assert.equal(reads(state), 1);
+    assert.deepEqual([(await card()).followers, (await row()).status.partial], [2400, true]);
+    assert.match((await card()).source, /, billed per read$/);
+    await call("POST", "/refresh");
+    await add("x", "Atlas_HQ", other);
+    await later(0.8);
+    assert.equal(reads(state), 1, "Refresh and the same account in another project use the last answer");
+    assert.equal((await row(other)).status.source, service);
+    state.noPosts = false;
+    await later(1);
+    state.growth = 40;
+    await later(2);
+    assert.equal(reads(state), 3);
+    const { views, likes, shares } = history()[dayOf(Date.now() + 2 * DAY)][service];
+    assert.deepEqual([views, likes, shares], [40, 40, 0]);
+  });
+}
+
+test("TwitterAPIs without capacity: nothing was billed, so the next update asks again", async () => {
+  const { add, connect, row, card, later, state } = bench();
+  await add("x");
+  await connect("twitterapis");
+  state.noCapacity = true;
+  await later(1);
+  assert.match((await row()).status.error, /no capacity right now\. The last figures are kept/);
+  assert.equal((await card()).followers, 2400);
+  state.noCapacity = false;
+  await later(1.1);
+  assert.equal((await row()).status.ok, true);
+});
+
+test("several services: one failing keeps the others, and a paid one is not asked while another serves the account", async () => {
+  const { connect, call, state, add } = bench();
+  await call("POST", "/accounts", { body: { project, items: ["instagram", "x", "youtube"].map((network) => ({ network, handle: NAMES[network] })) } });
+  await connect("zernio", KEY);
+  await connect("youtube");
+  await connect("twitterapis");
+  assert.equal(state.asked.filter((line) => line.includes("/twitter/")).length, 0);
+  state.quota = true;
+  await call("POST", "/refresh");
+  const { accounts } = await call("GET", "/accounts", { query: { project } });
+  assert.deepEqual(accounts.map(({ network, status }) => [network, status.ok]), [["instagram", true], ["x", true], ["youtube", false]]);
+  const choice = accounts.find(({ network }) => network === "x");
+  await call("PATCH", `/accounts/${choice.id}`, { body: { project, network: "x", handle: choice.handle, links: { twitterapis: null } } });
+  await call("POST", "/refresh");
+  const after = (await call("GET", "/accounts", { query: { project } })).accounts.find(({ network }) => network === "x");
+  assert.deepEqual([after.links.twitterapis, after.unlinked], [undefined, ["twitterapis"]], "a choice of the user stays");
+  await add("x", "someone_else", other);
+});
+
+test("gains: from one day to the next, never from an unknown past", () => {
+  const at = Date.parse("2026-03-10T08:00:00Z");
+  const first = nextTotals(null, [{ id: "a", at: "2026-03-01T00:00:00Z", views: 100, likes: 5 }], at);
+  assert.deepEqual(gainsOf(first.base, [{ id: "a", views: 100 }]), {});
+  const posts = [{ id: "a", at: "2026-03-01T00:00:00Z", views: 130, likes: 4 }, { id: "new", at: "2026-03-10T12:00:00Z", views: 50, likes: 2 }, { id: "old", at: "2026-02-01T00:00:00Z", views: 9999, likes: 99 }];
+  const second = nextTotals(first, posts, at + DAY);
+  assert.deepEqual(gainsOf(second.base, posts), { views: 80, likes: 2 });
+  const again = nextTotals(second, posts, at + DAY + 3_600_000);
+  assert.deepEqual(gainsOf(again.base, posts), { views: 80, likes: 2 }, "read twice the same day: the same figures");
+  assert.deepEqual(gainsOf(second.base, [{ id: "a", likes: 9 }, { id: "new", at: "2026-03-10T12:00:00Z", views: 50, likes: 2 }]), { likes: 6 }, "no views when some are unknown");
+  assert.equal(nextTotals(second, posts, at + 30 * DAY).base, null, "weeks never land on one day");
+});
+
+test("the instructions for an agent give a file this plugin reads whole", async () => {
+  const accounts = [{ network: "x", handle: "atlas_hq" }, { network: "linkedin", handle: "company/atlas" }];
+  const text = instructionsFor(accounts, today);
+  const data = JSON.parse(text.slice(text.indexOf("{\n"), text.indexOf("\n}\n") + 2));
+  const file = await readFile({ noyau: { projects: { data: async () => ({ data, updatedAt: new Date().toISOString() }) } } }, project);
+  assert.deepEqual([file.error, file.accounts.map(({ network, handle, days }) => [network, handle, days.get(today).followers]), file.posts.length], [null, [["x", "atlas_hq", 1300], ["linkedin", "company/atlas", 1300]], 1]);
+  assert.ok(text.includes(FILE) && /Once a day/.test(text) && /Never put a key/.test(text));
+  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+  assert.ok(readme.includes(FILE));
+});

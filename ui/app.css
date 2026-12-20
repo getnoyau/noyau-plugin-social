@@ -1419,6 +1419,27 @@ td:first-child {
   background: var(--ny-error-surface, transparent);
   font-size: var(--sm);
 }
+.banner--info {
+  border-color: var(--line);
+  background: none;
+}
+.banner--info > .icon {
+  color: var(--muted);
+}
+.instructions {
+  max-height: 320px;
+  margin: 0;
+  padding: var(--s4);
+  overflow: auto;
+  border-top: 1px solid var(--hairline);
+  font-family: var(--mono);
+  font-size: var(--xs);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  -webkit-user-select: text;
+  user-select: text;
+}
 .banner--warning {
   border-color: color-mix(in srgb, var(--ny-state-waiting, #d98e04) 35%, transparent);
   background: var(--ny-warning-surface, transparent);
@@ -1534,7 +1555,14 @@ td:first-child {
   .row:has(.btn--danger) .btn--danger {
     flex: 1;
   }
+  .strip--wrap {
+    padding-block: var(--s2);
+  }
   .banner {
+    flex-wrap: wrap;
+  }
+  .banner > .actions {
+    width: 100%;
     flex-wrap: wrap;
   }
   th,

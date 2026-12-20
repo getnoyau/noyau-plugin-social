@@ -101,6 +101,8 @@ test("from nothing to figures: sidebar, projects, accounts found in the folder, 
   await shot(page, "found-1280-dark");
 
   await frame.getByRole("tab", { name: "Connections" }).click();
+  const zernioPart = frame.getByRole("region", { name: "Zernio" });
+  await zernioPart.getByRole("button", { name: "Connect" }).click();
   await frame.getByLabel("API key").fill("wrong-key-value");
   await frame.getByRole("button", { name: "Connect Zernio" }).click();
   await expect(frame.getByText("Zernio refused the API key.")).toBeVisible();
@@ -551,10 +553,10 @@ test("removes an account and the Zernio key for good", async ({ browser }) => {
   await frame.getByRole("tab", { name: "Connections" }).click();
   await frame.getByRole("button", { name: "Disconnect" }).click();
   await frame.getByRole("button", { name: "Delete the key" }).click();
-  await expect(frame.getByLabel("API key")).toBeVisible();
+  await expect(frame.getByRole("region", { name: "Zernio" }).getByRole("button", { name: "Connect" })).toBeVisible();
   await page.reload();
   await frame.getByRole("tab", { name: "Connections" }).click();
-  await expect(frame.getByLabel("API key")).toBeVisible();
+  await expect(frame.getByRole("region", { name: "Zernio" }).getByRole("button", { name: "Connect" })).toBeVisible();
   await context.close();
 });
 

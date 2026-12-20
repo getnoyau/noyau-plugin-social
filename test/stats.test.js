@@ -54,3 +54,11 @@ test("chart: missed days carry the last value, and each point says how many acco
   assert.deepEqual(points.map(({ followers, accounts }) => [followers, accounts]), [[10, 1], [10, 1], [110, 2], [112, 2]]);
   assert.deepEqual(series([], { today, range: 7 }), []);
 });
+
+test("sources of one day: the chosen service, another service, the agents' file, then the public page", () => {
+  const read = (history, first) => snapshots({ [today]: history }, first)[0].followers.source;
+  const all = { web: { at: 1, followers: 1 }, agents: { at: 1, followers: 2 }, one: { at: 1, followers: 3 }, two: { at: 1, followers: 4 } };
+  assert.equal(read(all, "two"), "two");
+  assert.equal(read({ web: all.web, agents: all.agents, one: all.one }), "one");
+  assert.equal(read({ web: all.web, agents: all.agents }), "agents");
+});

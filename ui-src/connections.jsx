@@ -36,11 +36,12 @@ function Service({ service, alone, followed, onState, onOpen }) {
         : connected ? !editing && <><Button onClick={() => go("key")}>Replace key</Button><Button onClick={() => go("leave")}>Disconnect</Button></>
           : !editing && <Button kind="primary" onClick={() => go("key")}>Connect</Button>}</div>
     </header>
-    {mode === "leave" && <p className="panel-body note">Posts already scheduled stay in {name} and will still be published. Cancel them first if you do not want them.</p>}
+    {mode === "leave" && service.can.includes("publish") && <p className="panel-body note">Posts already scheduled stay in {name} and will still be published. Cancel them first if you do not want them.</p>}
     {editing && <KeyForm service={service} busy={busy} error={error} onSave={(key) => run(() => noyau.put(`/connections/${id}`, { key }))} onCancel={alone && !connected ? null : () => go("")} />}
     {(service.error || (!editing && error)) && <div className="panel-body"><Banner>{service.error || error}</Banner></div>}
+    {connected && service.byHandle && <p className="panel-body note">Reads the accounts of your projects by their handle. There is nothing to link.</p>}
     {accounts.length > 0 && <ul className="rows" aria-label={`Accounts in ${name}`}>{accounts.map((item) => <li key={item.id} className="row"><NetworkIcon network={item.network} size={18} /><div className="row-text"><strong>@{item.handle.replace(/^@/, "")}</strong><span>{[item.group, item.followers !== null && `${count(item.followers)} followers`, followed(item.id) && "In this project"].filter(Boolean).join(" · ") || item.name}</span>{item.lost && <span className="row-error">Reconnect this account in {name}</span>}</div></li>)}</ul>}
-    <footer className="strip strip--wrap"><span>{service.can.map((ability) => ABILITIES[ability]).join("\u00a0· ")}</span>
+    <footer className="strip strip--wrap"><span>{[...service.can.map((ability) => ABILITIES[ability]), ...(service.can.length === 1 ? ["Read only"] : []), ...(service.paid ? ["Billed per read"] : [])].join("\u00a0· ")}</span>
       {connected ? <Button kind="ghost" onClick={() => onOpen("accounts")}>Choose this project's accounts</Button> : <Button kind="ghost" onClick={() => noyau.open(service.site).catch(() => {})}>Open {name}'s site</Button>}</footer>
   </section>;
 }
@@ -51,12 +52,12 @@ export const readAccounts = (project) => async (show) => { show((await noyau.get
 
 export function Connections({ project, refreshed, onChanged, onOpen }) {
   const { data: services, error, busy, load, setData: setServices } = usePage("connections", readServices, { again: refreshed });
-  const { data: accounts } = usePage(`accounts/${project}`, readAccounts(project));
+  const { data: accounts, load: readAgain } = usePage(`accounts/${project}`, readAccounts(project));
   const links = (accounts || []).map((account) => account.links);
   return <div className="stack">
-    <div className="section-head"><div><h2>Connections</h2><p>Services that read the figures of your accounts and publish the posts you schedule. They serve all your projects.</p></div></div>
+    <div className="section-head"><div><h2>Connections</h2><p>Services that read the figures of your accounts. Some also publish the posts you schedule. They serve all your projects.</p></div></div>
     {!services && !error && <div className="panel rows" aria-busy="true" aria-label="Reading the connections"><div className="row"><Skeleton width="45%" /></div></div>}
     {error && <Banner action={<Button busy={busy} onClick={() => load()}>Try again</Button>}>{error}</Banner>}
-    {services?.map((service) => <Service key={service.id} service={service} alone={services.length === 1} followed={(id) => links.some((item) => item[service.id] === id)} onState={(reply) => { setServices(reply.services); onChanged(); }} onOpen={onOpen} />)}
+    {services?.map((service) => <Service key={service.id} service={service} alone={services.length === 1} followed={(id) => links.some((item) => item[service.id] === id)} onState={(reply) => { setServices(reply.services); readAgain(); onChanged(); }} onOpen={onOpen} />)}
   </div>;
 }

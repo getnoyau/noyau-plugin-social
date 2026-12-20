@@ -35,8 +35,9 @@ function rival() {
 }
 
 async function bench(t, ...services) {
+  const own = PROVIDERS.length;
   PROVIDERS.push(...services);
-  t.after(() => PROVIDERS.splice(1));
+  t.after(() => PROVIDERS.splice(own));
   const state = { requests: [] };
   const zernio = fakeFetch(state);
   const other = { "/v1/me": {}, "/v1/accounts": [{ id: "e1", username: "atlas_hq", followers: 600 }], "/v1/followers": [{ id: "e1", date: today, followers: 600 }] };
@@ -64,7 +65,7 @@ test("a second service: connected, proposed once per account, and its figures ch
   const refused = await call("PUT", "/connections/example", { body: { key: "wrong-key-123" } });
   assert.deepEqual([refused.status, refused.error], [422, "Example refused the API key."]);
   const { services } = await call("PUT", "/connections/example", { body: { key: "good-key-123" } });
-  assert.deepEqual(services.map(({ id, connected, accounts }) => [id, connected, accounts.length]), [["zernio", true, 2], ["example", true, 1]]);
+  assert.deepEqual(services.filter(({ connected }) => connected).map(({ id, connected, accounts }) => [id, connected, accounts.length]), [["zernio", true, 2], ["example", true, 1]]);
   assert.ok(!JSON.stringify([services, app.storage()]).includes("good-key-123"));
 
   const { proposals } = await call("GET", "/proposals", { query: { project } });
@@ -130,8 +131,9 @@ test("posts go to the service chosen for the account, stay there, and never mix 
 
 test("serving: the choice first, then any connected service; the chosen figures win for a day read twice", (t) => {
   const { service } = rival();
+  const own = PROVIDERS.length;
   PROVIDERS.push(service);
-  t.after(() => PROVIDERS.splice(1));
+  t.after(() => PROVIDERS.splice(own));
   const account = { links: { zernio: "a", rival: "b" }, prefer: { stats: "rival" } };
   assert.deepEqual(servingAll(account, "stats", ["zernio", "rival"]), ["rival", "zernio"]);
   assert.deepEqual(servingAll(account, "posts", ["zernio", "rival"]), ["zernio"]);

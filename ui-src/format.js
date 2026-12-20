@@ -15,7 +15,15 @@ export function axisPercent(value, step) {
 }
 export const fileSize = (bytes) => (!bytes ? "" : bytes < 1_000_000 ? `${Math.max(1, Math.round(bytes / 1000))} kB` : `${(bytes / 1_000_000).toFixed(bytes < 10_000_000 ? 1 : 0)} MB`);
 export const percent = (value, digits = 1) => `${(value * 100).toFixed(digits)}%`;
-export const signed = (text, value) => `${value > 0 ? "+" : value < 0 ? "−" : ""}${text}`;
+// A change that rounds to zero has no sign.
+export const signed = (text, value) => `${!/[1-9]/.test(text) ? "" : value > 0 ? "+" : value < 0 ? "−" : ""}${text}`;
+// The colour and the arrow follow what is written, never a difference too small to show.
+export const directionOf = (text) => (text.startsWith("+") ? "up" : text.startsWith("−") ? "down" : "flat");
+export const followersChange = ({ value, percent: ratio }) => `${signed(count(Math.abs(value)), value)}${ratio === null ? "" : ` (${signed(percent(Math.abs(ratio)), value)})`}`;
+export function rateChange({ value, percent: ratio }) {
+  const points = signed(`${Math.abs(value * 100).toFixed(1)} pt`, value);
+  return ratio === null || directionOf(points) === "flat" ? points : `${points} (${signed(percent(Math.abs(ratio), 0), value)})`;
+}
 export const shortDate = (date) => day.format(new Date(date));
 export const plural = (value, one, many = `${one}s`) => `${whole.format(value)} ${value === 1 ? one : many}`;
 

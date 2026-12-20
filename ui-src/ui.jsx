@@ -1,5 +1,6 @@
 // Small controls that follow Noyau's design tokens and control heights.
 import { useId } from "react";
+import { directionOf } from "./format.js";
 
 const ICONS = {
   refresh: "M20 11a8 8 0 0 0-14.3-4L3 9.5M3 4.5v5h5M4 13a8 8 0 0 0 14.3 4l2.7-2.5M21 19.5v-5h-5",
@@ -70,8 +71,9 @@ export const Skeleton = ({ height = 14, width = "100%" }) => <span className="sk
 // Change against the compared day: colour, arrow and sign all say the direction.
 export function Delta({ change, format, note }) {
   if (!change) return <span className="delta delta--none" title="No earlier snapshot to compare with yet.">No earlier figure</span>;
-  const tone = change.value > 0 ? "up" : change.value < 0 ? "down" : "flat";
-  return <span className={`delta delta--${tone}`} title={note}>{tone !== "flat" && <Icon name={tone} size={12} />}{format(change)}</span>;
+  const text = format(change);
+  const tone = directionOf(text);
+  return <span className={`delta delta--${tone}`} title={note}>{tone !== "flat" && <Icon name={tone} size={12} />}{text}</span>;
 }
 
 const TICKS = 48;

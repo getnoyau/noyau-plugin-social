@@ -14,7 +14,7 @@ Only the posts you schedule yourself are published. The plugin never likes, repl
 - **Brand**: the art direction of the project: colours with their contrast ratios, fonts, logos and avatars, tone, writing rules and examples of posts to write or to avoid. The first opening fills it from the project's folder; you change everything afterwards. Reading the folder again only adds what is new.
 - **Audit**: your last 20 posts ranked by engagement, reach or time, the formats, times and hashtags that work, and at least 3 recommendations written by the AI of your Noyau account every week. Each one shows the figures behind it.
 - **Trends**: subjects and ways of posting, hashtags and sounds of the project's niche, read every day. Choose up to 6 topics, and up to 10 competitors or media to follow. Each trend shows its date and links to the posts it comes from.
-- **Connections**: the services that read figures and publish. [Zernio](https://zernio.com) is the first one; [others can be added](#add-a-service).
+- **Connections**: the services that read figures and publish: [Zernio](https://zernio.com) for every network, and [official read-only sources](#read-only-services) for Instagram, Facebook, YouTube and X. [Others can be added](#add-a-service).
 
 ## Install
 
@@ -23,8 +23,8 @@ In Noyau, open **Administration › Plugins › Install › Git** and paste `htt
 Then open **Social** in the sidebar:
 
 1. Choose a project.
-2. In **Connections**, connect [Zernio](https://zernio.com) with an API key. Read access is enough for the figures. To schedule posts, the key also needs write access to posts.
-3. In **Accounts**, confirm the accounts found, or add one by hand. When two connected services serve the same account, choose which one gives the figures and which one publishes.
+2. In **Connections**, connect a service. [Zernio](https://zernio.com) reads the figures and publishes; the [read-only services](#read-only-services) only read. For Zernio, paste an API key. Read access is enough for the figures. To schedule posts, the key also needs write access to posts.
+3. In **Accounts**, confirm the accounts found, or add one by hand. Accounts already in a project are linked to a connected service when the handle is the same; a link you chose, or **Not linked**, is never changed. When two connected services serve the same account, choose which one gives the figures and which one publishes.
 
 The first figures arrive within a minute. Zernio also gives the last 90 days, so the changes show at once when it has them.
 
@@ -33,14 +33,77 @@ The first figures arrive within a minute. Zernio also gives the last 90 days, so
 | Source | Used for |
 |---|---|
 | Connected service | Accounts linked to one of its accounts: every figure it has, day by day. With Zernio, follower counts need a plan with analytics. |
-| Public profile page | Accounts that are not linked: the follower count only, when the site shows it and its `robots.txt` allows reading. In practice, Telegram channels and TikTok profiles. |
+| File of your agents | Accounts found in the file that the project's agents write (see below): every day it holds, with the label **From your agents**. Used when no connected service gives the figure. |
+| Public profile page | Accounts that are not linked: the follower count only, when the site shows it and its `robots.txt` allows reading. In practice, Telegram channels and groups, TikTok profiles and most YouTube channels. |
 
-Instagram, Facebook, Threads and LinkedIn do not allow their public pages to be read this way, and most YouTube channel pages are too large. Link those accounts to a connected service. The plugin never signs in to a network and never works around a protection.
+Instagram, Facebook, Threads and LinkedIn do not allow their public pages to be read this way, and some YouTube channel pages are too large. Link those accounts to a connected service, or let your agents write their figures: **Accounts** gives ready-made instructions to copy for them. The plugin never signs in to a network and never works around a protection.
+
+## Read-only services
+
+Each one takes a key you create yourself, in **Connections**. Accounts you already follow are then linked by themselves. None of them can publish.
+
+| Service | Key | What it reads |
+|---|---|---|
+| Instagram | Access token of the Instagram API with Instagram Login, for a professional account. Permissions: `instagram_business_basic`, `instagram_business_manage_insights`. | The account of the token: followers, posts, and views, reach, likes, comments, shares and saves of each of the last 30 days. |
+| Facebook | Token of a Page, or of a person who manages it. Permissions: `pages_show_list`, `pages_read_engagement`, `read_insights`. | The Pages of the token: followers, plays of reels, likes, comments and shares of the last 50 posts and 50 reels. |
+| YouTube | Google Cloud API key with the YouTube Data API v3. Free, without any sign-in to YouTube. | Any channel: subscribers, videos, and views, likes and comments of the last 50 videos. |
+| X | Bearer token of the official X API. X bills each read. | Any account: followers, posts, and views, likes, comments, shares and saves of its last 20 posts. |
+| TwitterAPIs | API key of [twitterapis.com](https://twitterapis.com), which bills each read. | The same, without the number of posts. |
+
+- **Instagram tokens** last 60 days. Social renews them 10 days ahead and keeps the new one sealed. When a token has ended, the account says so.
+- **Billed reads**: an account is read once a day at most. **Refresh**, or the same account in another project, shows the last answer for 20 hours.
+- **Figures of a day**: Facebook, YouTube, X and TwitterAPIs only give the running total of each post. Social compares two readings, so views, likes and comments start on the second day, and count on the day they were read. A post that is too old to be in the last ones read is no longer counted.
+- YouTube channels with an old `youtube.com/c/` address must be entered with their @handle. Hidden subscriber counts stay unknown.
+- When one figure cannot be read, the others are kept and the account says that some are missing.
+
+## Figures from your agents
+
+Agents or scripts that already collect figures can give them to Social, without any service. They write one JSON file in the project: `.noyau/plugins/noyau-social.json`, 2 MB at most. Social reads it at every update and on **Refresh**, and imports its whole history.
+
+When no source has the figures of an account, **Accounts › Have an agent collect them** gives this format as instructions to copy, with the accounts of the project.
+
+```json
+{
+  "version": 1,
+  "source": "Atlas metrics",
+  "accounts": [
+    {
+      "network": "instagram",
+      "handle": "atlas.app",
+      "days": {
+        "2026-01-30": { "followers": 1290, "views": 900, "likes": 61 },
+        "2026-01-31": { "followers": 1300, "views": 1000, "reach": 800, "likes": 60, "comments": 10, "shares": 5, "saves": 5 }
+      }
+    }
+  ],
+  "posts": [
+    {
+      "network": "instagram",
+      "handle": "atlas.app",
+      "url": "https://www.instagram.com/p/abc/",
+      "at": "2026-01-29T18:00:00Z",
+      "media": "video",
+      "text": "How we plan a release week #shipping",
+      "views": 4000,
+      "likes": 280
+    }
+  ]
+}
+```
+
+- `network`: `instagram`, `tiktok`, `x`, `youtube`, `facebook`, `linkedin`, `threads` or `telegram`. `handle`: as in **Accounts**; upper and lower case do not matter. Accounts that are not in the project are ignored, never added.
+- `days`: UTC dates. `followers` is the count on that day. `views`, `reach`, `likes`, `comments`, `shares` and `saves` are what the account gained that day, never running totals. All of them are optional: leave out what is not known, never write 0 instead.
+- A day written again replaces the earlier one. A day taken out of the file stays in the history. The last 400 days are kept.
+- `posts`, optional: the latest known figures of each post, for the audit. `at` is a date with its time, `media` is `video`, `carousel`, `image` or `text`, and `text` is the caption, used for hashtags and advice.
+- `source`: a short name shown next to the accounts, 40 characters at most.
+- Figures are whole numbers. Entries with another type, an unknown network, a date in the future or a link that is not `https://` are left out.
+
+Write the file somewhere else first, then rename it into place, so that Social never reads half of it. After 3 days without a change, Social says that the figures are old.
 
 ## How the figures are computed
 
 - **Change in followers**: the latest snapshot against the one 7 or 30 days earlier. When that day is missing, the nearest earlier snapshot is used. Without one, no change is shown.
-- **Engagement rate**: likes, comments, shares and saves of the last 7 days, divided by the views of the same days, or by the reach when the network reports no views. The change compares it with the same rate 7 or 30 days earlier.
+- **Engagement rate**: likes, comments, shares and saves of the last 7 days, divided by the views of the same days, or by the reach when the network reports no views. Days without views do not count. The change compares it with the same rate 7 or 30 days earlier.
 - **Totals**: the change only counts accounts that have a figure on both dates.
 - Days follow UTC. A figure with ≈ was rounded by the site.
 
@@ -84,6 +147,7 @@ Instagram, TikTok, X and YouTube do not let their public pages be read, so a com
 | `projects:links` | Find profile links in a project's folder. The plugin receives the links, not the files. |
 | `ai:complete` | Write the recommendations of the audit and group the posts of the trends. Noyau's administrator can turn it off. |
 | `projects:brand` | Fill the Brand page with the colours, fonts, logos and brand documents of a project. The plugin receives the result, not the files. |
+| `projects:data` | Read the file your agents write for Social in a project. |
 | `secrets:account` | Keep the keys of your services sealed. They are never sent back to the page. |
 | `schedules` | Take the daily snapshots, check the posts whose time has come, and prepare the audit and the trends. |
 | `notifications` | Tell you when a planned post was not published. |
@@ -92,6 +156,7 @@ Instagram, TikTok, X and YouTube do not let their public pages be read, so a com
 | `storage:large` | Keep more than a year of figures, the posts and their small images. |
 | `web:read` | Read public profile pages, and the public posts of the trends. |
 | `network:api.zernio.com` | Read your figures from Zernio, and send it the posts you schedule. |
+| `network:graph.instagram.com`, `network:graph.facebook.com`, `network:www.googleapis.com`, `network:api.x.com`, `network:api.twitterapis.com` | Read your figures from the read-only services you connect. Nothing is sent there before. |
 | `network:media.zernio.com`, `network:*.r2.cloudflarestorage.com` | Send files to Zernio and show them. |
 | `network:` hosts of Instagram, Facebook and TikTok images | Show the images of your recent posts. |
 
@@ -99,17 +164,26 @@ Accounts, figures, posts and the key belong to your Noyau account. Other people 
 
 ## Add a service
 
-A service is one folder in `lib/providers/`, listed in `PROVIDERS` in `lib/providers/index.js`. Nothing else in the plugin names a service. It declares what it can do in `can`; the rest of the plugin only asks for that.
+A service is one file or folder in `lib/providers/`, listed in `PROVIDERS` in `lib/providers/index.js`. Nothing else in the plugin names a service. It declares what it can do in `can`; the rest of the plugin only asks for that.
 
 | `can` | Functions of the client |
 |---|---|
 | always | `verify()` throws when the key is refused. `accounts()` → `[{ id, network, handle, name, group, followers, lost }]` |
-| `stats` | `stats(ids, from, to)` → `{ rows: [{ account, date, followers, posts, views, reach, likes, comments, shares, saves }], limited }`. Leave out what the service does not know; never send 0 instead. At most 25 accounts and 90 days are asked at once. |
+| `stats` | `stats(ids, from, to)` → `{ rows: [{ account, date, followers, posts, views, reach, likes, comments, shares, saves }], limited }`. Leave out what the service does not know; never send 0 instead. At most 25 accounts and 90 days are asked at once. Also possible: `totals`, `{ [id]: [{ id, at, views, … }] }`, the running totals of posts, from which the plugin computes each day; `errors`, `{ [id]: { message, code } }`; `partial`, the ids with some figures missing. |
 | `publish` | `check(post)` → `[{ network, message }]`, `schedule(post, attempt)`, `change(post)`, `cancel(remoteId)`, `find(ownId)`, `one(remoteId)`, `list(links, from, to)` |
 | `media` | `upload({ id, name, type, size })` → public `https://` address of a file picked on the device |
 | `posts` | `profile(id)` → `{ name, avatar }`, `posts(id, limit)` → `[{ id, text, at, url, picture, kind }]` |
 | `insights` | `insights(id, from, to)` → `[{ id, at, url, text, format, views, reach, likes, comments, shares, saves }]`, without promoted posts. `format` is `video`, `carousel`, `image` or `text`. |
 | `trends` | `sounds(id, network)` → `[{ id, title, by, url }]`, `hashtag(id, network, tag)` → `[{ id, text, at, url, score, format }]`. Both answer `null` when the network gives nothing like it. |
+
+Other fields of a service:
+
+- `byHandle: true`: it reads any account by its handle. `accounts()` answers `[]`, and `stats` receives handles.
+- `paid: true`, with `byHandle`: it bills each read. An account is asked once a day at most.
+- `missing`: what to say of an account of its networks that it does not have.
+- `renew(ctx, key, now)` → `{ key, expiresAt }`: a key with an end date, renewed 10 days ahead.
+
+`lib/providers/read.js` holds what read-only services share. Every service is also listed in `contributes.connections` of `noyau-plugin.json`, so that an agent can ask you to connect it.
 
 A planned post comes back as `{ remoteId, ownId, status, text, at, media, results }`. `status` is `draft`, `scheduled`, `approval`, `publishing`, `published`, `failed` or `cancelled`. `attempt` is the same when the same post is sent again: use it as the idempotency key.
 

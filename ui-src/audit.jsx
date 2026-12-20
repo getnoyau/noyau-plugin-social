@@ -36,8 +36,13 @@ function Advice({ data, onWrite }) {
   </section>;
 }
 
-function Ranking({ posts, total, zone }) {
+// A post without a caption is named by what is known of it.
+const named = (post, label, day) => post.text || `${label} ${post.format === "text" ? "post" : FORMATS[post.format].toLowerCase()} of ${day.format(new Date(post.at))}`;
+
+function Ranking({ posts, total, zone, networks }) {
   const moment = moments(zone);
+  const day = new Intl.DateTimeFormat("en", { timeZone: zone, day: "numeric", month: "short" });
+  const labelOf = (network) => networks.find(({ id }) => id === network)?.label || "";
   const [sort, setSort] = useState("rate");
   const [reversed, setReversed] = useState(false);
   // A post without this figure is neither the best nor the worst: it stays last.
@@ -49,7 +54,7 @@ function Ranking({ posts, total, zone }) {
     <ol className="ranking">{ranked.map((post, index) => <li key={post.id}>
       <span className="ranking-place">{index + 1}</span>
       <NetworkIcon network={post.network} size={16} />
-      <div className="ranking-text"><Outside url={post.url}>{post.text || "Post without text"}</Outside><span>{moment.format(new Date(post.at))} · {FORMATS[post.format]}{post.fresh ? " · still growing" : ""}</span></div>
+      <div className="ranking-text"><Outside url={post.url}>{named(post, labelOf(post.network), day)}</Outside><span>{moment.format(new Date(post.at))} · {FORMATS[post.format]}{post.fresh ? " · still growing" : ""}</span></div>
       <dl className="ranking-figures">
         <div><dt>Reach</dt><dd>{post.audience === null ? "—" : count(post.audience)}</dd></div>
         <div><dt>Engagement</dt><dd>{post.rate === null ? "—" : percent(post.rate)}</dd></div>
@@ -82,7 +87,7 @@ function Slots({ slots, zone }) {
       <tbody>{BLOCKS.map((block) => <tr key={block}><th scope="row">{hours(block)}</th>{DAYS.map((day) => {
         const slot = at(day, block);
         const strength = slot?.usual ?? null;
-        return <td key={day}>{slot ? <span className="slot" data-weak={slot.enough ? undefined : true} style={{ "--strength": `${Math.round(Math.min(1, Math.max(0.12, (strength ?? 1) / 2)) * 60)}%` }} title={`${day} ${hours(block)}: ${plural(slot.posts, "post")}, ${slot.rate === null ? "no rate" : `${percent(slot.rate)} engagement`}`}>{strength === null ? slot.posts : times(strength)}</span> : <span className="slot slot--none"><span className="sr-only">No post</span></span>}</td>;
+        return <td key={day}>{slot ? <span className="slot" data-weak={slot.enough ? undefined : true} style={{ "--strength": `${Math.round(Math.min(1, Math.max(0.12, (strength ?? 1) / 2)) * 35)}%` }} title={`${day} ${hours(block)}: ${plural(slot.posts, "post")}, ${slot.rate === null ? "no rate" : `${percent(slot.rate)} engagement`}`}>{strength === null ? slot.posts : times(strength)}</span> : <span className="slot slot--none"><span className="sr-only">No post</span></span>}</td>;
       })}</tr>)}</tbody></table></div>
     <footer className="strip strip--wrap"><span>1× is this account's usual post. Dashed: fewer than 3 posts.</span></footer>
   </section>;
@@ -107,7 +112,7 @@ export function Audit({ project, refreshed, onOpen }) {
     {data.skipped.length > 0 && <section className="panel" aria-label="Accounts left out"><ul className="rows">{data.skipped.map(({ label, reason }) => <li key={label} className="row"><Icon name="alert" /><div className="row-text"><strong>{label}</strong><span>{reason}</span></div></li>)}</ul></section>}
     {data.total ? <>
       <Advice data={data} onWrite={() => start(true)} />
-      <Ranking key={data.network} posts={data.posts} total={data.total} zone={data.zone} />
+      <Ranking networks={data.networks} key={data.network} posts={data.posts} total={data.total} zone={data.zone} />
       <Slots slots={data.slots} zone={data.zone} />
       <Groups title="Formats" note={`What ${plural(data.counted, "post")} of the last ${data.days} days show.`} items={data.formats} name={({ format }) => FORMATS[format]} empty="No figures yet." />
       <Groups title="Hashtags" note="Hashtags used at least twice." items={data.tags} name={({ tag }) => tag} empty="No hashtag was used twice in this period." />
