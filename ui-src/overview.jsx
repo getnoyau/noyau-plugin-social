@@ -2,16 +2,13 @@ import { useState } from "react";
 import { AgentsNotice } from "./agents-notice.jsx";
 import { noyau } from "./bridge.js";
 import { LineChart } from "./chart.jsx";
-import { ago, axisCount, axisPercent, count, percent, plural, shortDate, signed } from "./format.js";
+import { ago, axisCount, axisPercent, count, followersChange, percent, plural, rateChange, shortDate, signed } from "./format.js";
 import { NetworkIcon } from "./network-icon.jsx";
 import { Banner, Button, Delta, Empty, Segmented, Skeleton, TickBar } from "./ui.jsx";
 
 const ROWS = 8;
 const COMPARE = [{ value: 7, label: "vs 7 days" }, { value: 30, label: "vs 30 days" }];
 const RANGES = [{ value: 7, label: "7 days" }, { value: 30, label: "30 days" }, { value: 90, label: "90 days" }];
-
-const followersChange = ({ value, percent: ratio }) => `${signed(count(Math.abs(value)), value)}${ratio === null ? "" : ` (${signed(percent(Math.abs(ratio)), value)})`}`;
-const rateChange = ({ value, percent: ratio }) => `${signed(`${Math.abs(value * 100).toFixed(1)} pt`, value)}${ratio === null ? "" : ` (${signed(percent(Math.abs(ratio), 0), value)})`}`;
 
 function followersNote(delta) {
   if (!delta) return undefined;

@@ -148,3 +148,14 @@ test("posts of the file feed the audit: ranking, formats, times and advice", asy
   assert.equal(data.advice.items.length, 3);
   assert.deepEqual(data.skipped.map(({ reason }) => reason), ["The file of your agents has no posts for this account.", "Not linked to a connected service."]);
 });
+
+test("the audit gives advice on posts that have no text and no hashtag", async () => {
+  const file = agentsFile();
+  for (const post of file.posts) delete post.text;
+  const { add, call } = bench({ file });
+  await add(followed.slice(0, 1));
+  await call("POST", "/audit", { body: { project, zone: "Europe/Paris" } });
+  const { advice, adviceError, total } = await call("GET", "/audit", { query: { project } });
+  assert.deepEqual([adviceError, advice?.items.length, total], [null, 3, 24]);
+  assert.match(advice.items[0].evidence[1].label, /^Instagram (video|image|post) of \d{4}-\d\d-\d\d$/);
+});

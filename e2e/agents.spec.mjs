@@ -42,7 +42,7 @@ for (const look of LOOKS) {
 
     const accounts = await social.openTab(context, "Accounts");
     const { frame, document } = accounts;
-    await expect(row(frame, "@atlas.app")).toContainText("Instagram · From your agents (Atlas metrics)");
+    await expect(row(frame, "@atlas.app").locator(".row-text > span")).toHaveText("Instagram · From your agents");
     for (const name of ["X", "Threads", "Facebook"]) await expect(row(frame, `${name} · Needs a connected service`)).toHaveCount(1);
     await expect(frame.locator(".row-error")).toHaveCount(0);
     await expect(frame.getByRole("alert")).toHaveCount(0);
@@ -78,7 +78,7 @@ test("a file left for 5 days, or broken, is said once", async () => {
     const context = await social.open(look);
     const view = await social.openTab(context, "Overview");
     await view.frame.getByRole("button", { name: "Refresh" }).click();
-    const notice = view.frame.getByRole("status").filter({ hasText: "The figures from your agents (Atlas metrics) are 5 days old." });
+    const notice = view.frame.getByRole("status").filter({ hasText: "The figures from your agents are 5 days old." });
     await expect(notice).toHaveCount(1, { timeout: 20_000 });
     expect(await auditUi(view.document, {})).toEqual([]);
     await view.frame.getByRole("tab", { name: "Accounts" }).click();

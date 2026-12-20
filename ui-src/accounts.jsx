@@ -17,7 +17,7 @@ const BY_HANDLE = "handle";
 const NEED_ACCOUNTS = ["dashboard", "calendar", "profiles", "audit"];
 const USES = { stats: "Figures from", publish: "Publish with" };
 
-function AccountForm({ project, account, networks, services, onSaved, onCancel }) {
+function AccountForm({ project, account, networks, services, agents, onSaved, onCancel }) {
   const [network, setNetwork] = useState(account?.network || networks[0].id);
   const [handle, setHandle] = useState(account?.handle || "");
   const [links, setLinks] = useState(account?.links || {});
@@ -49,6 +49,7 @@ function AccountForm({ project, account, networks, services, onSaved, onCancel }
       {usable.map((service) => { const options = optionsOf(service); return <Field key={service.id} label={`${service.name} account`} hint={options.length ? undefined : `No account of this network in ${service.name}`}>{(props) => <select {...props} value={links[service.id] || ""} onChange={(event) => link(service, event.target.value)} disabled={!options.length}><option value="">Not linked</option>{options.map((item) => <option key={item.id} value={item.id}>{item.handle ? at(item.handle) : "Linked by handle"}{item.group ? ` · ${item.group}` : ""}</option>)}</select>}</Field>; })}
       {choices.map(({ use, label, able }) => <Field key={use} label={label}>{(props) => <select {...props} value={able.some(({ id }) => id === prefer[use]) ? prefer[use] : able[0].id} onChange={(event) => setPrefer((before) => ({ ...before, [use]: event.target.value }))}>{able.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}</select>}</Field>)}
     </div>
+    {account?.status?.source === "agents" && agents?.source && <p className="note">Figures written by {agents.source}.</p>}
     {!services.some(({ connected }) => connected) && <p className="note">Connect a service in Connections to read every figure and schedule posts for this account.</p>}
     <div className="form-actions"><Button onClick={onCancel}>Cancel</Button><Button kind="primary" type="submit" busy={saving}>{account ? "Save changes" : "Add account"}</Button></div>
   </form>;
@@ -91,12 +92,12 @@ function Proposals({ project, onAdded, onClose }) {
   </section>;
 }
 
-function AccountRow({ account, services, agents, onEdit, onRemove }) {
+function AccountRow({ account, services, onEdit, onRemove }) {
   const [asking, setAsking] = useState(false);
   const { status } = account;
   const own = services.filter(({ id }) => account.links[id]);
   const connected = own.filter((service) => service.connected);
-  const linked = connected.length ? `${connected.map(({ name, paid }) => `${name === account.label ? "Official API" : name}${paid ? ", billed per read" : ""}`).join(" and ")}${status?.partial ? ", some figures missing" : ""}` : own.length ? `${own[0].name} not connected` : status?.source === "agents" ? `From your agents${agents?.source ? ` (${agents.source})` : ""}` : status?.note || "Public page";
+  const linked = connected.length ? `${connected.map(({ name, paid }) => `${name === account.label ? "Official API" : name}${paid ? ", billed per read" : ""}`).join(" and ")}${status?.partial ? ", some figures missing" : ""}` : own.length ? `${own[0].name} not connected` : status?.source === "agents" ? "From your agents" : status?.note || "Public page";
   return <li className="row">
     <NetworkIcon network={account.network} size={18} />
     <div className="row-text"><strong>{at(account.handle)}</strong><span>{account.label} · {linked}</span>{status?.error && <span className="row-error">{status.error}</span>}</div>
@@ -145,10 +146,10 @@ export function Accounts({ project, networks, sync, agents, refreshed, onChanged
     {accounts && <ServiceNotice accounts={accounts} onOpen={onOpen} onTell={telling ? null : () => setTelling(true)} />}
     {accounts?.length > 0 && telling && <AgentInstructions accounts={accounts} onClose={() => setTelling(false)} />}
     {open === "find" && <Proposals project={project} onAdded={saved} onClose={() => setOpen(null)} />}
-    {(open === "add" || edited) && <AccountForm key={open} project={project} account={edited} networks={networks} services={services} onSaved={saved} onCancel={() => setOpen(null)} />}
+    {(open === "add" || edited) && <AccountForm key={open} project={project} account={edited} networks={networks} services={services} agents={agents} onSaved={saved} onCancel={() => setOpen(null)} />}
     {!accounts && !error && <div className="panel rows" aria-busy="true" aria-label="Reading accounts">{[0, 1, 2].map((index) => <div key={index} className="row"><Skeleton width="45%" /></div>)}</div>}
     {accounts && (accounts.length
-      ? <section className="panel" aria-label="Followed accounts"><ul className="rows">{accounts.map((account) => <AccountRow key={account.id} account={account} services={services} agents={agents} onEdit={() => setOpen(account.id)} onRemove={() => remove(account.id)} />)}</ul><footer className="strip"><span>{plural(accounts.length, "account")}</span><span>{sync?.running ? "Updating…" : sync?.finishedAt ? `Updated ${ago(sync.finishedAt)}` : ""}</span></footer></section>
+      ? <section className="panel" aria-label="Followed accounts"><ul className="rows">{accounts.map((account) => <AccountRow key={account.id} account={account} services={services} onEdit={() => setOpen(account.id)} onRemove={() => remove(account.id)} />)}</ul><footer className="strip"><span>{plural(accounts.length, "account")}</span><span>{sync?.running ? "Updating…" : sync?.finishedAt ? `Updated ${ago(sync.finishedAt)}` : ""}</span></footer></section>
       : !open && <Empty title="No accounts" action={<Button onClick={() => setOpen("find")}>Find accounts</Button>}>Search the project's folder for its profiles, or add one by hand.</Empty>)}
   </div>;
 }

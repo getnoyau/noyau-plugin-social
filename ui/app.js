@@ -14639,7 +14639,13 @@
   }
   var fileSize = (bytes) => !bytes ? "" : bytes < 1e6 ? `${Math.max(1, Math.round(bytes / 1e3))} kB` : `${(bytes / 1e6).toFixed(bytes < 1e7 ? 1 : 0)} MB`;
   var percent = (value, digits = 1) => `${(value * 100).toFixed(digits)}%`;
-  var signed = (text, value) => `${value > 0 ? "+" : value < 0 ? "\u2212" : ""}${text}`;
+  var signed = (text, value) => `${!/[1-9]/.test(text) ? "" : value > 0 ? "+" : value < 0 ? "\u2212" : ""}${text}`;
+  var directionOf = (text) => text.startsWith("+") ? "up" : text.startsWith("\u2212") ? "down" : "flat";
+  var followersChange = ({ value, percent: ratio }) => `${signed(count(Math.abs(value)), value)}${ratio === null ? "" : ` (${signed(percent(Math.abs(ratio)), value)})`}`;
+  function rateChange({ value, percent: ratio }) {
+    const points = signed(`${Math.abs(value * 100).toFixed(1)} pt`, value);
+    return ratio === null || directionOf(points) === "flat" ? points : `${points} (${signed(percent(Math.abs(ratio), 0), value)})`;
+  }
   var shortDate = (date) => day.format(new Date(date));
   var plural = (value, one, many = `${one}s`) => `${whole.format(value)} ${value === 1 ? one : many}`;
   function ago(time, now = Date.now()) {
@@ -14720,10 +14726,11 @@
   var Skeleton = ({ height = 14, width = "100%" }) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "skeleton", style: { height, width } });
   function Delta({ change, format: format2, note }) {
     if (!change) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "delta delta--none", title: "No earlier snapshot to compare with yet.", children: "No earlier figure" });
-    const tone = change.value > 0 ? "up" : change.value < 0 ? "down" : "flat";
+    const text = format2(change);
+    const tone = directionOf(text);
     return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: `delta delta--${tone}`, title: note, children: [
       tone !== "flat" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Icon, { name: tone, size: 12 }),
-      format2(change)
+      text
     ] });
   }
   var TICKS = 48;
@@ -14735,7 +14742,7 @@
   function AgentsNotice({ agents }) {
     if (!agents || !agents.error && !agents.old) return null;
     const days = Math.floor((Date.now() - agents.updatedAt) / DAY);
-    return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Banner, { tone: "warning", children: agents.error || `The figures from your agents${agents.source ? ` (${agents.source})` : ""} are ${plural(days, "day")} old. Ask them to update ${agents.file}.` });
+    return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Banner, { tone: "warning", children: agents.error || `The figures from your agents are ${plural(days, "day")} old. Ask them to update ${agents.file}.` });
   }
 
   // ui-src/agent-instructions.jsx
@@ -15085,7 +15092,7 @@ Rules:
   var BY_HANDLE = "handle";
   var NEED_ACCOUNTS = ["dashboard", "calendar", "profiles", "audit"];
   var USES = { stats: "Figures from", publish: "Publish with" };
-  function AccountForm({ project, account, networks, services, onSaved, onCancel }) {
+  function AccountForm({ project, account, networks, services, agents, onSaved, onCancel }) {
     const [network, setNetwork] = (0, import_react5.useState)(account?.network || networks[0].id);
     const [handle, setHandle] = (0, import_react5.useState)(account?.handle || "");
     const [links, setLinks] = (0, import_react5.useState)(account?.links || {});
@@ -15132,6 +15139,11 @@ Rules:
           ] }) }, service.id);
         }),
         choices2.map(({ use, label, able }) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label, children: (props) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("select", { ...props, value: able.some(({ id }) => id === prefer[use]) ? prefer[use] : able[0].id, onChange: (event2) => setPrefer((before) => ({ ...before, [use]: event2.target.value })), children: able.map(({ id, name }) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: id, children: name }, id)) }) }, use))
+      ] }),
+      account?.status?.source === "agents" && agents?.source && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "note", children: [
+        "Figures written by ",
+        agents.source,
+        "."
       ] }),
       !services.some(({ connected }) => connected) && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "note", children: "Connect a service in Connections to read every figure and schedule posts for this account." }),
       /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "form-actions", children: [
@@ -15193,12 +15205,12 @@ Rules:
       ] })
     ] });
   }
-  function AccountRow({ account, services, agents, onEdit, onRemove }) {
+  function AccountRow({ account, services, onEdit, onRemove }) {
     const [asking, setAsking] = (0, import_react5.useState)(false);
     const { status } = account;
     const own = services.filter(({ id }) => account.links[id]);
     const connected = own.filter((service) => service.connected);
-    const linked = connected.length ? `${connected.map(({ name, paid }) => `${name === account.label ? "Official API" : name}${paid ? ", billed per read" : ""}`).join(" and ")}${status?.partial ? ", some figures missing" : ""}` : own.length ? `${own[0].name} not connected` : status?.source === "agents" ? `From your agents${agents?.source ? ` (${agents.source})` : ""}` : status?.note || "Public page";
+    const linked = connected.length ? `${connected.map(({ name, paid }) => `${name === account.label ? "Official API" : name}${paid ? ", billed per read" : ""}`).join(" and ")}${status?.partial ? ", some figures missing" : ""}` : own.length ? `${own[0].name} not connected` : status?.source === "agents" ? "From your agents" : status?.note || "Public page";
     return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("li", { className: "row", children: [
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(NetworkIcon, { network: account.network, size: 18 }),
       /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "row-text", children: [
@@ -15263,10 +15275,10 @@ Rules:
       accounts && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(ServiceNotice, { accounts, onOpen, onTell: telling ? null : () => setTelling(true) }),
       accounts?.length > 0 && telling && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(AgentInstructions, { accounts, onClose: () => setTelling(false) }),
       open === "find" && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Proposals, { project, onAdded: saved, onClose: () => setOpen(null) }),
-      (open === "add" || edited) && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(AccountForm, { project, account: edited, networks, services, onSaved: saved, onCancel: () => setOpen(null) }, open),
+      (open === "add" || edited) && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(AccountForm, { project, account: edited, networks, services, agents, onSaved: saved, onCancel: () => setOpen(null) }, open),
       !accounts && !error && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "panel rows", "aria-busy": "true", "aria-label": "Reading accounts", children: [0, 1, 2].map((index) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "row", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Skeleton, { width: "45%" }) }, index)) }),
       accounts && (accounts.length ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: "panel", "aria-label": "Followed accounts", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("ul", { className: "rows", children: accounts.map((account) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(AccountRow, { account, services, agents, onEdit: () => setOpen(account.id), onRemove: () => remove(account.id) }, account.id)) }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("ul", { className: "rows", children: accounts.map((account) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(AccountRow, { account, services, onEdit: () => setOpen(account.id), onRemove: () => remove(account.id) }, account.id)) }),
         /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("footer", { className: "strip", children: [
           /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: plural(accounts.length, "account") }),
           /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: sync?.running ? "Updating\u2026" : sync?.finishedAt ? `Updated ${ago(sync.finishedAt)}` : "" })
@@ -16719,8 +16731,6 @@ Rules:
   var ROWS = 8;
   var COMPARE = [{ value: 7, label: "vs 7 days" }, { value: 30, label: "vs 30 days" }];
   var RANGES = [{ value: 7, label: "7 days" }, { value: 30, label: "30 days" }, { value: 90, label: "90 days" }];
-  var followersChange = ({ value, percent: ratio }) => `${signed(count(Math.abs(value)), value)}${ratio === null ? "" : ` (${signed(percent(Math.abs(ratio)), value)})`}`;
-  var rateChange = ({ value, percent: ratio }) => `${signed(`${Math.abs(value * 100).toFixed(1)} pt`, value)}${ratio === null ? "" : ` (${signed(percent(Math.abs(ratio), 0), value)})`}`;
   function followersNote(delta) {
     if (!delta) return void 0;
     const missing = delta.of - delta.accounts;
@@ -17209,6 +17219,7 @@ Rules:
   // ui-src/trends.jsx
   var import_react17 = __toESM(require_react(), 1);
   var import_jsx_runtime18 = __toESM(require_jsx_runtime(), 1);
+  var growthText = ({ growth }) => growth === null ? "New" : signed(percent(Math.abs(growth), 0), growth);
   var KINDS = [{ value: "", label: "All" }, { value: "topic", label: "Topics" }, { value: "format", label: "Formats" }];
   var split = (text) => text.split(",").map((value) => value.trim()).filter(Boolean);
   function Niche({ data, onSave, onCancel, busy, error }) {
@@ -17312,7 +17323,7 @@ Rules:
       /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("ul", { className: "groups groups--tags", children: items.map((item) => /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("li", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("strong", { children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Outside, { url: item.url, children: item.tag }) }),
         /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "groups-figure", children: count(item.uses) }),
-        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "usual", "data-tone": item.rising ? "up" : void 0, children: item.growth === null ? "New" : item.growth === 0 ? "0%" : signed(percent(Math.abs(item.growth), 0), item.growth) }),
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "usual", "data-tone": item.rising && growthText(item) !== "0%" ? "up" : void 0, children: growthText(item) }),
         /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { className: "groups-posts", children: [
           "Used by ",
           plural(item.authors, "author"),

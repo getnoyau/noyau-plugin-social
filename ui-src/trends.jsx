@@ -7,6 +7,8 @@ import { useChoice } from "./kept.js";
 import { NetworkIcon } from "./network-icon.jsx";
 import { Banner, Button, Empty, Field, Icon, Segmented } from "./ui.jsx";
 
+const growthText = ({ growth }) => (growth === null ? "New" : signed(percent(Math.abs(growth), 0), growth));
+
 const KINDS = [{ value: "", label: "All" }, { value: "topic", label: "Topics" }, { value: "format", label: "Formats" }];
 const split = (text) => text.split(",").map((value) => value.trim()).filter(Boolean);
 
@@ -60,7 +62,7 @@ function Hashtags({ items }) {
     <ul className="groups groups--tags">{items.map((item) => <li key={item.tag}>
       <strong><Outside url={item.url}>{item.tag}</Outside></strong>
       <span className="groups-figure">{count(item.uses)}</span>
-      <span className="usual" data-tone={item.rising ? "up" : undefined}>{item.growth === null ? "New" : item.growth === 0 ? "0%" : signed(percent(Math.abs(item.growth), 0), item.growth)}</span>
+      <span className="usual" data-tone={item.rising && growthText(item) !== "0%" ? "up" : undefined}>{growthText(item)}</span>
       <span className="groups-posts">Used by {plural(item.authors, "author")} in the posts read · {shortDate(item.at)}</span>
     </li>)}</ul>
   </section>;
