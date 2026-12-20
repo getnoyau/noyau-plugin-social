@@ -6,7 +6,6 @@ import { NetworkIcon } from "./network-icon.jsx";
 import { Banner, Button, Delta, Empty, Segmented, Skeleton, TickBar } from "./ui.jsx";
 
 const ROWS = 8;
-const SOURCES = { zernio: "Zernio", web: "Public page" };
 const COMPARE = [{ value: 7, label: "vs 7 days" }, { value: 30, label: "vs 30 days" }];
 const RANGES = [{ value: 7, label: "7 days" }, { value: 30, label: "30 days" }, { value: 90, label: "90 days" }];
 
@@ -35,7 +34,7 @@ function NetworkCard({ card, grouped }) {
     </div>
     <div className="card-share"><TickBar share={card.share || 0} /><p className="caption">{card.share === null ? "No share yet" : `${percent(card.share, 0)} of followers`}</p></div>
     <dl className="card-rate"><dt className="caption">Engagement</dt><dd>{card.engagement === null ? "—" : percent(card.engagement)}</dd><dd>{card.engagementDelta ? <Delta change={card.engagementDelta} format={rateChange} note={rateNote(card.engagementDelta)} /> : null}</dd></dl>
-    <footer className="strip" title={card.errors[0]}>{card.errors.length ? <span className="strip-error">{card.errors[0]}</span> : <span>{card.updatedAt ? `${SOURCES[card.source]} · ${ago(card.updatedAt)}` : "Not read yet"}</span>}</footer>
+    <footer className="strip" title={card.errors[0]}>{card.errors.length ? <span className="strip-error">{card.errors[0]}</span> : <span>{card.updatedAt ? `${card.source} · ${ago(card.updatedAt)}` : "Not read yet"}</span>}</footer>
   </article>;
 }
 
@@ -77,9 +76,9 @@ export function Overview({ data, error, filters, onFilter, onRetry, onOpen, refr
     if (refreshing) return <><p className="note" role="status">Reading the first figures. This takes up to a minute.</p><Loading /></>;
     return <>
       {(error || data.sync.error) && <Banner>{error || data.sync.error}</Banner>}
-      {data.zernio
-        ? <Empty title="No data yet" action={<Button kind="primary" onClick={() => onOpen("accounts")}>Review accounts</Button>}>None of this project's accounts could be read. Link each one to its Zernio account.</Empty>
-        : <Empty title="No data yet" action={<Button kind="primary" onClick={() => onOpen("zernio")}>Connect Zernio</Button>}>Connect Zernio to read followers and engagement of this project's accounts every day.</Empty>}
+      {data.connected
+        ? <Empty title="No data yet" action={<Button kind="primary" onClick={() => onOpen("accounts")}>Review accounts</Button>}>None of this project's accounts could be read. Link each one to its account in a connected service.</Empty>
+        : <Empty title="No data yet" action={<Button kind="primary" onClick={() => onOpen("connections")}>Connect a service</Button>}>Connect a service to read followers and engagement of this project's accounts every day.</Empty>}
     </>;
   }
   const { total, cards } = data;

@@ -1,4 +1,4 @@
-// Text limits of each network, shown while writing. Zernio checks the post again before it is planned.
+// Text limits of each network, shown while writing. The service checks the post again before it is planned.
 const LIMITS = { instagram: 2200, tiktok: 2200, x: 280, youtube: 5000, facebook: 63_206, linkedin: 3000, threads: 500, telegram: 4096 };
 const TELEGRAM_CAPTION = 1024;
 const light = (code) => code <= 4351 || (code >= 8192 && code <= 8205) || (code >= 8208 && code <= 8223) || (code >= 8242 && code <= 8247);

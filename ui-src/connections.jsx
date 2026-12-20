@@ -1,0 +1,64 @@
+// The services that read figures and publish: connect, disconnect, and the accounts each one gives access to.
+import { useCallback, useEffect, useState } from "react";
+import { noyau, withQuery } from "./bridge.js";
+import { count } from "./format.js";
+import { NetworkIcon } from "./network-icon.jsx";
+import { Banner, Button, Field, Skeleton } from "./ui.jsx";
+
+const ABILITIES = { stats: "Figures", publish: "Scheduled posts", media: "Files from your device", posts: "Recent posts" };
+
+function KeyForm({ service, busy, error, onSave, onCancel }) {
+  const [key, setKey] = useState("");
+  return <form className="form form--inside" onSubmit={(event) => { event.preventDefault(); onSave(key); }} aria-label={`${service.name} connection`} noValidate>
+    <Field label={service.credential.label} hint={service.credential.hint} error={error}>{(props) => <input {...props} type="password" value={key} onChange={(event) => setKey(event.target.value)} autoComplete="off" spellCheck="false" />}</Field>
+    <div className="form-actions">{onCancel && <Button onClick={onCancel}>Cancel</Button>}<Button kind="primary" type="submit" busy={busy}>{service.connected ? "Replace key" : `Connect ${service.name}`}</Button></div>
+  </form>;
+}
+
+function Service({ service, alone, followed, onState, onOpen }) {
+  const [mode, setMode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const { id, name, connected, accounts } = service;
+  const editing = mode === "key" || (alone && !connected);
+  const go = (next) => { setMode(next); setError(""); };
+  const run = async (work) => {
+    setBusy(true);
+    setError("");
+    try { onState(await work()); setMode(""); } catch (failure) { setError(failure.message); }
+    setBusy(false);
+  };
+  return <section className="panel" aria-label={name}>
+    <header className="panel-head">
+      <div><h2>{name}{connected && <span className="state" data-status="published">Connected</span>}</h2><p>{service.description}</p></div>
+      <div className="actions">{mode === "leave"
+        ? <><Button onClick={() => go("")}>Keep</Button><Button kind="danger" busy={busy} onClick={() => run(() => noyau.delete(`/connections/${id}`))}>Delete the key</Button></>
+        : connected ? !editing && <><Button onClick={() => go("key")}>Replace key</Button><Button onClick={() => go("leave")}>Disconnect</Button></>
+          : !editing && <Button kind="primary" onClick={() => go("key")}>Connect</Button>}</div>
+    </header>
+    {mode === "leave" && <p className="panel-body note">Posts already scheduled stay in {name} and will still be published. Cancel them first if you do not want them.</p>}
+    {editing && <KeyForm service={service} busy={busy} error={error} onSave={(key) => run(() => noyau.put(`/connections/${id}`, { key }))} onCancel={alone && !connected ? null : () => go("")} />}
+    {(service.error || (!editing && error)) && <div className="panel-body"><Banner>{service.error || error}</Banner></div>}
+    {accounts.length > 0 && <ul className="rows" aria-label={`Accounts in ${name}`}>{accounts.map((item) => <li key={item.id} className="row"><NetworkIcon network={item.network} size={18} /><div className="row-text"><strong>@{item.handle.replace(/^@/, "")}</strong><span>{[item.group, item.followers !== null && `${count(item.followers)} followers`, followed(item.id) && "In this project"].filter(Boolean).join(" · ") || item.name}</span>{item.lost && <span className="row-error">Reconnect this account in {name}</span>}</div></li>)}</ul>}
+    <footer className="strip strip--wrap"><span>{service.can.map((ability) => ABILITIES[ability]).join("\u00a0· ")}</span>
+      {connected ? <Button kind="ghost" onClick={() => onOpen("accounts")}>Choose this project's accounts</Button> : <Button kind="ghost" onClick={() => noyau.open(service.site).catch(() => {})}>Open {name}'s site</Button>}</footer>
+  </section>;
+}
+
+export function Connections({ project, onChanged, onOpen }) {
+  const [services, setServices] = useState(null);
+  const [links, setLinks] = useState([]);
+  const [error, setError] = useState("");
+  const load = useCallback(() => {
+    setError("");
+    noyau.get("/connections").then((reply) => setServices(reply.services), (failure) => setError(failure.message));
+    noyau.get(withQuery("/accounts", { project })).then(({ accounts }) => setLinks(accounts.map((account) => account.links)), () => {});
+  }, [project]);
+  useEffect(load, [load]);
+  return <div className="stack">
+    <div className="section-head"><div><h2>Connections</h2><p>Services that read the figures of your accounts and publish the posts you schedule. They serve all your projects.</p></div></div>
+    {!services && !error && <div className="panel rows" aria-busy="true" aria-label="Reading the connections"><div className="row"><Skeleton width="45%" /></div></div>}
+    {!services && error && <Banner action={<Button onClick={load}>Try again</Button>}>{error}</Banner>}
+    {services?.map((service) => <Service key={service.id} service={service} alone={services.length === 1} followed={(id) => links.some((item) => item[service.id] === id)} onState={(reply) => { setServices(reply.services); onChanged(); }} onOpen={onOpen} />)}
+  </div>;
+}

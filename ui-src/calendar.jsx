@@ -91,7 +91,7 @@ const DayList = ({ day, today, posts, onOpen, onAdd }) => <section className="da
 
 const PhoneWeek = ({ days, byDay, ...props }) => <div className="agenda">{days.map((day) => <DayList key={day} day={day} posts={byDay.get(day) || []} {...props} />)}</div>;
 
-export function Calendar({ project, refreshed, onOpen }) {
+export function Calendar({ project, refreshed, item, onOpen }) {
   const narrow = useNarrow();
   const today = dayKey(new Date());
   const [mode, setMode] = useState("month");
@@ -102,11 +102,12 @@ export function Calendar({ project, refreshed, onOpen }) {
   const [error, setError] = useState("");
   const [syncing, setSyncing] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [missing, setMissing] = useState("");
   const asked = useRef(0);
   const days = daysOf(mode, anchor);
   const { from, to } = windowOf(days);
 
-  // The saved calendar first, then the states read again from Zernio. Only the last request counts.
+  // The saved calendar first, then the states read again from the services. Only the last request counts.
   const load = useCallback(async ({ quick = true } = {}) => {
     const ticket = ++asked.current;
     const mine = () => ticket === asked.current;
@@ -126,6 +127,11 @@ export function Calendar({ project, refreshed, onOpen }) {
   }, [load]);
 
   const go = (day) => { setAnchor(day); setSelected(day); };
+  // A post opened from a notification.
+  useEffect(() => {
+    if (!item) return;
+    noyau.get(withQuery(`/posts/${item.id}`, { project })).then(({ post }) => { if (post.at) go(dayKey(new Date(post.at))); setEditing({ post }); }, (failure) => setMissing(failure.message));
+  }, [item, project]);
   const step = (by) => go(move(mode, anchor, by));
   const add = (day) => setEditing({ day });
   const saved = (post) => {
@@ -151,8 +157,9 @@ export function Calendar({ project, refreshed, onOpen }) {
   const common = { days, anchor, today, byDay, onOpen: (post) => setEditing({ post }), onAdd: add };
 
   return <div className="stack">
+    {missing && <Banner action={<Button onClick={() => setMissing("")}>Close</Button>}>{missing}</Banner>}
     {error && <Banner action={<Button onClick={() => load()}>Try again</Button>}>{error}</Banner>}
-    {!data.connected && <Banner tone="warning" action={<Button onClick={() => onOpen("zernio")}>Connect Zernio</Button>}>You can write drafts now. Connect Zernio to schedule them.</Banner>}
+    {!data.connected && <Banner tone="warning" action={<Button onClick={() => onOpen("connections")}>Connect a service</Button>}>You can write drafts now. Connect a service to schedule them.</Banner>}
     <div className="toolbar">
       <div className="chips" role="group" aria-label="Network">
         <button type="button" className="chip" aria-pressed={!active} onClick={() => setNetwork(null)}>All</button>
@@ -168,13 +175,13 @@ export function Calendar({ project, refreshed, onOpen }) {
       </header>
       {mode === "month" ? (narrow ? <PhoneMonth {...common} selected={selected} onSelect={setSelected} /> : <MonthGrid {...common} onWeek={(day) => { setMode("week"); go(day); }} />)
         : narrow ? <PhoneWeek {...common} /> : <WeekGrid {...common} />}
-      <footer className="strip"><span>{plural(count, "post")}</span><span>{syncing ? "Updating…" : data.connected && !error ? "Up to date with Zernio" : ""}</span></footer>
+      <footer className="strip"><span>{plural(count, "post")}</span><span>{syncing ? "Updating…" : data.connected && !error ? "Up to date" : ""}</span></footer>
     </section>
     {undated.length > 0 && <section className="panel" aria-label="Drafts without a date">
       <header className="panel-head"><h2>Drafts without a date</h2></header>
       <div className="undated">{undated.map((post) => <PostButton key={post.id} post={post} detailed onOpen={(item) => setEditing({ post: item })} />)}</div>
     </section>}
-    {editing && <PostEditor project={project} accounts={data.accounts} connected={data.connected} post={editing.post} day={editing.day} copy={editing.copy} onCopy={(post) => setEditing({ copy: post, day: today })} onSaved={saved} onChanged={() => load()} onClose={() => setEditing(null)} />}
+    {editing && <PostEditor project={project} accounts={data.accounts} connected={data.connected} uploads={data.uploads} post={editing.post} day={editing.day} copy={editing.copy} onCopy={(post) => setEditing({ copy: post, day: today })} onSaved={saved} onChanged={() => load()} onClose={() => setEditing(null)} />}
   </div>;
 }
 

@@ -18,5 +18,5 @@ test("follower counts in public pages", () => {
 
 test("a site that refuses gives a clear message, without its technical error", async () => {
   const ctx = { web: { read: async () => { throw new Error("robots.txt for www.instagram.com disallows reading this page."); } } };
-  await assert.rejects(readPublicFollowers(ctx, { network: "instagram", handle: "atlas" }), /Instagram does not let Noyau read this page\. Link the account to Zernio instead\./);
+  await assert.rejects(readPublicFollowers(ctx, { network: "instagram", handle: "atlas" }), /Instagram does not let Noyau read this page\. Link the account to a connected service instead\./);
 });

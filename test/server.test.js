@@ -24,29 +24,29 @@ function bench({ state = {}, web = async () => ({ status: 200, text: "" }), link
     const { status, body } = await app.route(method, path, options);
     return status === 200 ? body : { status, ...body };
   };
-  return { app, state, call, connect: () => call("PUT", "/zernio", { body: { key: KEY } }) };
+  return { app, state, call, connect: () => call("PUT", "/connections/zernio", { body: { key: KEY } }) };
 }
-const linked = [{ network: "instagram", handle: "atlas.app", zernioId: "acc-instagram" }, { network: "x", handle: "atlas_hq", zernioId: "acc-x" }];
+const linked = [{ network: "instagram", handle: "atlas.app", links: { zernio: "acc-instagram" } }, { network: "x", handle: "atlas_hq", links: { zernio: "acc-x" } }];
 
 test("Zernio key: checked, sealed, never sent back, read-only requests", async () => {
   const { app, state, call, connect } = bench();
-  assert.match((await call("PUT", "/zernio", { body: { key: "wrong-key-value" } })).error, /refused the API key/);
-  assert.equal((await call("GET", "/zernio")).connected, false, "a refused key is not saved");
+  assert.match((await call("PUT", "/connections/zernio", { body: { key: "wrong-key-value" } })).error, /refused the API key/);
+  assert.equal((await call("GET", "/connections")).services[0].connected, false, "a refused key is not saved");
   const reply = await connect();
-  assert.deepEqual(reply.accounts.map(({ network, handle, profile }) => [network, handle, profile]), [["instagram", "atlas.app", "Atlas"], ["x", "atlas_hq", "Atlas"]]);
+  assert.deepEqual(reply.services[0].accounts.map(({ network, handle, group }) => [network, handle, group]), [["instagram", "atlas.app", "Atlas"], ["x", "atlas_hq", "Atlas"]]);
   await call("POST", "/accounts", { body: { project, items: linked } });
-  const everything = JSON.stringify([reply, await call("GET", "/zernio"), await call("GET", "/prefs"), await call("GET", "/dashboard", { query: { project } }), await call("GET", "/accounts", { query: { project } }), app.storage()]);
+  const everything = JSON.stringify([reply, await call("GET", "/connections"), await call("GET", "/prefs"), await call("GET", "/dashboard", { query: { project } }), await call("GET", "/accounts", { query: { project } }), app.storage()]);
   assert.ok(!everything.includes(KEY));
   assert.ok(state.requests.length && state.requests.every((line) => line.startsWith("GET ")));
-  assert.equal((await call("DELETE", "/zernio")).connected, false);
+  assert.equal((await call("DELETE", "/connections/zernio")).services[0].connected, false);
 });
 
 test("proposals: profile links only, one entry per account, matched with Zernio, nothing added", async () => {
   const { call, connect } = bench();
   await connect();
   const { proposals } = await call("GET", "/proposals", { query: { project } });
-  assert.deepEqual(proposals.map(({ network, handle, files, zernioId }) => [network, handle, files, zernioId]), [
-    ["instagram", "atlas.app", 3, "acc-instagram"], ["telegram", "atlas_news", 1, null], ["x", "Atlas_HQ", 3, "acc-x"],
+  assert.deepEqual(proposals.map(({ network, handle, files, links }) => [network, handle, files, links.zernio]), [
+    ["instagram", "atlas.app", 3, "acc-instagram"], ["telegram", "atlas_news", 1, undefined], ["x", "Atlas_HQ", 3, "acc-x"],
   ]);
   assert.deepEqual((await call("GET", "/accounts", { query: { project } })).accounts, []);
   await call("POST", "/accounts", { body: { project, items: linked } });
@@ -70,7 +70,7 @@ test("accounts: add, edit, remove, refuse duplicates and bad handles, per projec
 
 test("dashboard: 2 accounts and 31 days give followers, engagement, deltas at 7 and 30 days, filter and chart", async () => {
   const { call, connect } = bench();
-  assert.deepEqual((({ accounts, hasData, zernio }) => ({ accounts, hasData, zernio }))(await call("GET", "/dashboard", { query: { project } })), { accounts: 0, hasData: false, zernio: false });
+  assert.deepEqual((({ accounts, hasData, connected }) => ({ accounts, hasData, connected }))(await call("GET", "/dashboard", { query: { project } })), { accounts: 0, hasData: false, connected: false });
   await connect();
   await call("POST", "/accounts", { body: { project, items: linked } });
   const week = await call("GET", "/dashboard", { query: { project, compare: "7", range: "30" } });
@@ -79,7 +79,7 @@ test("dashboard: 2 accounts and 31 days give followers, engagement, deltas at 7 
   // Instagram 80 interactions for 1000 views, X 15 for 500, a day.
   assert.ok(Math.abs(week.total.engagement - 95 / 1500) < 1e-9);
   assert.ok(week.total.engagementDelta.value > 0);
-  assert.deepEqual(week.cards.map(({ network, followers, followersDelta, source }) => [network, followers, followersDelta.value, source]), [["instagram", 1300, 70, "zernio"], ["x", 500, -35, "zernio"]]);
+  assert.deepEqual(week.cards.map(({ network, followers, followersDelta, source }) => [network, followers, followersDelta.value, source]), [["instagram", 1300, 70, "Zernio"], ["x", 500, -35, "Zernio"]]);
   assert.equal(week.series.length, 30);
   assert.equal(week.series.at(-1).followers, 1800);
   assert.deepEqual(week.sync.running, false);
@@ -118,8 +118,8 @@ test("public page: used without Zernio, keeps its source, and a refusal explains
   await call("POST", "/accounts", { body: { project, items: [{ network: "telegram", handle: "atlas_news" }, { network: "instagram", handle: "atlas.app" }] } });
   const board = await call("GET", "/dashboard", { query: { project } });
   const telegram = board.cards.find(({ network }) => network === "telegram");
-  assert.deepEqual([telegram.followers, telegram.source, telegram.followersDelta, telegram.engagement], [2500, "web", null, null]);
-  assert.match(board.cards.find(({ network }) => network === "instagram").errors[0], /Link the account to Zernio/);
+  assert.deepEqual([telegram.followers, telegram.source, telegram.followersDelta, telegram.engagement], [2500, "Public page", null, null]);
+  assert.match(board.cards.find(({ network }) => network === "instagram").errors[0], /Link the account to a connected service/);
 });
 
 test("Zernio failures keep the saved figures and say what to do, without Zernio's own text", async () => {
@@ -163,7 +163,7 @@ test("an account lost by Zernio says so; an account added during a run is read b
 });
 
 test("a request made during a run starts it over", async () => {
-  const stored = new Map([["project.p", { accounts: [{ id: "a", network: "telegram", handle: "atlas_news", zernioId: null }] }]]);
+  const stored = new Map([["project.p", { accounts: [{ id: "a", network: "telegram", handle: "atlas_news", links: {}, prefer: {} }] }]]);
   const read = [];
   const ctx = {
     storage: { get: async (key) => structuredClone(stored.get(key) ?? null), set: async (key, value) => { stored.set(key, structuredClone(value)); }, delete: async () => {}, list: async () => [...stored.keys()] },
@@ -171,7 +171,7 @@ test("a request made during a run starts it over", async () => {
     web: { read: async (url) => {
       read.push(url);
       if (read.length === 1) {
-        stored.get("project.p").accounts.push({ id: "b", network: "telegram", handle: "atlas_daily", zernioId: null });
+        stored.get("project.p").accounts.push({ id: "b", network: "telegram", handle: "atlas_daily", links: {}, prefer: {} });
         stored.set("status", { ...stored.get("status"), again: true });
       }
       return { status: 200, text: `<div class="tgme_page_extra">10 subscribers</div>` };

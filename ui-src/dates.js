@@ -26,6 +26,8 @@ export const windowOf = (days) => ({ from: dateOf(days[0]).toISOString(), to: ad
 const format = (options) => { const formatter = new Intl.DateTimeFormat("en", options); return (key) => formatter.format(dateOf(key)); };
 export const weekday = format({ weekday: "short" });
 export const longDay = format({ weekday: "long", day: "numeric", month: "long" });
+export const shortDay = format({ weekday: "short", day: "numeric", month: "short", year: "numeric" });
+export const tileDay = format({ weekday: "short", day: "numeric", month: "short" });
 const monthTitle = format({ month: "long", year: "numeric" });
 const dayMonth = format({ day: "numeric", month: "short" });
 const weekTitle = (first, last) => `${dayMonth(first)} – ${first.slice(0, 7) === last.slice(0, 7) ? dateOf(last).getDate() : dayMonth(last)}, ${last.slice(0, 4)}`;

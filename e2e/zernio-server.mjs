@@ -6,7 +6,8 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { answer } from "../test/fake-zernio.js";
+import { ACCOUNTS, answer, store } from "../test/fake-zernio.js";
+import { png } from "../test/png.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const exec = promisify(execFile);
@@ -21,18 +22,25 @@ export async function startFakeZernio({ port = Number(process.env.SOCIAL_ZERNIO_
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "noyau-social-"));
   const [key, cert] = ["key.pem", "cert.pem"].map((name) => path.join(dir, name));
   await exec("openssl", ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj", "/CN=127.0.0.1", "-addext", "subjectAltName=IP:127.0.0.1", "-keyout", key, "-out", cert]);
-  const state = { requests: [] };
+  const origin = `https://127.0.0.1:${port}`;
+  // Pictures of the accounts and their posts, and the place where picked files go: all on this machine.
+  const state = { requests: [], media: `${origin}/temp`, storage: `${origin}/store`, picture: (seed) => `${origin}/pictures/${seed}.png` };
+  state.accounts = ACCOUNTS.map((account, index) => ({ ...account, profilePicture: state.picture(40 + index) }));
   const server = https.createServer({ key: await fs.readFile(key), cert: await fs.readFile(cert) }, async (request, response) => {
-    let sent = "";
-    for await (const chunk of request.setEncoding("utf8")) sent += chunk;
-    const { status, body } = answer(request.method, new URL(request.url, `https://127.0.0.1:${port}`), request.headers, state, sent);
+    const chunks = [];
+    for await (const chunk of request) chunks.push(chunk);
+    const sent = Buffer.concat(chunks);
+    const url = new URL(request.url, origin);
+    if (/^\/(?:pictures|temp)\//.test(url.pathname)) { response.writeHead(200, { "content-type": "image/png" }).end(png(Number.parseInt(url.pathname.split("/").at(-1), 10) || 1)); return; }
+    const json = !url.pathname.startsWith("/store") && (request.headers["content-type"] || "application/json").startsWith("application/json");
+    const { status, body } = url.pathname.startsWith("/store") ? store(url, request.headers, state, sent) : answer(request.method, url, request.headers, state, json ? sent.toString("utf8") : sent);
     setTimeout(() => response.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(body)), state.delay || 0);
   });
   await new Promise((resolve, reject) => { server.once("error", reject).listen(port, "127.0.0.1", resolve); });
 
   const plugin = path.join(dir, "plugin");
   for (const name of ["noyau-plugin.json", "package.json", "icon.svg", "LICENSE", "README.md", "server.js", "lib", "ui"]) await fs.cp(path.join(root, name), path.join(plugin, name), { recursive: true });
-  await replaceIn(path.join(plugin, "lib/zernio.js"), "https://api.zernio.com/v2", `https://127.0.0.1:${port}/v2`);
+  await replaceIn(path.join(plugin, "lib/providers/zernio/api.js"), "https://api.zernio.com/v2", `${origin}/v2`);
   await replaceIn(path.join(plugin, "noyau-plugin.json"), "network:api.zernio.com", "network:127.0.0.1");
   await replaceIn(path.join(plugin, "noyau-plugin.json"), '"id": "noyau-social"', '"id": "social-copy"');
   return { state, plugin, cert, async stop() { server.closeAllConnections(); await new Promise((resolve) => { server.close(resolve); }); await fs.rm(dir, { recursive: true, force: true }); } };
