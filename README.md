@@ -15,7 +15,7 @@ Only the posts you schedule yourself are published. The plugin never likes, repl
 
 ## Install
 
-In Noyau, open **Administration › Plugins › Install › Git** and paste `https://github.com/getnoyau/noyau-plugin-social`. Noyau 0.336.0 or later is required.
+In Noyau, open **Administration › Plugins › Install › Git** and paste `https://github.com/getnoyau/noyau-plugin-social`. The minimum Noyau version is in `noyau-plugin.json`; installation tells you if yours is too old.
 
 Then open **Social** in the sidebar:
 

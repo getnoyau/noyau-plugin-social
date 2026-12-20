@@ -574,12 +574,12 @@ test("a member has their own accounts and key", async ({ browser }) => {
   await member.close();
 });
 
-// SOCIAL_GIT_URL: installs the published repository itself.
+// SOCIAL_GIT_URL: installs the published repository itself, SOCIAL_GIT_REF: one of its branches.
 test("installs from its Git address and appears in the sidebar", async ({ browser }) => {
   test.skip(!process.env.SOCIAL_GIT_URL, "SOCIAL_GIT_URL is not set");
   const context = await openContext(browser);
   await noyau.api(context, "PATCH", "/api/plugins/social-copy", { enabled: false });
-  const { preview } = await noyau.api(context, "POST", "/api/plugins/install/preview", { kind: "git", url: process.env.SOCIAL_GIT_URL });
+  const { preview } = await noyau.api(context, "POST", "/api/plugins/install/preview", { kind: "git", url: process.env.SOCIAL_GIT_URL, ...(process.env.SOCIAL_GIT_REF && { ref: process.env.SOCIAL_GIT_REF }) });
   expect(preview).toMatchObject({ id: "noyau-social" });
   await noyau.api(context, "POST", "/api/plugins/install/confirm", { token: preview.token, acceptedPermissions: PERMISSIONS });
   await noyau.api(context, "PATCH", "/api/plugins/noyau-social", { enabled: true, availability: "members" });
