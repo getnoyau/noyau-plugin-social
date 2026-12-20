@@ -1,7 +1,8 @@
 // The services that read figures and publish: connect, disconnect, and the accounts each one gives access to.
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { noyau, withQuery } from "./bridge.js";
 import { count } from "./format.js";
+import { usePage } from "./kept.js";
 import { NetworkIcon } from "./network-icon.jsx";
 import { ABILITIES } from "./abilities.js";
 import { Banner, Button, Field, Skeleton } from "./ui.jsx";
@@ -44,20 +45,18 @@ function Service({ service, alone, followed, onState, onOpen }) {
   </section>;
 }
 
-export function Connections({ project, onChanged, onOpen }) {
-  const [services, setServices] = useState(null);
-  const [links, setLinks] = useState([]);
-  const [error, setError] = useState("");
-  const load = useCallback(() => {
-    setError("");
-    noyau.get("/connections").then((reply) => setServices(reply.services), (failure) => setError(failure.message));
-    noyau.get(withQuery("/accounts", { project })).then(({ accounts }) => setLinks(accounts.map((account) => account.links)), () => {});
-  }, [project]);
-  useEffect(load, [load]);
+// Both are also what the Accounts page shows.
+export const readServices = async (show) => { show((await noyau.get("/connections")).services); };
+export const readAccounts = (project) => async (show) => { show((await noyau.get(withQuery("/accounts", { project }))).accounts); };
+
+export function Connections({ project, refreshed, onChanged, onOpen }) {
+  const { data: services, error, busy, load, setData: setServices } = usePage("connections", readServices, { again: refreshed });
+  const { data: accounts } = usePage(`accounts/${project}`, readAccounts(project));
+  const links = (accounts || []).map((account) => account.links);
   return <div className="stack">
     <div className="section-head"><div><h2>Connections</h2><p>Services that read the figures of your accounts and publish the posts you schedule. They serve all your projects.</p></div></div>
     {!services && !error && <div className="panel rows" aria-busy="true" aria-label="Reading the connections"><div className="row"><Skeleton width="45%" /></div></div>}
-    {!services && error && <Banner action={<Button onClick={load}>Try again</Button>}>{error}</Banner>}
+    {error && <Banner action={<Button busy={busy} onClick={() => load()}>Try again</Button>}>{error}</Banner>}
     {services?.map((service) => <Service key={service.id} service={service} alone={services.length === 1} followed={(id) => links.some((item) => item[service.id] === id)} onState={(reply) => { setServices(reply.services); onChanged(); }} onOpen={onOpen} />)}
   </div>;
 }

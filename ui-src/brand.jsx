@@ -1,8 +1,9 @@
 // Art direction of a project: colours, fonts, logos, tone and examples. Read from its folder, then edited here.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { noyau, withQuery } from "./bridge.js";
 import { contrast, grade, inkOn, ratioText } from "./contrast.js";
 import { ago, plural } from "./format.js";
+import { usePage } from "./kept.js";
 import { Banner, Button, Field, Icon, Segmented, Skeleton } from "./ui.jsx";
 import "./brand.css";
 
@@ -167,32 +168,29 @@ const Documents = ({ documents }) => <section className="panel" aria-label="Bran
   <div className="documents">{documents.map(({ file, title, text }) => <details key={file}><summary><strong>{title}</strong><span>{file}</span></summary><p className="post-body">{text}</p></details>)}</div>
 </section>;
 
-export function Brand({ project }) {
-  const [brand, setBrand] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+export function Brand({ project, refreshed }) {
+  const [reading, setReading] = useState(false);
   const [note, setNote] = useState("");
-  const read = useCallback(async () => {
-    setBusy(true);
-    setError("");
+  // The saved brand. A project without one, or the button, reads the folder.
+  const page = usePage(`brand/${project}`, async (show, { folder = false } = {}) => {
+    const saved = folder ? null : (await noyau.get(withQuery("/brand", { project }))).brand;
+    if (saved) { show(saved); return; }
+    setReading(true);
     setNote("");
     try {
       const reply = await noyau.post("/brand/read", { project });
-      setBrand(reply.brand);
+      // Edited during the reading: the saved brand holds both.
+      if (!show(reply.brand)) page.load();
       setNote(reply.added ? `${plural(reply.added, "item")} added from the project.` : "Nothing new in the project.");
-    } catch (failure) { setError(failure.message); }
-    setBusy(false);
-  }, [project]);
-  const load = useCallback(() => {
-    setError("");
-    noyau.get(withQuery("/brand", { project })).then((reply) => (reply.brand ? setBrand(reply.brand) : read()), (failure) => setError(failure.message));
-  }, [project, read]);
-  useEffect(load, [load]);
+    } finally { setReading(false); }
+  }, { again: refreshed });
+  const { data: brand, error, busy, load, setData: setBrand } = page;
+  const read = () => load({ folder: true });
   const save = async (changes) => { setBrand((await noyau.patch("/brand", { project, ...changes })).brand); setNote(""); };
 
   return <div className="stack brand">
-    <div className="section-head"><div><h2>Brand</h2><p role="status">{note || (brand ? `Read from the project ${ago(brand.readAt)}. Your changes are kept.` : "Colours, fonts, logos and tone of this project.")}</p></div>{brand && <div className="actions"><Button icon="refresh" busy={busy} onClick={read}>Read again</Button></div>}</div>
-    {error && <Banner action={<Button onClick={brand ? read : load}>Try again</Button>}>{error}</Banner>}
+    <div className="section-head"><div><h2>Brand</h2><p role="status">{note || (brand ? `Read from the project ${ago(brand.readAt)}. Your changes are kept.` : "Colours, fonts, logos and tone of this project.")}</p></div>{brand && <div className="actions"><Button icon="refresh" busy={reading} onClick={read}>Read again</Button></div>}</div>
+    {error && <Banner action={<Button busy={busy} onClick={() => (brand ? read() : load())}>Try again</Button>}>{error}</Banner>}
     {!brand && !error && <div className="panel brand-loading" aria-busy="true" aria-label="Reading the project's folder"><Skeleton width="30%" height={20} /><Skeleton height={56} /><Skeleton height={120} /></div>}
     {brand && <>
       {brand.truncated && <p className="note">This project is very large: only its first folders were read.</p>}

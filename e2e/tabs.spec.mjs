@@ -1,0 +1,177 @@
+// Coming back to a page: what it last showed is there at once, while the server has not answered yet.
+import { expect, test } from "@playwright/test";
+import { auditUi, LOOKS, startSocial, wholeShot } from "./harness.mjs";
+
+const PAGES = [["Overview", "All networks, totals"], ["Calendar", "Calendar"], ["Preview", "Draft profile"], ["Brand", "Colours"], ["Audit", "Last posts"], ["Trends", "Trends"], ["Accounts", "Followed accounts"], ["Connections", "Zernio"]];
+const ROUTES = "**/api/plugins/social-copy/routes/**";
+const AT_ONCE = 700;
+
+test.describe.configure({ mode: "serial" });
+let social;
+test.beforeAll(async ({ browser }) => {
+  test.setTimeout(120_000);
+  social = await startSocial(browser, { files: { "theme.css": ":root { --violet: #7c3aed; } h1 { color: var(--violet); font-family: Inter; }" } });
+  await social.link();
+  const admin = await social.open();
+  const route = (name) => `/api/plugins/social-copy/routes/${name}`;
+  await social.noyau.api(admin, "PUT", route("trends"), { project: social.project.id, topics: ["piano", "sheet music"], language: "en" });
+  const { project } = await social.noyau.api(admin, "POST", "/api/projects", { name: "Orbit", rootPath: social.noyau.directory });
+  await social.noyau.api(admin, "POST", route("accounts"), { project: project.id, items: [{ network: "x", handle: "orbit_hq", links: {} }] });
+  await admin.close();
+});
+test.afterAll(async () => { await social?.stop(); });
+
+// The server answers normally, only when told to, or with an error.
+async function control(page) {
+  const state = { mode: "open", waiting: [], asked: 0 };
+  await page.route(ROUTES, async (route) => {
+    state.asked += 1;
+    if (state.mode === "held") await new Promise((resolve) => { state.waiting.push(resolve); });
+    if (state.mode === "down") return route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "The server is away." }) });
+    return route.continue().catch(() => {});
+  });
+  state.set = (mode) => { state.mode = mode; if (mode !== "held") for (const go of state.waiting.splice(0)) go(); };
+  return state;
+}
+// Counts every placeholder drawn from now on, even for one frame.
+const watch = (document) => document.evaluate(() => {
+  window.placeholders = [];
+  const look = () => { for (const node of document.querySelectorAll(".skeleton")) window.placeholders.push(node.closest("[aria-label]")?.ariaLabel || node.className); };
+  window.watcher?.disconnect();
+  window.watcher = new MutationObserver(look);
+  window.watcher.observe(document.body, { subtree: true, childList: true });
+});
+const placeholders = (document) => document.evaluate(() => window.placeholders);
+const region = (frame, name) => frame.getByRole("region", { name, exact: true });
+const goTo = (frame, tab) => frame.getByRole("tab", { name: tab }).click();
+async function visitAll({ frame, errors }) {
+  for (const [tab, name] of PAGES) {
+    expect(errors).toEqual([]);
+    await goTo(frame, tab);
+    await expect.poll(async () => errors.length || await region(frame, name).isVisible(), { message: tab, timeout: 40_000 }).not.toBe(false);
+    expect(errors, tab).toEqual([]);
+    await expect(frame.locator(".skeleton"), tab).toHaveCount(0, { timeout: 20_000 });
+  }
+}
+
+for (const width of [1280, 390]) {
+  test(`a second round of the tabs shows every page at once, ${width}`, async () => {
+    const context = await social.open({ width });
+    const view = await social.openTab(context, "Overview");
+    const { page, frame, document, errors } = view;
+    const server = await control(page);
+    await visitAll(view);
+    await goTo(frame, "Overview");
+    await frame.getByRole("radio", { name: "90 days" }).click();
+    await expect(frame.getByText("Followers, last 90 days")).toBeVisible();
+    await frame.getByRole("radio", { name: "30 days", exact: true }).click();
+    await expect(frame.getByText("Followers, last 30 days")).toBeVisible();
+    await goTo(frame, "Calendar");
+    const title = region(frame, "Calendar").getByRole("heading", { level: 2 });
+    const month = await title.innerText();
+    await frame.getByRole("button", { name: "Next month" }).click();
+    await expect(region(frame, "Calendar")).toContainText("Up to date", { timeout: 20_000 });
+    const next = await title.innerText();
+
+    await watch(document);
+    server.set("held");
+    for (const [tab, name] of PAGES) {
+      await goTo(frame, tab);
+      await expect.soft(region(frame, name), tab).toBeVisible({ timeout: AT_ONCE });
+    }
+    expect.soft(await placeholders(document)).toEqual([]);
+    await goTo(frame, "Overview");
+    await frame.getByRole("radio", { name: "90 days" }).click();
+    await expect(frame.getByText("Followers, last 90 days")).toBeVisible({ timeout: AT_ONCE });
+    await goTo(frame, "Calendar");
+    await expect(title).toHaveText(next, { timeout: AT_ONCE });
+    await frame.getByRole("button", { name: "Today" }).click();
+    await expect(title).toHaveText(month, { timeout: AT_ONCE });
+
+    // Another project, opened once, then back and forth.
+    server.set("open");
+    const project = frame.getByRole("combobox", { name: "Project" });
+    await project.selectOption({ label: "Orbit" });
+    await goTo(frame, "Accounts");
+    await expect(region(frame, "Followed accounts")).toContainText("orbit_hq");
+    await expect(region(frame, "Followed accounts")).not.toContainText("atlas_hq");
+    await watch(document);
+    server.set("held");
+    await project.selectOption({ label: "Atlas" });
+    await expect(region(frame, "Followed accounts")).toContainText("atlas_hq", { timeout: AT_ONCE });
+    await project.selectOption({ label: "Orbit" });
+    await expect(region(frame, "Followed accounts")).toContainText("orbit_hq", { timeout: AT_ONCE });
+    await project.selectOption({ label: "Atlas" });
+    await goTo(frame, "Overview");
+    await expect(region(frame, "All networks, totals")).toBeVisible({ timeout: AT_ONCE });
+    expect(await placeholders(document)).toEqual([]);
+
+    // Refresh keeps the page and shows that it works.
+    server.set("open");
+    const refresh = frame.getByRole("button", { name: "Refresh" });
+    await expect(refresh).toBeEnabled({ timeout: 20_000 });
+    server.set("held");
+    await refresh.click();
+    await expect(refresh).toHaveAttribute("aria-busy", "true", { timeout: AT_ONCE });
+    await expect(region(frame, "All networks, totals")).toBeVisible();
+    server.set("open");
+    await expect(refresh).toBeEnabled({ timeout: 30_000 });
+    expect(await placeholders(document)).toEqual([]);
+
+    // A reading that fails leaves the page, with the reason.
+    server.set("down");
+    for (const [tab, name] of PAGES) {
+      await goTo(frame, tab);
+      await expect(region(frame, name), tab).toBeVisible({ timeout: AT_ONCE });
+      await expect(frame.getByRole("alert"), tab).toContainText("The server is away.");
+    }
+    await refresh.click();
+    await expect(frame.locator(".page > .banner")).toContainText("The server is away.");
+    await expect(frame.getByRole("alert")).toHaveCount(1);
+    server.set("open");
+    await frame.getByRole("button", { name: "Try again" }).click();
+    await expect(frame.getByRole("alert")).toHaveCount(0, { timeout: 20_000 });
+    expect(await placeholders(document)).toEqual([]);
+    expect(errors).toEqual([]);
+    await context.close();
+  });
+}
+
+test("leaving Social for another page of Noyau and coming back keeps it open", async () => {
+  const context = await social.open();
+  const { page, frame, document } = await social.openTab(context, "Overview");
+  const server = await control(page);
+  await expect(region(frame, "All networks, totals")).toBeVisible();
+  await document.evaluate(() => { window.same = true; window.scrollTo(0, 240); });
+  await watch(document);
+  const asked = server.asked;
+  const menu = page.locator("aside, nav").filter({ has: page.getByRole("button", { name: "Social", exact: true }) }).first();
+  await menu.getByRole("button", { name: "Tasks", exact: true }).click();
+  await expect(page.locator("iframe.nyplug-frame")).toBeHidden();
+  server.set("held");
+  await menu.getByRole("button", { name: "Social", exact: true }).click();
+  await expect(region(frame, "All networks, totals")).toBeVisible({ timeout: AT_ONCE });
+  expect(await document.evaluate(() => [window.same, window.scrollY, window.placeholders.length])).toEqual([true, 240, 0]);
+  expect(server.asked - asked).toBe(0);
+  await context.close();
+});
+
+for (const look of LOOKS) {
+  test(`pages kept after a failed reading: nothing clipped or misaligned, ${look.name}`, async () => {
+    const context = await social.open(look);
+    for (const [tab, name] of [["Calendar", "Calendar"], ["Accounts", "Followed accounts"], ["Connections", "Zernio"]]) {
+      const view = await social.openTab(context, tab);
+      const server = await control(view.page);
+      await expect(region(view.frame, name)).toBeVisible({ timeout: 20_000 });
+      server.set("down");
+      await goTo(view.frame, "Overview");
+      await goTo(view.frame, tab);
+      await expect(view.frame.getByRole("alert")).toBeVisible();
+      if (tab === "Accounts") { await view.frame.getByRole("button", { name: "Refresh" }).click(); await expect(view.frame.locator(".page > .banner")).toBeVisible(); await expect(view.frame.getByRole("alert")).toHaveCount(1); }
+      expect(await auditUi(view.document, {}), tab).toEqual([]);
+      await wholeShot(view, `kept-${tab.toLowerCase()}-${look.name}`);
+      await view.page.close();
+    }
+    await context.close();
+  });
+}

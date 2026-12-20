@@ -1,12 +1,16 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { noyau, withQuery } from "./bridge.js";
+import { readAccounts, readServices } from "./connections.jsx";
 import { ago, plural } from "./format.js";
+import { forget, usePage } from "./kept.js";
 import { NetworkIcon } from "./network-icon.jsx";
 import { Banner, Button, Empty, Field, Skeleton } from "./ui.jsx";
 
 const at = (handle) => (handle.includes("/") ? handle : `@${handle}`);
 const keyOf = ({ network, handle }) => `${network}/${handle}`;
 
+// Pages that only ask for accounts as long as there are none.
+const NEED_ACCOUNTS = ["dashboard", "calendar", "profiles", "audit"];
 const USES = { stats: "Figures from", publish: "Publish with" };
 
 function AccountForm({ project, account, networks, services, onSaved, onCancel }) {
@@ -46,32 +50,30 @@ function AccountForm({ project, account, networks, services, onSaved, onCancel }
   </form>;
 }
 
+// Links written in the project are likely its own; other connected accounts may belong to another project.
+function likely(proposals) {
+  const first = new Map();
+  for (const item of proposals) if (item.files && !first.has(item.network)) first.set(item.network, keyOf(item));
+  return new Set(first.values());
+}
+
 function Proposals({ project, onAdded, onClose }) {
-  const [found, setFound] = useState(null);
-  const [chosen, setChosen] = useState(new Set());
-  const [error, setError] = useState("");
+  const { data: found, error: findError, busy, load } = usePage(`proposals/${project}`, async (show) => { show(await noyau.get(withQuery("/proposals", { project }))); });
+  const [choice, setChoice] = useState(null);
+  const [addError, setAddError] = useState("");
   const [saving, setSaving] = useState(false);
-  const load = useCallback(() => {
-    setError("");
-    setFound(null);
-    noyau.get(withQuery("/proposals", { project })).then((reply) => {
-      setFound(reply);
-      // Links written in the project are likely its own; other connected accounts may belong to another project.
-      const first = new Map();
-      for (const item of reply.proposals) if (item.files && !first.has(item.network)) first.set(item.network, keyOf(item));
-      setChosen(new Set(first.values()));
-    }, (failure) => setError(failure.message));
-  }, [project]);
-  useEffect(load, [load]);
-  const toggle = (key) => setChosen((before) => { const next = new Set(before); if (!next.delete(key)) next.add(key); return next; });
+  const error = addError || findError;
+  const chosen = new Set((found?.proposals || []).map(keyOf).filter((key) => (choice || likely(found.proposals)).has(key)));
+  const toggle = (key) => { const next = new Set(chosen); if (!next.delete(key)) next.add(key); setChoice(next); };
   const add = async () => {
     setSaving(true);
+    setAddError("");
     try { onAdded((await noyau.post("/accounts", { project, items: found.proposals.filter((item) => chosen.has(keyOf(item))).map(({ network, handle, links }) => ({ network, handle, links })) })).accounts); }
-    catch (failure) { setError(failure.message); setSaving(false); }
+    catch (failure) { setAddError(failure.message); setSaving(false); }
   };
   return <section className="panel" aria-label="Accounts found">
     <header className="panel-head"><div><h2>Accounts found</h2><p>Profile links in the project's folder and accounts of your connected services. Choose the ones that belong to this project.</p></div></header>
-    {error && <div className="panel-body"><Banner action={<Button onClick={load}>Try again</Button>}>{error}</Banner></div>}
+    {error && <div className="panel-body"><Banner action={<Button busy={busy || saving} onClick={() => (addError ? add() : load())}>Try again</Button>}>{error}</Banner></div>}
     {found?.errors.map((message) => <div key={message} className="panel-body"><Banner tone="warning">{message}</Banner></div>)}
     {!found && !error && <div className="rows" aria-busy="true" aria-label="Searching">{[0, 1, 2].map((index) => <div key={index} className="row"><Skeleton width="45%" /></div>)}</div>}
     {found && !found.proposals.length && <p className="panel-body note">No new account found. Add one by hand with its handle.</p>}
@@ -100,29 +102,28 @@ function AccountRow({ account, services, onEdit, onRemove }) {
   </li>;
 }
 
-export function Accounts({ project, networks, sync, onChanged }) {
-  const [accounts, setAccounts] = useState(null);
-  const [services, setServices] = useState([]);
-  const [error, setError] = useState("");
+export function Accounts({ project, networks, sync, refreshed, onChanged }) {
+  const { data: accounts, error, busy, load, setData: setAccounts, setError } = usePage(`accounts/${project}`, readAccounts(project), { again: `${refreshed}/${sync?.running ? "running" : sync?.finishedAt}` });
+  const services = usePage("connections", readServices).data || [];
   const [open, setOpen] = useState(null);
-  const load = useCallback(() => {
-    setError("");
-    return noyau.get(withQuery("/accounts", { project })).then((reply) => { setAccounts(reply.accounts); return reply.accounts; }, (failure) => { setError(failure.message); return null; });
-  }, [project]);
+  // An empty project starts with the search: nothing is added before the user confirms.
+  const offered = useRef(false);
   useEffect(() => {
-    setAccounts(null);
+    if (!accounts || offered.current) return;
+    offered.current = true;
+    if (!accounts.length) setOpen("find");
+  }, [accounts]);
+  const saved = (list) => {
+    forget(project, accounts?.length ? ["proposals"] : ["proposals", ...NEED_ACCOUNTS]);
+    setAccounts(list);
     setOpen(null);
-    // An empty project starts with the search: nothing is added before the user confirms.
-    load().then((list) => { if (list && !list.length) setOpen("find"); });
-    noyau.get("/connections").then((reply) => setServices(reply.services), () => {});
-  }, [load]);
-  useEffect(() => { if (!sync?.running) load(); }, [sync?.running, sync?.finishedAt, load]);
-  const saved = (list) => { setAccounts(list); setOpen(null); onChanged(); };
+    onChanged();
+  };
   const remove = (id) => noyau.delete(withQuery(`/accounts/${id}`, { project })).then((reply) => saved(reply.accounts), (failure) => setError(failure.message));
   const edited = accounts?.find(({ id }) => id === open);
   return <div className="stack">
     <div className="section-head"><div><h2>Accounts</h2><p>Social accounts followed for this project.</p></div><div className="actions"><Button icon="search" onClick={() => setOpen("find")}>Find accounts</Button><Button kind={open ? "secondary" : "primary"} icon="plus" onClick={() => setOpen("add")}>Add account</Button></div></div>
-    {error && <Banner action={<Button onClick={load}>Try again</Button>}>{error}</Banner>}
+    {error && <Banner action={<Button busy={busy} onClick={() => load()}>Try again</Button>}>{error}</Banner>}
     {open === "find" && <Proposals project={project} onAdded={saved} onClose={() => setOpen(null)} />}
     {(open === "add" || edited) && <AccountForm key={open} project={project} account={edited} networks={networks} services={services} onSaved={saved} onCancel={() => setOpen(null)} />}
     {!accounts && !error && <div className="panel rows" aria-busy="true" aria-label="Reading accounts">{[0, 1, 2].map((index) => <div key={index} className="row"><Skeleton width="45%" /></div>)}</div>}

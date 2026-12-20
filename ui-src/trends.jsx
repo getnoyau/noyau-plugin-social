@@ -3,6 +3,7 @@ import { useState } from "react";
 import { noyau, withQuery } from "./bridge.js";
 import { ago, count, percent, plural, shortDate, signed } from "./format.js";
 import { Outside, Preparing, useInsight } from "./insight.jsx";
+import { useChoice } from "./kept.js";
 import { NetworkIcon } from "./network-icon.jsx";
 import { Banner, Button, Empty, Field, Icon, Segmented } from "./ui.jsx";
 
@@ -76,13 +77,13 @@ const Sources = ({ data }) => <section className="panel" aria-label="Sources">
   <ul className="sources">{data.sources.map(({ name, items, error }) => <li key={name}><span>{name}</span><span data-error={error ? true : undefined}>{error || count(items)}</span></li>)}</ul>
 </section>;
 
-export function Trends({ project }) {
-  const { data, error, load, act, setData } = useInsight("/trends", { project });
+export function Trends({ project, refreshed }) {
+  const { data, error, busy: reading, load, act, setData } = useInsight("trends", project, refreshed);
   const [editing, setEditing] = useState(false);
-  const [kind, setKind] = useState("");
+  const [kind, setKind] = useChoice(`trends/${project}/kind`, "");
   const [busy, setBusy] = useState(false);
   const [topicError, setTopicError] = useState("");
-  if (!data) return error ? <Banner action={<Button onClick={load}>Try again</Button>}>{error}</Banner> : <Preparing>Opening the trends.</Preparing>;
+  if (!data) return error ? <Banner action={<Button busy={reading} onClick={() => load()}>Try again</Button>}>{error}</Banner> : <Preparing>Opening the trends.</Preparing>;
   const save = async (change) => {
     setBusy(true);
     setTopicError("");
@@ -96,7 +97,7 @@ export function Trends({ project }) {
   const shown = data.trends.filter((trend) => !kind || trend.kind === kind);
   const fresh = (trend) => trend.since === data.trendsAt && data.trends.some(({ since }) => since < data.trendsAt);
   return <div className="stack">
-    {problem && <Banner action={<Button onClick={readable ? read : load}>Try again</Button>}>{problem}</Banner>}
+    {problem && <Banner action={<Button onClick={() => (readable ? read() : load())}>Try again</Button>}>{problem}</Banner>}
     <section className="panel" aria-label="Niche">
       <header className="panel-head"><div><h2>Niche</h2><p>{chosen ? `${data.languages.find(({ value }) => value === data.language).label}. Trends are looked for in these topics.` : "Say what this project talks about. Trends are looked for in these topics every day."}</p></div>
         {chosen && !editing && <div className="actions"><Button icon="edit" aria-label="Edit topics" onClick={() => { setTopicError(""); setEditing(true); }}>Edit</Button><Button icon="refresh" busy={data.running} onClick={read}>Read now</Button></div>}</header>

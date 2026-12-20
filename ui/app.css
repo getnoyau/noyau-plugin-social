@@ -2090,6 +2090,9 @@ input:disabled {
   gap: 2px;
   min-width: 0;
 }
+.page > .banner ~ .stack > .banner--error:has(> button) {
+  display: none;
+}
 @media (max-width: 599px) {
   .calendar-head {
     flex-wrap: wrap;
