@@ -1,11 +1,12 @@
 import { useState } from "react";
+import { useChoice } from "./kept.js";
 import { AgentsNotice } from "./agents-notice.jsx";
 import { noyau } from "./bridge.js";
 import { LineChart } from "./chart.jsx";
 import { ago, at, axisCount, axisPercent, count, followersChange, list, percent, plural, rateChange, shortDate, signed } from "./format.js";
 import { NetworkFilter } from "./network-filter.jsx";
 import { NetworkIcon } from "./network-icon.jsx";
-import { Banner, Button, Delta, Empty, Segmented, Skeleton, TickBar } from "./ui.jsx";
+import { Banner, Button, Delta, Empty, Icon, Segmented, Skeleton, TickBar } from "./ui.jsx";
 
 const ROWS = 8;
 const COMPARE = [{ value: 7, label: "vs 7 days" }, { value: 30, label: "vs 30 days" }];
@@ -57,6 +58,40 @@ function History({ data }) {
       {rows.length > ROWS && <Button kind="ghost" onClick={() => setAll(!all)}>{all ? "Show less" : `Show all ${rows.length} days`}</Button>}
       <Button kind="ghost" icon="download" onClick={save}>Export CSV</Button>
     </footer>
+  </section>;
+}
+
+// Columns of the accounts table: only those that at least one account has are shown.
+const FIGURES = [
+  ["followers", "Followers"], ["change", "Change"], ["posts", "Posts"], ["views", "Views"], ["reach", "Reach"],
+  ["likes", "Likes"], ["comments", "Comments"], ["shares", "Shares"], ["saves", "Saves"], ["engagement", "Engagement"],
+];
+const valueText = (row, name) => (name === "engagement" ? percent(row[name]) : name === "change" ? signed(count(Math.abs(row[name])), row[name]) : `${name === "followers" && row.approx ? "≈ " : ""}${count(row[name])}`);
+const sum = (rows, name) => { const values = rows.map((row) => row[name]).filter((value) => value !== null); return values.length ? values.reduce((total, value) => total + value, 0) : null; };
+
+function AccountFigures({ rows, range }) {
+  const columns = FIGURES.filter(([name]) => rows.some((row) => row[name] !== null));
+  const [wanted, setSort] = useChoice("overview/sort", "followers");
+  const [reversed, setReversed] = useChoice("overview/reversed", false);
+  const sort = columns.some(([name]) => name === wanted) ? wanted : columns[0]?.[0];
+  // An account without this figure is neither first nor last of the ones that have it: it stays at the end.
+  const sorted = [...rows].sort((a, b) => (a[sort] === null) - (b[sort] === null) || (b[sort] - a[sort]) * (reversed ? -1 : 1));
+  const choose = (name) => { if (name === sort) setReversed(!reversed); else { setSort(name); setReversed(false); } };
+  if (!columns.length) return null;
+  return <section className="panel" aria-label="Accounts">
+    <header className="panel-head"><div><h2>Accounts, last {range} days</h2><p>Sums of the days each source gave. A figure a source does not give is left empty, never counted as 0.</p></div></header>
+    <div className="table-wrap"><table className="figures-table">
+      <thead><tr><th scope="col">Account</th>{columns.map(([name, label]) => <th key={name} scope="col" aria-sort={name === sort ? (reversed ? "ascending" : "descending") : "none"}><button type="button" className="sort-head" onClick={() => choose(name)}>{label}{name === sort && <Icon name={reversed ? "up" : "down"} size={12} />}</button></th>)}</tr></thead>
+      <tbody>{sorted.map((row) => {
+        const lack = columns.filter(([name]) => row[name] === null && name !== "change").map(([, label]) => label.toLowerCase());
+        const from = row.sources.length ? row.sources.join(" and ") : "No source yet";
+        return <tr key={row.id}>
+          <th scope="row"><span className="figures-account"><NetworkIcon network={row.network} size={16} /><span><strong>{at(row.handle)}</strong>{(() => { const said = lack.length && row.sources.length ? `${from} · not given: ${list(lack)}` : from; return <span title={said}>{said}</span>; })()}</span></span></th>
+          {columns.map(([name]) => <td key={name}>{row[name] === null ? <span className="none" title={name === "change" ? "No earlier figure" : `Not given by ${from}`}>—</span> : <span className={name === "change" ? (row[name] > 0 ? "up" : row[name] < 0 ? "down" : "") : undefined}>{valueText(row, name)}</span>}</td>)}
+        </tr>;
+      })}</tbody>
+      {rows.length > 1 && <tfoot><tr><th scope="row">Total</th>{columns.map(([name]) => { const total = name === "engagement" ? null : sum(rows, name); return <td key={name}>{total === null ? "" : valueText({ [name]: total }, name)}</td>; })}</tr></tfoot>}
+    </table></div>
   </section>;
 }
 
@@ -115,6 +150,7 @@ export function Overview({ data, error, filters, onFilter, onRetry, onOpen, busy
       <section className="panel chart-panel"><h3 className="caption">Followers, last {data.range} days</h3><LineChart points={data.series} measure="followers" label="Followers" whole formatAxis={axisCount} formatValue={(value) => `${count(value)} followers`} note={covered} />{data.starts.length > 0 && <Starts starts={data.starts} />}</section>
       <section className="panel chart-panel"><h3 className="caption">Engagement rate, last {data.range} days</h3><LineChart points={data.series} measure="engagement" label="Engagement rate" fromZero formatAxis={axisPercent} formatValue={(value) => percent(value)} note={() => "over 7 days"} /></section>
     </div>
+    {data.rows && <AccountFigures rows={data.rows} range={data.range} />}
     <History key={`${data.network}-${data.range}`} data={data} />
   </div>;
 }

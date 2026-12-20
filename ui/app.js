@@ -15474,8 +15474,10 @@ Rules:
   var FORMATS = { video: "Video", carousel: "Carousel", image: "Image", text: "Text" };
   var DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   var BLOCKS = [0, 1, 2, 3, 4, 5];
-  var SORTS = [{ value: "rate", label: "Engagement" }, { value: "audience", label: "Reach" }, { value: "at", label: "Time" }];
-  var ORDERS = { rate: ["Best first", "Worst first"], audience: ["Highest first", "Lowest first"], at: ["Newest first", "Oldest first"] };
+  var COUNTS = [["views", "Views"], ["reach", "Reach"], ["likes", "Likes"], ["comments", "Comments"], ["shares", "Shares"], ["saves", "Saves"]];
+  var SORTS = [["rate", "Engagement"], ["usual", "Compared with usual"], ...COUNTS, ["at", "Time"]];
+  var orders = (sort) => sort === "at" ? ["Newest first", "Oldest first"] : ["Highest first", "Lowest first"];
+  var given = (value) => typeof value === "number";
   var ADVICE_EVERY = 7;
   var STANDS_OUT = 1.2;
   var two = (value) => String(value).padStart(2, "0");
@@ -15507,25 +15509,43 @@ Rules:
     ] });
   }
   var named = (post, label, day2) => post.text || `${label} ${post.format === "text" ? "post" : FORMATS[post.format].toLowerCase()} of ${day2.format(new Date(post.at))}`;
+  function Counts({ post }) {
+    const have = COUNTS.filter(([name]) => given(post[name]));
+    const lack = COUNTS.filter(([name]) => !given(post[name])).map(([, label]) => label.toLowerCase());
+    return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("span", { className: "ranking-counts", children: [
+      have.map(([name, label]) => `${count(post[name])} ${label.toLowerCase()}`).join(" \xB7 "),
+      lack.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("span", { className: "ranking-lack", children: [
+        have.length ? " \xB7 " : "",
+        `${lack.join(", ")}: not given by ${post.source || "the service"}`
+      ] })
+    ] });
+  }
   function Ranking({ posts, total, zone, networks, several }) {
     const moment = moments(zone);
     const day2 = new Intl.DateTimeFormat("en", { timeZone: zone, day: "numeric", month: "short" });
     const labelOf = (network) => networks.find(({ id }) => id === network)?.label || "";
-    const [sort, setSort] = (0, import_react7.useState)("rate");
+    const sorts = SORTS.filter(([name]) => name === "at" || posts.some((post) => given(post[name])));
+    const [wanted, setSort] = useChoice("audit/sort", "rate");
+    const sort = sorts.some(([name]) => name === wanted) ? wanted : "at";
     const [reversed, setReversed] = (0, import_react7.useState)(false);
-    const value = (post) => sort === "at" ? Date.parse(post.at) : post[sort];
+    const value = (post) => sort === "at" ? Date.parse(post.at) : given(post[sort]) ? post[sort] : null;
     const ranked = [...posts].sort((a, b) => (value(a) === null) - (value(b) === null) || (value(b) - value(a)) * (reversed ? -1 : 1));
+    const counted = COUNTS.some(([name]) => name === sort);
+    const label = SORTS.find(([name]) => name === sort)[1];
     return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("section", { className: "panel", "aria-label": "Last posts", children: [
       /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("header", { className: "panel-head", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("h2", { children: total > posts.length ? `Last ${posts.length} posts` : plural(posts.length, "post") }),
         /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { children: "Engagement: likes, comments, shares and saves for each view. Reach: views, or people reached when views are not given." })
       ] }) }),
       /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "ranking-tools", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Segmented, { label: "Sort by", options: SORTS, value: sort, onChange: (next) => {
-          setSort(next);
-          setReversed(false);
-        } }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Button, { icon: reversed ? "up" : "down", onClick: () => setReversed(!reversed), children: ORDERS[sort][Number(reversed)] })
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("label", { className: "sort", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: "Sort by" }),
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("select", { value: sort, onChange: (event2) => {
+            setSort(event2.target.value);
+            setReversed(false);
+          }, children: sorts.map(([name, text]) => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("option", { value: name, children: text }, name)) })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Button, { icon: reversed ? "up" : "down", onClick: () => setReversed(!reversed), children: orders(sort)[Number(reversed)] })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("ol", { className: "ranking", children: ranked.map((post, index) => /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("li", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "ranking-place", children: index + 1 }),
@@ -15538,10 +15558,14 @@ Rules:
             " \xB7 ",
             FORMATS[post.format],
             post.fresh ? " \xB7 still growing" : ""
-          ] })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Counts, { post })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("dl", { className: "ranking-figures", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { children: [
+          counted ? /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("dt", { children: label }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("dd", { children: given(post[sort]) ? count(post[sort]) : /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { title: `Not given by ${post.source || "the service"}`, children: "\u2014" }) })
+          ] }) : /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { children: [
             /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("dt", { children: "Reach" }),
             /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("dd", { children: post.audience === null ? "\u2014" : count(post.audience) })
           ] }),
@@ -15607,6 +15631,26 @@ Rules:
       /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("footer", { className: "strip strip--wrap", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: "1\xD7 is this account's usual post. Dashed: fewer than 3 posts." }) })
     ] });
   }
+  var PAGES = { accounts: "Open Accounts", connections: "Open Connections" };
+  function Skipped({ data, onOpen }) {
+    return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("section", { className: "panel", "aria-label": "Accounts without figures per post", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("header", { className: "panel-head", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("h2", { children: [
+          plural(data.skipped.length, "account"),
+          " without figures per post"
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { children: data.running ? "Checking again\u2026" : `Checked ${ago(data.readAt)}. Checked again when an account or a connection changes.` })
+      ] }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("ul", { className: "rows", children: data.skipped.map(({ label, reason, action }) => /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("li", { className: "row row--wrap", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Icon, { name: "alert" }),
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "row-text", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("strong", { children: label }),
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: reason })
+        ] }),
+        PAGES[action] && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "row-actions", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Button, { onClick: () => onOpen(action), children: PAGES[action] }) })
+      ] }, label)) })
+    ] });
+  }
   function Audit({ project, refreshed, onOpen }) {
     const [network, setNetwork] = useChoice(`audit/${project}/network`, null);
     const { data, error, busy, load, act } = useInsight("audit", project, refreshed, { network });
@@ -15626,13 +15670,7 @@ Rules:
     return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "stack", children: [
       problem && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Banner, { action: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Button, { onClick: () => start(false), children: "Try again" }), children: problem }),
       (data.networks.length > 1 || severalOf(data.choices).size > 0) && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(NetworkFilter, { networks: data.networks, accounts: data.choices, value: data.network, onChange: setNetwork }),
-      data.skipped.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("section", { className: "panel", "aria-label": "Accounts left out", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("ul", { className: "rows", children: data.skipped.map(({ label, reason }) => /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("li", { className: "row", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Icon, { name: "alert" }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "row-text", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("strong", { children: label }),
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: reason })
-        ] })
-      ] }, label)) }) }),
+      data.skipped.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Skipped, { data, onOpen }),
       data.total ? /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(import_jsx_runtime10.Fragment, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Advice, { data, onWrite: () => start(true) }),
         /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Ranking, { networks: data.networks, several: severalOf(data.choices), posts: data.posts, total: data.total, zone: data.zone }, data.network),
@@ -15640,11 +15678,7 @@ Rules:
         /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Groups, { title: "Formats", note: `What ${plural(data.counted, "post")} of the last ${data.days} days show.`, items: data.formats, name: ({ format: format2 }) => FORMATS[format2], empty: "No figures yet." }),
         /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Groups, { title: "Hashtags", note: "Hashtags used at least twice.", items: data.tags, name: ({ tag }) => tag, empty: "No hashtag was used twice in this period." }),
         /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "note", children: data.running ? "Updating\u2026" : `Figures read ${ago(data.readAt)}, then once a day.` })
-      ] }) : /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(Empty, { title: "No post to rank", action: data.skipped.length ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Button, { kind: "primary", onClick: () => onOpen("connections"), children: "Open Connections" }) : /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Button, { busy: data.running, onClick: () => start(false), children: "Read again" }), children: [
-        "No post with figures was found in the last ",
-        data.days,
-        " days."
-      ] })
+      ] }) : /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Empty, { title: "No post to rank", action: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Button, { busy: data.running, onClick: () => start(false), children: "Read again" }), children: data.skipped.length ? "None of the accounts above has figures for each post yet." : `No post with figures was found in the last ${data.days} days.` })
     ] });
   }
 
@@ -15653,7 +15687,7 @@ Rules:
 
   // ui-src/contrast.js
   var channel = (value) => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  var luminance = (color) => [1, 3, 5].map((at3) => channel(Number.parseInt(color.slice(at3, at3 + 2), 16) / 255)).reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
+  var luminance = (color) => [1, 3, 5].map((at3) => channel(Number.parseInt(color.slice(at3, at3 + 2), 16) / 255)).reduce((sum2, value, index) => sum2 + value * [0.2126, 0.7152, 0.0722][index], 0);
   function contrast(a, b) {
     const [low, high] = [luminance(a), luminance(b)].sort((x, y) => x - y);
     return (high + 0.05) / (low + 0.05);
@@ -16115,7 +16149,7 @@ Rules:
   var light = (code) => code <= 4351 || code >= 8192 && code <= 8205 || code >= 8208 && code <= 8223 || code >= 8242 && code <= 8247;
   function textLength(network, text) {
     if (network !== "x") return [...text].length;
-    return [...text.replace(/https?:\/\/\S+/g, "x".repeat(23))].reduce((sum, letter) => sum + (light(letter.codePointAt(0)) ? 1 : 2), 0);
+    return [...text.replace(/https?:\/\/\S+/g, "x".repeat(23))].reduce((sum2, letter) => sum2 + (light(letter.codePointAt(0)) ? 1 : 2), 0);
   }
   var textLimit = (network, hasMedia) => network === "telegram" && hasMedia ? TELEGRAM_CAPTION : LIMITS2[network];
   var TYPES = { mp4: "video", mov: "video", webm: "video", m4v: "video", avi: "video", gif: "gif", pdf: "document" };
@@ -16931,6 +16965,81 @@ Rules:
       ] })
     ] });
   }
+  var FIGURES = [
+    ["followers", "Followers"],
+    ["change", "Change"],
+    ["posts", "Posts"],
+    ["views", "Views"],
+    ["reach", "Reach"],
+    ["likes", "Likes"],
+    ["comments", "Comments"],
+    ["shares", "Shares"],
+    ["saves", "Saves"],
+    ["engagement", "Engagement"]
+  ];
+  var valueText = (row, name) => name === "engagement" ? percent(row[name]) : name === "change" ? signed(count(Math.abs(row[name])), row[name]) : `${name === "followers" && row.approx ? "\u2248 " : ""}${count(row[name])}`;
+  var sum = (rows, name) => {
+    const values = rows.map((row) => row[name]).filter((value) => value !== null);
+    return values.length ? values.reduce((total, value) => total + value, 0) : null;
+  };
+  function AccountFigures({ rows, range }) {
+    const columns = FIGURES.filter(([name]) => rows.some((row) => row[name] !== null));
+    const [wanted, setSort] = useChoice("overview/sort", "followers");
+    const [reversed, setReversed] = useChoice("overview/reversed", false);
+    const sort = columns.some(([name]) => name === wanted) ? wanted : columns[0]?.[0];
+    const sorted = [...rows].sort((a, b) => (a[sort] === null) - (b[sort] === null) || (b[sort] - a[sort]) * (reversed ? -1 : 1));
+    const choose = (name) => {
+      if (name === sort) setReversed(!reversed);
+      else {
+        setSort(name);
+        setReversed(false);
+      }
+    };
+    if (!columns.length) return null;
+    return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("section", { className: "panel", "aria-label": "Accounts", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("header", { className: "panel-head", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("h2", { children: [
+          "Accounts, last ",
+          range,
+          " days"
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { children: "Sums of the days each source gave. A figure a source does not give is left empty, never counted as 0." })
+      ] }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "table-wrap", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("table", { className: "figures-table", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("tr", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("th", { scope: "col", children: "Account" }),
+          columns.map(([name, label]) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("th", { scope: "col", "aria-sort": name === sort ? reversed ? "ascending" : "descending" : "none", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("button", { type: "button", className: "sort-head", onClick: () => choose(name), children: [
+            label,
+            name === sort && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Icon, { name: reversed ? "up" : "down", size: 12 })
+          ] }) }, name))
+        ] }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("tbody", { children: sorted.map((row) => {
+          const lack = columns.filter(([name]) => row[name] === null && name !== "change").map(([, label]) => label.toLowerCase());
+          const from = row.sources.length ? row.sources.join(" and ") : "No source yet";
+          return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("th", { scope: "row", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("span", { className: "figures-account", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(NetworkIcon, { network: row.network, size: 16 }),
+              /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("span", { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("strong", { children: at(row.handle) }),
+                (() => {
+                  const said = lack.length && row.sources.length ? `${from} \xB7 not given: ${list(lack)}` : from;
+                  return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { title: said, children: said });
+                })()
+              ] })
+            ] }) }),
+            columns.map(([name]) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("td", { children: row[name] === null ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "none", title: name === "change" ? "No earlier figure" : `Not given by ${from}`, children: "\u2014" }) : /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: name === "change" ? row[name] > 0 ? "up" : row[name] < 0 ? "down" : "" : void 0, children: valueText(row, name) }) }, name))
+          ] }, row.id);
+        }) }),
+        rows.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("tfoot", { children: /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("tr", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("th", { scope: "row", children: "Total" }),
+          columns.map(([name]) => {
+            const total = name === "engagement" ? null : sum(rows, name);
+            return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("td", { children: total === null ? "" : valueText({ [name]: total }, name) }, name);
+          })
+        ] }) })
+      ] }) })
+    ] });
+  }
   function Starts({ starts }) {
     const days = [...new Set(starts.map(({ date }) => date))];
     return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("p", { className: "note chart-note", children: [
@@ -17019,6 +17128,7 @@ Rules:
           /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(LineChart, { points: data.series, measure: "engagement", label: "Engagement rate", fromZero: true, formatAxis: axisPercent, formatValue: (value) => percent(value), note: () => "over 7 days" })
         ] })
       ] }),
+      data.rows && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(AccountFigures, { rows: data.rows, range: data.range }),
       /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(History, { data }, `${data.network}-${data.range}`)
     ] });
   }
@@ -17163,14 +17273,18 @@ Rules:
   }
   var image = (thumbs, post) => ({ src: thumbs.get(post.thumb), loading: Boolean(post.thumb) && !thumbs.has(post.thumb) });
   var Gaps = ({ count: shown }) => Array.from({ length: (COLUMNS - shown % COLUMNS) % COLUMNS }, (_, index) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "tile-gap", "aria-hidden": "true" }, `gap-${index}`));
-  function Current({ data, thumbs, all, onOpen }) {
+  var PAGES2 = { accounts: "Open Accounts", connections: "Open Connections" };
+  function Current({ data, thumbs, all, onOpen, onPage }) {
     const { account, current } = data;
     return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("section", { className: "panel profile", "aria-label": "Current profile", children: [
       /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Head, { account, avatar: thumbs.get(account.avatar), title: "Current", note: data.readAt ? `Read ${ago(data.readAt)}` : "" }),
       current.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "tiles", children: [
         current.slice(0, all ? void 0 : SHOWN).map((post) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Tile, { post, ...image(thumbs, post), disabled: !post.url, onClick: () => onOpen(post.url) }, post.id)),
         /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Gaps, { count: all ? current.length : Math.min(SHOWN, current.length) })
-      ] }) : /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("p", { className: "profile-empty note", children: !account.linked ? "Link this account to a connected service in Accounts to see its posts." : data.readAt ? "No post on this profile yet." : "The posts of this profile have not been read yet." })
+      ] }) : account.missing ? /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "profile-empty", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("p", { className: "note", children: account.missing.text }),
+        PAGES2[account.missing.action] && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Button, { onClick: () => onPage(account.missing.action), children: PAGES2[account.missing.action] })
+      ] }) : /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("p", { className: "profile-empty note", children: data.readAt ? "No post on this profile yet." : "The posts of this profile have not been read yet." })
     ] });
   }
   function Draft({ data, thumbs, all, order, setOrder, say, onEdit, onPlan }) {
@@ -17242,7 +17356,7 @@ Rules:
     }, []);
     return wide;
   }
-  function Profile({ project, account, accounts, refreshed, onError }) {
+  function Profile({ project, account, accounts, refreshed, onError, onPage }) {
     const wide = useWide();
     const { data, error, busy: syncing, load, stop, setData, setError } = usePage(`profile/${project}/${account}`, async (show) => {
       show(await noyau.get(withQuery("/profile", { project, account })));
@@ -17294,7 +17408,7 @@ Rules:
     return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "stack", children: [
       !wide && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "toolbar", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Segmented, { label: "Version", options: VIEWS, value: view, onChange: setView }) }),
       /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "profiles", children: [
-        (wide || view === "current") && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Current, { ...common, onOpen: (url) => noyau.open(url).catch((failure) => setError(failure.message)) }),
+        (wide || view === "current") && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Current, { ...common, onPage, onOpen: (url) => noyau.open(url).catch((failure) => setError(failure.message)) }),
         (wide || view === "draft") && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Draft, { ...common, order, setOrder, say: setSaid, onEdit: (post) => setEditing({ post }), onPlan: () => setEditing({ day: dayKey(/* @__PURE__ */ new Date()) }) })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("p", { className: "visually-hidden", "aria-live": "polite", children: said }),
@@ -17338,7 +17452,7 @@ Rules:
       failed,
       /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Empty, { title: "No profile to preview", action: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Button, { kind: "primary", onClick: () => onOpen("accounts"), children: "Add accounts" }), children: "Add an Instagram or TikTok account to see its profile with your planned posts." })
     ] });
-    const account = list2.accounts.find(({ id }) => id === chosen) || list2.accounts[0];
+    const account = list2.accounts.find(({ id }) => id === chosen) || list2.accounts.find(({ posts }) => posts) || list2.accounts.find(({ linked }) => linked) || list2.accounts[0];
     return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "stack", children: [
       /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "section-head", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("h2", { children: "Preview" }),
@@ -17350,7 +17464,7 @@ Rules:
         "@",
         item.handle
       ] }, item.id)) }),
-      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Profile, { project, account: account.id, accounts: list2.all, refreshed, onError: setProfileError }, account.id)
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Profile, { project, account: account.id, accounts: list2.all, refreshed, onError: setProfileError, onPage: onOpen }, account.id)
     ] });
   }
 

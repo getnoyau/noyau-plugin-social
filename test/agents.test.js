@@ -46,6 +46,8 @@ test("without any service, the whole history of the file gives totals, deltas an
   assert.ok(data.total.engagement > 0);
   assert.deepEqual(data.cards.map(({ source, errors, note }) => [source, errors, note]), [["From your agents", [], null], ["From your agents", [], null]]);
   assert.deepEqual([data.agents.source, data.agents.old, data.agents.error], ["Atlas metrics", false, null]);
+  assert.deepEqual(data.rows.map(({ sources }) => sources), followed.map(() => ["From your agents"]));
+  assert.ok(data.rows.every((row) => row.followers > 0) && data.rows.some((row) => row.views > 0), "each account has its own figures for the period");
   // A project without a file says nothing about one.
   assert.equal((await board({ project: "project-xyz-0a1b2c" })).agents, null);
 });
@@ -146,7 +148,7 @@ test("posts of the file feed the audit: ranking, formats, times and advice", asy
   assert.deepEqual([data.total, data.posts[0].network, data.formats[0].format], [24, "instagram", "video"]);
   assert.ok(data.slots.length && data.posts.some(({ url }) => url?.startsWith("https://www.instagram.com/")));
   assert.equal(data.advice.items.length, 3);
-  assert.deepEqual(data.skipped.map(({ reason }) => reason), ["The file of your agents has no posts for this account.", "Not linked to a connected service."]);
+  assert.deepEqual(data.skipped.map(({ reason }) => reason), ["Your agents' file has no posts for this account. Connect Zernio in Connections, then link Telegram @atlas_news in Accounts to get its posts.", "Connect Zernio or Buffer in Connections, then link Threads @atlas in Accounts to get its posts."]);
 });
 
 test("the audit gives advice on posts that have no text and no hashtag", async () => {
