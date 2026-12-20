@@ -177,3 +177,18 @@ for (const look of LOOKS) {
     await context.close();
   });
 }
+
+test("a first request that never answers ends in Try again, which brings the page", async () => {
+  test.setTimeout(90_000);
+  const context = await social.open();
+  const page = await context.newPage();
+  let stalled = true;
+  await page.route("**/routes/prefs", (route) => (stalled ? undefined : route.continue()));
+  await page.goto(`${social.noyau.url}/?view=${encodeURIComponent("plugin:social-copy/social")}`);
+  const frame = page.frameLocator("iframe.nyplug-frame");
+  await expect(frame.getByRole("alert")).toContainText("Noyau did not answer.", { timeout: 45_000 });
+  stalled = false;
+  await frame.getByRole("button", { name: "Try again" }).click();
+  await expect(frame.getByRole("region", { name: "All networks, totals" })).toBeVisible({ timeout: 20_000 });
+  await context.close();
+});
