@@ -8,12 +8,12 @@ Only the posts you schedule yourself are published. The plugin never likes, repl
 
 - **Accounts per project**: Instagram, TikTok, X, YouTube, Facebook, LinkedIn, Threads and Telegram. The plugin looks for profile links in the project's folder and proposes them. You confirm what to follow. Accounts that the project's agents [already list](#figures-from-your-agents) are followed from the first opening.
 - **Daily figures**: one snapshot per account and per day, with followers, posts, views or reach, likes, comments, shares and saves. Each figure keeps its source and the time it was read.
-- **Overview**: totals, one card per network, the change over 7 or 30 days, a network filter, charts over 7, 30 or 90 days, and a CSV export.
-- **Calendar**: week and month views with a coloured tag and a filter per network. Write a draft, schedule it, move it or cancel it until it is published. Posts created directly in the connected service are shown too.
+- **Overview**: totals, one card per network, the change over 7 or 30 days, a filter by network or account, charts over 7, 30 or 90 days, and a CSV export.
+- **Calendar**: week and month views with a coloured tag and a filter per network. Write a draft, schedule it, move it or cancel it until it is published. Posts created directly in the connected service are shown too, and so are those that [the project's own automations](#figures-from-your-agents) will publish.
 - **Preview**: your Instagram grid or TikTok profile as it is now, next to what it becomes with the planned posts. Drag a planned post to change its place, then save the new times to the calendar.
 - **Brand**: the art direction of the project: colours with their contrast ratios, fonts, logos and avatars, tone, writing rules and examples of posts to write or to avoid. The first opening fills it from the project's folder, its [brand documents](#brand-documents) first; you change everything afterwards.
 - **Audit**: your last 20 posts ranked by engagement, reach or time, the formats, times and hashtags that work, and at least 3 recommendations written by the AI of your Noyau account every week. Each one shows the figures behind it.
-- **Trends**: subjects and ways of posting, hashtags and sounds of the project's niche, read every day. Choose up to 6 topics, and up to 10 competitors or media to follow. Each trend shows its date and links to the posts it comes from.
+- **Trends**: subjects and ways of posting, hashtags and sounds of the project's niche, read every day. The topics come from the [brand documents](#niche) or from you: up to 6, with up to 10 competitors or media to follow. Each trend shows its date and links to the posts it comes from.
 - **Connections**: the services that read figures and publish: [Zernio](https://zernio.com) for every network, [Buffer](#buffer) to publish and read the results of its posts, and [official read-only sources](#read-only-services) for Instagram, Facebook, YouTube and X. [Others can be added](#add-a-service).
 
 ## Install
@@ -112,6 +112,17 @@ When no source has the figures of an account, **Accounts › Have an agent colle
       "views": 4000,
       "likes": 280
     }
+  ],
+  "planned": [
+    {
+      "network": "instagram",
+      "handle": "atlas.app",
+      "at": "2026-02-03T18:00:00+01:00",
+      "title": "Release notes of February",
+      "media": "image",
+      "automation": "Release notes",
+      "url": "https://atlas.example/releases/february"
+    }
   ]
 }
 ```
@@ -120,6 +131,10 @@ When no source has the figures of an account, **Accounts › Have an agent colle
 - `days`: UTC dates. `followers` is the count on that day. `views`, `reach`, `likes`, `comments`, `shares` and `saves` are what the account gained that day, never running totals. All of them are optional: leave out what is not known, never write 0 instead.
 - A day written again replaces the earlier one. A day taken out of the file stays in the history. The last 400 days are kept.
 - `posts`, optional: the latest known figures of each post, for the audit. `at` is a date with its time, `media` is `video`, `carousel`, `image` or `text`, and `text` is the caption, used for hashtags and advice.
+- `planned`, optional: the posts that the project's own automations will publish in the next 30 days, 500 at most. The **Calendar** shows them read only, marked as automatic.
+  - `network`, `handle`, `at` and `title` are required. `at` is a date and time with its offset, such as `+01:00` or `Z`. `title` is what the calendar shows, 300 characters at most.
+  - `media` is `video`, `carousel`, `image` or `text`. `automation` names what will publish the post, 80 characters at most. `url` is an `https://` link to open from the calendar.
+  - An entry that is incomplete, past, further than 30 days away or for an account that is not in the project is left out; the others stay. An entry disappears when its time has passed, and the post listed in `posts` then takes its place.
 - `source`: a short name shown next to the accounts, 40 characters at most.
 - Figures are whole numbers. Entries with another type, an unknown network, a date in the future or a link that is not `https://` are left out.
 
@@ -161,14 +176,35 @@ Calm and direct.
 - **Colours**: every `#RRGGBB` under a colours heading, 100 at most, grouped by sub-heading. The other words of the line are its name. A colour written in two groups is kept in the first one.
 - **Fonts**: `- **Family** (weights): use` under a fonts heading.
 - What you remove does not come back. What you add stays.
+- **Niche**: fills **Trends**, see below.
 - The folder is read again when you open the page, if the last reading is more than a day old or the plugin was updated. **Read again** does it at once.
 - Noyau gives Social 4 documents at most, with the first 12,000 characters of each.
+
+### Niche
+
+A `Niche`, `Topics`, `Trend topics`, `Sujets` or `Thématiques` heading, at any level, fills the **Trends** page the first time it is opened, then each time the documents are read again:
+
+```markdown
+## Niche
+- Piano
+- Sheet music
+- Learn piano
+
+Language: English
+Follow: t.me/pianonews, @rival.bsky.social, magazine.example
+```
+
+- Topics are list items, or one line separated by commas: 6 at most, one to three words and 40 characters each.
+- `Language` (or `Langue`) takes a name or a code: English, French, Spanish, German, Italian or Portuguese.
+- `Follow` (or `À suivre`) takes Telegram channels, Bluesky accounts and sites with a news feed, on the same line or as a list under it, 10 at most. One that cannot be read is named on the page and tried again the next day.
+- What you change wins: a topic or an account you removed does not come back, and the language you chose stays. A topic taken out of the documents leaves the page, unless you typed it.
 
 ## How the figures are computed
 
 - **Change in followers**: the latest snapshot against the one 7 or 30 days earlier. When that day is missing, the nearest earlier snapshot is used. Without one, no change is shown.
 - **Engagement rate**: likes, comments, shares and saves of the last 7 days, divided by the views of the same days, or by the reach when the network reports no views. Days without views do not count. The change compares it with the same rate 7 or 30 days earlier.
 - **Totals**: the change only counts accounts that have a figure on both dates.
+- **Followers chart**: an account whose figures start later counts with its first known value on the days before, so that the line only moves when an audience does. The chart says which accounts are measured since when. A missed day keeps the last value. Views, likes and other daily figures are never filled in.
 - Days follow UTC. A figure with ≈ was rounded by the site.
 
 ## How the audit works

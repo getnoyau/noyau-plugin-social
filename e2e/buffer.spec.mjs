@@ -73,7 +73,7 @@ for (const look of LOOKS) {
     const { frame, page } = calendar;
     await frame.getByRole("button", { name: "New post", exact: true }).click();
     const editor = frame.getByRole("dialog");
-    await editor.getByRole("button", { name: "atlas on LinkedIn", exact: true }).click();
+    await editor.getByRole("button", { name: "company/atlas on LinkedIn", exact: true }).click();
     await editor.getByRole("button", { name: "@atlas_hq on X" }).click();
     await editor.getByLabel("Text").fill(`Buffer ${look.name}`);
     await editor.locator('input[type="file"]').setInputFiles({ name: "beach.png", mimeType: "image/png", buffer: png(7, 900, 1200) });

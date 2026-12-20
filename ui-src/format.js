@@ -2,6 +2,9 @@ const whole = new Intl.NumberFormat("en", { maximumFractionDigits: 0 });
 const large = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 2 });
 const day = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", timeZone: "UTC" });
 
+// "company/atlas" and "in/atlas" are two pages: the kind stays.
+export const at = (handle) => (handle.includes("/") ? handle : `@${handle}`);
+export const list = (items) => new Intl.ListFormat("en").format(items);
 export const count = (value) => (Math.abs(value) >= 1_000_000 ? large : whole).format(value);
 // Axis labels with just enough digits for two neighbours to differ.
 export function axisCount(value, step) {

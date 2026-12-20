@@ -1,7 +1,7 @@
 // Trends of the niche: subjects and ways of posting, hashtags and sounds, each with its source and date.
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { noyau, withQuery } from "./bridge.js";
-import { ago, count, percent, plural, shortDate, signed } from "./format.js";
+import { ago, count, list, percent, plural, shortDate, signed } from "./format.js";
 import { Outside, Preparing, useInsight } from "./insight.jsx";
 import { useChoice } from "./kept.js";
 import { NetworkIcon } from "./network-icon.jsx";
@@ -16,14 +16,25 @@ function Niche({ data, onSave, onCancel, busy, error }) {
   const [topics, setTopics] = useState(data.topics.join(", "));
   const [language, setLanguage] = useState(data.language);
   const free = data.suggestions.filter((value) => !split(topics).some((topic) => topic.toLowerCase().replace(/\s/g, "") === value));
-  return <form className="form form--inside" aria-label="Topics of this project" noValidate onSubmit={(event) => { event.preventDefault(); onSave({ topics: split(topics), language }); }}>
+  return <form className="form form--inside" aria-label="Topics of this project" noValidate onSubmit={(event) => { event.preventDefault(); onSave({ topics: split(topics), language, seen: data.topics }); }}>
     <div className="niche-fields">
       <Field label="Topics" hint={`Up to ${data.limits.topics}, separated by commas. Be precise.`} error={error}>{(props) => <input type="text" {...props} value={topics} placeholder="piano, sheet music, learn piano" onChange={(event) => setTopics(event.target.value)} />}</Field>
       <Field label="Language of the posts" hint="Posts in other languages are left out.">{(props) => <select {...props} value={language} onChange={(event) => setLanguage(event.target.value)}>{data.languages.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}</select>}</Field>
     </div>
     {free.length > 0 && <div className="niche-ideas"><span className="caption">From your own hashtags</span><div className="chips chips--wrap">{free.map((value) => <button key={value} type="button" className="chip" onClick={() => setTopics([...split(topics), value].join(", "))}><Icon name="plus" size={12} />{value}</button>)}</div></div>}
+    {data.document && !data.document.found && <p className="note">To fill this by itself, add a “Niche” or “Topics” heading with a list of topics to {data.document.file || "a brand document of the project, such as brand.md"}.</p>}
     <div className="form-actions">{onCancel && <Button onClick={onCancel}>Cancel</Button>}<Button kind="primary" type="submit" busy={busy}>Save and read</Button></div>
   </form>;
+}
+
+// Where the topics come from, and what the documents ask that could not be done.
+function Written({ data: { document, topics } }) {
+  if (!document?.found) return null;
+  const from = list(document.files);
+  return <div className="panel-body niche-from">
+    {document.topics > 0 && <p className="note">{document.topics === topics.length ? `Topics from ${from}. Your changes are kept.` : `${document.topics} of ${plural(topics.length, "topic")} from ${from}. Your changes are kept.`}</p>}
+    {document.notes.length > 0 && <ul className="note" aria-label="Left out">{document.notes.map((text) => <li key={text}>{text}</li>)}</ul>}
+  </div>;
 }
 
 function Follows({ data, project, onChange }) {
@@ -38,7 +49,7 @@ function Follows({ data, project, onChange }) {
   };
   return <section className="panel" aria-label="Accounts you follow">
     <header className="panel-head"><div><h2>Accounts you follow</h2><p>Competitors or media of the niche: a Telegram channel, a Bluesky account, or a site with a news feed.</p></div></header>
-    {data.follows.length > 0 && <ul className="rows rows--top">{data.follows.map(({ id, name, page, kind }) => <li key={id} className="row"><div className="row-text"><strong><Outside url={page}>{name}</Outside></strong><span>{{ telegram: "Telegram channel", bluesky: "Bluesky account", site: "Site" }[kind]}</span></div><Button icon="trash" label={`Stop following ${name}`} busy={busy === id} onClick={() => run(id, () => noyau.delete(withQuery(`/trends/follows/${id}`, { project })))} /></li>)}</ul>}
+    {data.follows.length > 0 && <ul className="rows rows--top">{data.follows.map(({ id, name, page, kind, written }) => <li key={id} className="row"><div className="row-text"><strong><Outside url={page}>{name}</Outside></strong><span>{{ telegram: "Telegram channel", bluesky: "Bluesky account", site: "Site" }[kind]}{written && data.document ? ` · from ${list(data.document.files)}` : ""}</span></div><Button icon="trash" label={`Stop following ${name}`} busy={busy === id} onClick={() => run(id, () => noyau.delete(withQuery(`/trends/follows/${id}`, { project })))} /></li>)}</ul>}
     {data.follows.length < data.limits.follows && <form className="form form--inside" noValidate onSubmit={(event) => { event.preventDefault(); run("add", () => noyau.post("/trends/follows", { project, value })); }}>
       <Field label="Add an account" hint="Instagram, TikTok, X and YouTube do not let their public pages be read." error={error}>{(props) => <div className="follow-add"><input type="text" {...props} value={value} placeholder="t.me/channel, @name.bsky.social or example.com" onChange={(event) => setValue(event.target.value)} /><Button type="submit" icon="plus" busy={busy === "add"} disabled={!value.trim()}>Follow</Button></div>}</Field>
     </form>}
@@ -85,6 +96,17 @@ export function Trends({ project, refreshed }) {
   const [kind, setKind] = useChoice(`trends/${project}/kind`, "");
   const [busy, setBusy] = useState(false);
   const [topicError, setTopicError] = useState("");
+  const [unread, setUnread] = useState(false);
+  // The brand documents, read once in the background when they are due.
+  const asked = useRef(false);
+  const due = data?.due === true;
+  useEffect(() => {
+    if (!due) { asked.current = false; return; }
+    if (asked.current) return;
+    asked.current = true;
+    setUnread(false);
+    noyau.post("/trends/document", { project }).then(() => load(), () => setUnread(true));
+  }, [due, project, load]);
   if (!data) return error ? <Banner action={<Button busy={reading} onClick={() => load()}>Try again</Button>}>{error}</Banner> : <Preparing>Opening the trends.</Preparing>;
   const save = async (change) => {
     setBusy(true);
@@ -94,6 +116,7 @@ export function Trends({ project, refreshed }) {
   };
   const chosen = data.topics.length > 0;
   const readable = chosen || data.follows.length > 0;
+  if (due && !unread && !readable) return <Preparing>Looking for the niche in the project's brand documents.</Preparing>;
   const problem = error || data.error;
   const read = () => act(() => noyau.post("/trends/read", { project }));
   const shown = data.trends.filter((trend) => !kind || trend.kind === kind);
@@ -104,6 +127,8 @@ export function Trends({ project, refreshed }) {
       <header className="panel-head"><div><h2>Niche</h2><p>{chosen ? `${data.languages.find(({ value }) => value === data.language).label}. Trends are looked for in these topics.` : "Say what this project talks about. Trends are looked for in these topics every day."}</p></div>
         {chosen && !editing && <div className="actions"><Button icon="edit" aria-label="Edit topics" onClick={() => { setTopicError(""); setEditing(true); }}>Edit</Button><Button icon="refresh" busy={data.running} onClick={read}>Read now</Button></div>}</header>
       {chosen && !editing ? <ul className="topics">{data.topics.map((topic) => <li key={topic}>{topic}</li>)}</ul> : <Niche data={data} busy={busy} error={topicError} onSave={save} onCancel={chosen ? () => setEditing(false) : null} />}
+      {!editing && <Written data={data} />}
+      {unread && <p className="panel-body note">The brand documents of this project could not be read. They will be read again the next time.</p>}
     </section>
     {data.running && !data.readAt ? <Preparing>Reading this week's posts, then sorting them. This takes about a minute.</Preparing> : data.readAt ? <>
       {data.running && <p className="note" role="status">Reading this week's posts…</p>}

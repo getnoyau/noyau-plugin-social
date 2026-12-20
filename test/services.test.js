@@ -249,7 +249,7 @@ test("the instructions for an agent give a file this plugin reads whole", async 
   const text = instructionsFor(accounts, today);
   const data = JSON.parse(text.slice(text.indexOf("{\n"), text.indexOf("\n}\n") + 2));
   const file = await readFile({ noyau: { projects: { data: async () => ({ data, updatedAt: new Date().toISOString() }) } } }, project);
-  assert.deepEqual([file.error, file.accounts.map(({ network, handle, days }) => [network, handle, days.get(today).followers]), file.posts.length], [null, [["x", "atlas_hq", 1300], ["linkedin", "company/atlas", 1300]], 1]);
+  assert.deepEqual([file.error, file.accounts.map(({ network, handle, days }) => [network, handle, days.get(today).followers]), file.posts.length, /"planned"/.test(text)], [null, [["x", "atlas_hq", 1300], ["linkedin", "company/atlas", 1300]], 1, true]);
   assert.ok(text.includes(FILE) && /Once a day/.test(text) && /Never put a key/.test(text));
   const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
   assert.ok(readme.includes(FILE));

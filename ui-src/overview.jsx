@@ -2,7 +2,8 @@ import { useState } from "react";
 import { AgentsNotice } from "./agents-notice.jsx";
 import { noyau } from "./bridge.js";
 import { LineChart } from "./chart.jsx";
-import { ago, axisCount, axisPercent, count, followersChange, percent, plural, rateChange, shortDate, signed } from "./format.js";
+import { ago, at, axisCount, axisPercent, count, followersChange, list, percent, plural, rateChange, shortDate, signed } from "./format.js";
+import { NetworkFilter } from "./network-filter.jsx";
 import { NetworkIcon } from "./network-icon.jsx";
 import { Banner, Button, Delta, Empty, Segmented, Skeleton, TickBar } from "./ui.jsx";
 
@@ -22,14 +23,16 @@ function Figure({ caption, value, children }) {
 }
 
 function NetworkCard({ card, grouped }) {
-  const handles = card.handles.map((handle) => `@${handle.replace(/^.*\//, "")}`).join(", ");
+  const handles = card.handles.map(at).join(", ");
+  const several = card.accounts.length > 1;
   return <article className="card" data-network={card.network}>
-    <header className="card-head"><NetworkIcon network={card.network} /><h3>{grouped ? card.label : handles}</h3>{grouped && <span className="card-handle" title={handles}>{card.handles.length > 1 ? plural(card.handles.length, "account") : handles}</span>}</header>
+    <header className="card-head"><NetworkIcon network={card.network} /><h3>{grouped ? card.label : handles}</h3>{grouped && <span className="card-handle" title={handles}>{several ? plural(card.handles.length, "account") : handles}</span>}</header>
     <div className="card-main">
       <span className="caption">Followers</span>
       <strong className="card-value">{card.followers === null ? "—" : `${card.approx ? "≈ " : ""}${count(card.followers)}`}</strong>
       <Delta change={card.followersDelta} format={followersChange} note={followersNote(card.followersDelta)} />
     </div>
+    {several && <ul className="card-accounts" aria-label={`Accounts on ${card.label}`}>{card.accounts.map(({ id, handle, followers, approx }) => <li key={id}><span title={at(handle)}>{at(handle)}</span><strong>{followers === null ? "—" : `${approx ? "≈ " : ""}${count(followers)}`}</strong></li>)}</ul>}
     <div className="card-share"><TickBar share={card.share || 0} /><p className="caption">{card.share === null ? "No share yet" : `${percent(card.share, 0)} of followers`}</p></div>
     <dl className="card-rate"><dt className="caption">Engagement</dt><dd>{card.engagement === null ? "—" : percent(card.engagement)}</dd><dd>{card.engagementDelta ? <Delta change={card.engagementDelta} format={rateChange} note={rateNote(card.engagementDelta)} /> : null}</dd></dl>
     <footer className="strip" title={card.errors[0] || card.note || undefined}>{card.errors.length ? <span className="strip-error">{card.errors[0]}</span> : <span>{card.updatedAt ? `${card.source} · ${ago(card.updatedAt)}` : card.note || "Not read yet"}</span>}</footer>
@@ -38,7 +41,7 @@ function NetworkCard({ card, grouped }) {
 
 function History({ data }) {
   const [all, setAll] = useState(false);
-  const rows = data.series.map((point, index) => ({ ...point, change: index && point.followers !== null && data.series[index - 1].followers !== null && data.series[index - 1].accounts === point.accounts ? point.followers - data.series[index - 1].followers : null })).reverse();
+  const rows = data.series.map((point, index) => ({ ...point, change: index && point.followers !== null && data.series[index - 1].followers !== null ? point.followers - data.series[index - 1].followers : null })).reverse();
   const save = () => noyau.download(["date,followers,engagement_rate,interactions_7_days", ...data.series.map((point) => [point.date, point.followers ?? "", point.engagement === null ? "" : point.engagement.toFixed(4), point.interactions ?? ""].join(","))].join("\n"), `social-${data.today}.csv`, "text/csv");
   return <section className="panel">
     <header className="panel-head"><h2>Daily history</h2></header>
@@ -55,6 +58,12 @@ function History({ data }) {
       <Button kind="ghost" icon="download" onClick={save}>Export CSV</Button>
     </footer>
   </section>;
+}
+
+// "19 Dec: @atlas_news (Telegram) and @atlas_fr (Telegram)", one entry per first day.
+function Starts({ starts }) {
+  const days = [...new Set(starts.map(({ date }) => date))];
+  return <p className="note chart-note">Measured since {days.map((date) => `${shortDate(date)}: ${list(starts.filter((item) => item.date === date).map(({ handle, label }) => `${at(handle)} (${label})`))}`).join("; ")}. The days before use the first count, so the line only moves when an audience does.</p>;
 }
 
 function Loading() {
@@ -82,16 +91,14 @@ export function Overview({ data, error, filters, onFilter, onRetry, onOpen, busy
     </>;
   }
   const { total, cards } = data;
-  const covered = (point) => (point.accounts < data.series.at(-1).accounts ? `${point.accounts} of ${plural(data.series.at(-1).accounts, "account")}` : null);
-  const scope = data.network ? data.networks.find(({ id }) => id === data.network).label : "All networks";
+  const covered = (point) => (point.accounts < data.series.at(-1).accounts ? `${point.accounts} of ${plural(data.series.at(-1).accounts, "account")} measured by then` : null);
+  const one = data.choices.find(({ id }) => id === data.network);
+  const scope = one ? `${at(one.handle)} on ${one.label}` : data.network ? data.networks.find(({ id }) => id === data.network).label : "All networks";
   return <div className="stack">
     {failed}
     <AgentsNotice agents={data.agents} added={data.fromAgents} />
     <div className="toolbar">
-      <div className="chips" role="group" aria-label="Network">
-        <button type="button" className="chip" aria-pressed={!data.network} onClick={() => onFilter({ network: null })}>All</button>
-        {data.networks.map(({ id, label }) => <button key={id} type="button" className="chip" aria-pressed={data.network === id} onClick={() => onFilter({ network: id })}><NetworkIcon network={id} size={14} />{label}</button>)}
-      </div>
+      <NetworkFilter networks={data.networks} accounts={data.choices} value={data.network} onChange={(network) => onFilter({ network })} />
       <Segmented label="Compare with" options={COMPARE} value={filters.compare} onChange={(compare) => onFilter({ compare })} />
     </div>
     <section className="panel" aria-label={`${scope}, totals`}>
@@ -105,7 +112,7 @@ export function Overview({ data, error, filters, onFilter, onRetry, onOpen, busy
     <div className="cards" data-columns={columnsFor(cards.length)}>{cards.map((card) => <NetworkCard key={card.id} card={card} grouped={!data.network} />)}</div>
     <div className="section-head"><h2>Trend</h2><Segmented label="Period" options={RANGES} value={filters.range} onChange={(range) => onFilter({ range })} /></div>
     <div className="charts">
-      <section className="panel chart-panel"><h3 className="caption">Followers, last {data.range} days</h3><LineChart points={data.series} measure="followers" label="Followers" whole formatAxis={axisCount} formatValue={(value) => `${count(value)} followers`} note={covered} /></section>
+      <section className="panel chart-panel"><h3 className="caption">Followers, last {data.range} days</h3><LineChart points={data.series} measure="followers" label="Followers" whole formatAxis={axisCount} formatValue={(value) => `${count(value)} followers`} note={covered} />{data.starts.length > 0 && <Starts starts={data.starts} />}</section>
       <section className="panel chart-panel"><h3 className="caption">Engagement rate, last {data.range} days</h3><LineChart points={data.series} measure="engagement" label="Engagement rate" fromZero formatAxis={axisPercent} formatValue={(value) => percent(value)} note={() => "over 7 days"} /></section>
     </div>
     <History key={`${data.network}-${data.range}`} data={data} />
