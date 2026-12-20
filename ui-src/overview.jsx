@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AgentsNotice } from "./agents-notice.jsx";
 import { noyau } from "./bridge.js";
 import { LineChart } from "./chart.jsx";
 import { ago, axisCount, axisPercent, count, percent, plural, shortDate, signed } from "./format.js";
@@ -34,7 +35,7 @@ function NetworkCard({ card, grouped }) {
     </div>
     <div className="card-share"><TickBar share={card.share || 0} /><p className="caption">{card.share === null ? "No share yet" : `${percent(card.share, 0)} of followers`}</p></div>
     <dl className="card-rate"><dt className="caption">Engagement</dt><dd>{card.engagement === null ? "—" : percent(card.engagement)}</dd><dd>{card.engagementDelta ? <Delta change={card.engagementDelta} format={rateChange} note={rateNote(card.engagementDelta)} /> : null}</dd></dl>
-    <footer className="strip" title={card.errors[0]}>{card.errors.length ? <span className="strip-error">{card.errors[0]}</span> : <span>{card.updatedAt ? `${card.source} · ${ago(card.updatedAt)}` : "Not read yet"}</span>}</footer>
+    <footer className="strip" title={card.errors[0] || card.note || undefined}>{card.errors.length ? <span className="strip-error">{card.errors[0]}</span> : <span>{card.updatedAt ? `${card.source} · ${ago(card.updatedAt)}` : card.note || "Not read yet"}</span>}</footer>
   </article>;
 }
 
@@ -77,6 +78,7 @@ export function Overview({ data, error, filters, onFilter, onRetry, onOpen, busy
     if (refreshing) return <><p className="note" role="status">Reading the first figures. This takes up to a minute.</p><Loading /></>;
     return <>
       {failed}
+      <AgentsNotice agents={data.agents} />
       {data.connected
         ? <Empty title="No data yet" action={<Button kind="primary" onClick={() => onOpen("accounts")}>Review accounts</Button>}>None of this project's accounts could be read. Link each one to its account in a connected service.</Empty>
         : <Empty title="No data yet" action={<Button kind="primary" onClick={() => onOpen("connections")}>Connect a service</Button>}>Connect a service to read followers and engagement of this project's accounts every day.</Empty>}
@@ -87,6 +89,7 @@ export function Overview({ data, error, filters, onFilter, onRetry, onOpen, busy
   const scope = data.network ? data.networks.find(({ id }) => id === data.network).label : "All networks";
   return <div className="stack">
     {failed}
+    <AgentsNotice agents={data.agents} />
     <div className="toolbar">
       <div className="chips" role="group" aria-label="Network">
         <button type="button" className="chip" aria-pressed={!data.network} onClick={() => onFilter({ network: null })}>All</button>

@@ -1,6 +1,6 @@
 // Social: figures and publishing calendar of each project's social accounts.
 import { definePlugin } from "@getnoyau/plugin-sdk";
-import { addAccounts, listAccounts, proposals, removeAccount, updateAccount } from "./lib/accounts.js";
+import { addAccounts, linkAccounts, listAccounts, proposals, removeAccount, updateAccount } from "./lib/accounts.js";
 import { audit, auditJob, requestAudit } from "./lib/audit.js";
 import { addLogo, readBrand, saveBrand, scanBrand } from "./lib/brand.js";
 import { dashboard } from "./lib/dashboard.js";
@@ -19,6 +19,13 @@ const PREFS = "prefs";
 async function accountRows(ctx, project) {
   const [accounts, status] = await Promise.all([listAccounts(ctx, project), readStatus(ctx)]);
   return accounts.map((account) => ({ ...account, label: NETWORKS[account.network].label, status: status.accounts[account.id] || null }));
+}
+
+// A service came or went: the accounts already followed are linked to it, then read again.
+async function servicesChanged(ctx, reply) {
+  await linkAccounts(ctx, reply.services.filter(({ connected }) => connected));
+  await requestRun(ctx);
+  return reply;
 }
 
 // Errors meant for the user keep their status; only their message crosses the worker boundary otherwise.
@@ -85,8 +92,8 @@ const routes = {
   "DELETE /trends/follows/:id": ({ params, query }, ctx) => removeFollow(ctx, query.project, params.id),
 
   "GET /connections": (_request, ctx) => connections(ctx),
-  "PUT /connections/:id": ({ params, body }, ctx) => connect(ctx, params.id, body?.key),
-  "DELETE /connections/:id": ({ params }, ctx) => disconnect(ctx, params.id),
+  "PUT /connections/:id": async ({ params, body }, ctx) => servicesChanged(ctx, await connect(ctx, params.id, body?.key)),
+  "DELETE /connections/:id": async ({ params }, ctx) => servicesChanged(ctx, await disconnect(ctx, params.id)),
 };
 
 export default definePlugin({

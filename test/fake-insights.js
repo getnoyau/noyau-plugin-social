@@ -29,6 +29,7 @@ const FALLING = [1, 10, 12, 9, 20, 22, 25];
 // Public pages by address. { status, contentType, text }, like ctx.web.read.
 export function publicPage(address, now = Date.now()) {
   const url = new URL(address);
+  if (/(?:^|\.)(?:instagram|x|threads|facebook|linkedin)\.com$/.test(url.hostname)) throw new Error("robots.txt disallows reading this page.");
   const at = (index) => new Date(now - (index % 6) * DAY - HOUR).toISOString();
   if (url.hostname === "api.bsky.app") {
     const topic = url.searchParams.get("q").replace(/\s/g, "");

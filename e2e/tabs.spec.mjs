@@ -142,6 +142,8 @@ test("leaving Social for another page of Noyau and coming back keeps it open", a
   const { page, frame, document } = await social.openTab(context, "Overview");
   const server = await control(page);
   await expect(region(frame, "All networks, totals")).toBeVisible();
+  // An update still in progress asks for the figures until it ends.
+  await expect(frame.getByRole("button", { name: "Refresh" })).toBeEnabled({ timeout: 20_000 });
   await document.evaluate(() => { window.same = true; window.scrollTo(0, 240); });
   await watch(document);
   const asked = server.asked;

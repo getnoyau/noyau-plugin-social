@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { noyau, withQuery } from "./bridge.js";
 import { contrast, grade, inkOn, ratioText } from "./contrast.js";
+import { copyText } from "./copy.js";
 import { ago, plural } from "./format.js";
 import { usePage } from "./kept.js";
 import { Banner, Button, Field, Icon, Segmented, Skeleton } from "./ui.jsx";
@@ -12,19 +13,6 @@ const GRADES = { AAA: "Any text", AA: "Any text", Large: "Large text only", Low:
 const SOURCES = { file: "Font file in the project", web: "Loaded from a font service" };
 const BACKDROPS = [{ value: "dark", label: "On dark" }, { value: "light", label: "On light" }];
 const READ_ERROR = "This image cannot be read. Choose a PNG, JPEG, WebP or SVG file.";
-
-// The frame has no clipboard permission: the selection of a hidden field is copied instead.
-function copyText(value) {
-  const field = Object.assign(document.createElement("textarea"), { value, readOnly: true });
-  field.style.cssText = "position:fixed;top:0;opacity:0";
-  const focused = document.activeElement;
-  document.body.append(field);
-  field.select();
-  const done = document.execCommand("copy");
-  field.remove();
-  focused?.focus();
-  return done;
-}
 
 async function imageData(file) {
   const url = URL.createObjectURL(file);

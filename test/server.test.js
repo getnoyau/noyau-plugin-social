@@ -119,7 +119,8 @@ test("public page: used without Zernio, keeps its source, and a refusal explains
   const board = await call("GET", "/dashboard", { query: { project } });
   const telegram = board.cards.find(({ network }) => network === "telegram");
   assert.deepEqual([telegram.followers, telegram.source, telegram.followersDelta, telegram.engagement], [2500, "Public page", null, null]);
-  assert.match(board.cards.find(({ network }) => network === "instagram").errors[0], /Link the account to a connected service/);
+  const instagram = board.cards.find(({ network }) => network === "instagram");
+  assert.deepEqual([instagram.errors, instagram.note], [[], "Needs a connected service"]);
 });
 
 test("Zernio failures keep the saved figures and say what to do, without Zernio's own text", async () => {
@@ -180,4 +181,79 @@ test("a request made during a run starts it over", async () => {
   await runSnapshots(ctx);
   assert.deepEqual(read, ["https://t.me/atlas_news", "https://t.me/atlas_daily"]);
   assert.equal(stored.get("status").startedAt, undefined);
+});
+
+const plain = [{ network: "instagram", handle: "Atlas.App" }, { network: "x", handle: "atlas_hq" }, { network: "threads", handle: "atlas" }];
+const refusing = async () => { throw new Error("robots"); };
+const read = (call, id = project) => call("GET", "/accounts", { query: { project: id } }).then(({ accounts }) => accounts);
+
+test("connecting a service links the accounts already followed, in every project, and reads them", async () => {
+  const other = "project-xyz-0a1b2c";
+  const { app, call, connect } = bench({ web: refusing });
+  await call("POST", "/accounts", { body: { project, items: plain } });
+  await call("POST", "/accounts", { body: { project: other, items: plain.slice(1, 2) } });
+  assert.deepEqual((await read(call)).map(({ status }) => [status.error, status.note]), plain.map(() => [undefined, "Needs a connected service"]));
+  await connect();
+  const accounts = await read(call);
+  assert.deepEqual(accounts.map(({ links }) => links), [{ zernio: "acc-instagram" }, { zernio: "acc-x" }, {}]);
+  assert.deepEqual(accounts.map(({ status }) => [status.ok, status.note]), [[true, undefined], [true, undefined], [false, "Zernio does not have this account"]]);
+  assert.deepEqual((await read(call, other)).map(({ links }) => links), [{ zernio: "acc-x" }]);
+  assert.equal((await call("GET", "/dashboard", { query: { project } })).total.followers, 1800);
+  assert.deepEqual((await app.route("GET", "/accounts", { query: { project }, as: "sam" })).body.accounts, []);
+});
+
+test("each update links what the service has since gained, and adds nothing to the project", async () => {
+  const { app, state, call, connect } = bench({ web: refusing });
+  state.accounts = [ACCOUNTS[0]];
+  await connect();
+  await call("POST", "/accounts", { body: { project, items: plain.slice(1) } });
+  assert.deepEqual((await read(call)).map(({ links }) => links), [{}, {}]);
+  state.accounts = ACCOUNTS;
+  await app.schedule("snapshots", { as: "test" });
+  assert.deepEqual((await read(call)).map(({ handle, links }) => [handle, links]), [["atlas_hq", { zernio: "acc-x" }], ["atlas", {}]]);
+});
+
+test("a link chosen by the user, and the choice of none, are never changed", async () => {
+  const { app, state, call, connect } = bench({ web: refusing });
+  state.accounts = [...ACCOUNTS, { ...ACCOUNTS[1], id: "acc-other", username: "atlas_labs" }];
+  await connect();
+  await call("POST", "/accounts", { body: { project, items: [{ ...plain[0], links: { zernio: null } }, { ...plain[1], links: { zernio: "acc-other" }, prefer: { stats: "zernio" } }] } });
+  const check = async () => {
+    const [none, other] = await read(call);
+    assert.deepEqual([none.links, other.links, other.prefer], [{}, { zernio: "acc-other" }, { stats: "zernio" }]);
+    assert.equal(none.status.note, "Not linked to Zernio");
+  };
+  await check();
+  await app.schedule("snapshots", { as: "test" });
+  await connect();
+  await check();
+  // Unlinked later, then linked again by hand.
+  const [, { id, network, handle }] = await read(call);
+  await call("PATCH", `/accounts/${id}`, { body: { project, network, handle, links: { zernio: null } } });
+  await call("POST", "/refresh");
+  assert.deepEqual((await read(call))[1].links, {});
+  await call("PATCH", `/accounts/${id}`, { body: { project, network, handle, links: { zernio: "acc-x" } } });
+  assert.deepEqual((await read(call))[1].links, { zernio: "acc-x" });
+});
+
+test("two matching accounts in a service are left to the user; another kind of page is not a match", async () => {
+  const { state, call, connect } = bench({ web: refusing });
+  state.accounts = [ACCOUNTS[1], { ...ACCOUNTS[1], id: "acc-x-2", profileId: "profile-2" }, { ...ACCOUNTS[1], id: "acc-in", platform: "linkedin", username: "in/atlas" }];
+  await connect();
+  await call("POST", "/accounts", { body: { project, items: [plain[1], { network: "linkedin", handle: "company/atlas" }] } });
+  assert.deepEqual((await read(call)).map(({ links, status }) => [links, status.note]), [[{}, "Several matches in Zernio: choose one"], [{}, "Zernio does not have this account"]]);
+});
+
+test("a service that does not answer is not said to lack the account; once disconnected, the account needs one again", async () => {
+  const { state, call, connect } = bench({ web: refusing });
+  await connect();
+  await call("POST", "/accounts", { body: { project, items: plain.slice(2) } });
+  state.status = 500;
+  await call("POST", "/refresh");
+  const [{ status }] = await read(call);
+  assert.match(status.error, /Zernio did not answer correctly \(500\)/);
+  assert.equal(status.note, undefined);
+  state.status = null;
+  await call("DELETE", "/connections/zernio");
+  assert.equal((await read(call))[0].status.note, "Needs a connected service");
 });
