@@ -104,13 +104,17 @@ const image = (thumbs, post) => ({ src: thumbs.get(post.thumb), loading: Boolean
 // Closes the last row, so that the grid keeps its edge.
 const Gaps = ({ count: shown }) => Array.from({ length: (COLUMNS - (shown % COLUMNS)) % COLUMNS }, (_, index) => <span key={`gap-${index}`} className="tile-gap" aria-hidden="true" />);
 
-function Current({ data, thumbs, all, onOpen }) {
+const PAGES = { accounts: "Open Accounts", connections: "Open Connections" };
+
+function Current({ data, thumbs, all, onOpen, onPage }) {
   const { account, current } = data;
   return <section className="panel profile" aria-label="Current profile">
     <Head account={account} avatar={thumbs.get(account.avatar)} title="Current" note={data.readAt ? `Read ${ago(data.readAt)}` : ""} />
     {current.length > 0
       ? <div className="tiles">{current.slice(0, all ? undefined : SHOWN).map((post) => <Tile key={post.id} post={post} {...image(thumbs, post)} disabled={!post.url} onClick={() => onOpen(post.url)} />)}<Gaps count={all ? current.length : Math.min(SHOWN, current.length)} /></div>
-      : <p className="profile-empty note">{!account.linked ? "Link this account to a connected service in Accounts to see its posts." : data.readAt ? "No post on this profile yet." : "The posts of this profile have not been read yet."}</p>}
+      : account.missing
+        ? <div className="profile-empty"><p className="note">{account.missing.text}</p>{PAGES[account.missing.action] && <Button onClick={() => onPage(account.missing.action)}>{PAGES[account.missing.action]}</Button>}</div>
+        : <p className="profile-empty note">{data.readAt ? "No post on this profile yet." : "The posts of this profile have not been read yet."}</p>}
   </section>;
 }
 
@@ -159,7 +163,7 @@ function useWide() {
   return wide;
 }
 
-function Profile({ project, account, accounts, refreshed, onError }) {
+function Profile({ project, account, accounts, refreshed, onError, onPage }) {
   const wide = useWide();
   const { data, error, busy: syncing, load, stop, setData, setError } = usePage(`profile/${project}/${account}`, async (show) => {
     show(await noyau.get(withQuery("/profile", { project, account })));
@@ -200,7 +204,7 @@ function Profile({ project, account, accounts, refreshed, onError }) {
   return <div className="stack">
     {!wide && <div className="toolbar"><Segmented label="Version" options={VIEWS} value={view} onChange={setView} /></div>}
     <div className="profiles">
-      {(wide || view === "current") && <Current {...common} onOpen={(url) => noyau.open(url).catch((failure) => setError(failure.message))} />}
+      {(wide || view === "current") && <Current {...common} onPage={onPage} onOpen={(url) => noyau.open(url).catch((failure) => setError(failure.message))} />}
       {(wide || view === "draft") && <Draft {...common} order={order} setOrder={setOrder} say={setSaid} onEdit={(post) => setEditing({ post })} onPlan={() => setEditing({ day: dayKey(new Date()) })} />}
     </div>
     <p className="visually-hidden" aria-live="polite">{said}</p>
@@ -218,11 +222,11 @@ export function ProfilePreview({ project, refreshed, onOpen }) {
   const failed = listError && <Banner action={<Button busy={busy} onClick={() => load()}>Try again</Button>}>{listError}</Banner>;
   if (!list) return failed || <div className="stack" aria-busy="true" aria-label="Reading the accounts"><Skeleton width="50%" height={32} /><Skeleton height={420} /></div>;
   if (!list.accounts.length) return <>{failed}<Empty title="No profile to preview" action={<Button kind="primary" onClick={() => onOpen("accounts")}>Add accounts</Button>}>Add an Instagram or TikTok account to see its profile with your planned posts.</Empty></>;
-  const account = list.accounts.find(({ id }) => id === chosen) || list.accounts[0];
+  const account = list.accounts.find(({ id }) => id === chosen) || list.accounts.find(({ posts }) => posts) || list.accounts.find(({ linked }) => linked) || list.accounts[0];
   return <div className="stack">
     <div className="section-head"><div><h2>Preview</h2><p>The profile as it is now, and with the posts you planned.</p></div></div>
     {failed || (profileError && <Banner>{profileError}</Banner>)}
     {list.accounts.length > 1 && <div className="chips" role="group" aria-label="Account">{list.accounts.map((item) => <button key={item.id} type="button" className="chip chip--network" data-network={item.network} aria-pressed={item.id === account.id} aria-label={`@${item.handle} on ${item.label}`} onClick={() => setChosen(item.id)}><NetworkMark network={item.network} />@{item.handle}</button>)}</div>}
-    <Profile key={account.id} project={project} account={account.id} accounts={list.all} refreshed={refreshed} onError={setProfileError} />
+    <Profile key={account.id} project={project} account={account.id} accounts={list.all} refreshed={refreshed} onError={setProfileError} onPage={onOpen} />
   </div>;
 }

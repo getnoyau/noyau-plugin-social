@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { addDays, firstFollowers, series, snapshots, summary } from "../lib/stats.js";
+import { addDays, firstFollowers, periodOf, series, snapshots, summary } from "../lib/stats.js";
 
 const today = "2026-03-01";
 const account = (entries, source = "zernio") => ({ days: snapshots(Object.fromEntries(entries.map(([back, values]) => [addDays(today, -back), { [source]: { at: 1, ...values } }]))) });
@@ -74,4 +74,15 @@ test("sources of one day: the chosen service, another service, the agents' file,
   assert.equal(read(all, "two"), "two");
   assert.equal(read({ web: all.web, agents: all.agents, one: all.one }), "one");
   assert.equal(read({ web: all.web, agents: all.agents }), "agents");
+});
+
+test("period: every figure a source gave, summed over the days, and null when none gave it", () => {
+  const item = account([[40, { followers: 800 }], [30, { followers: 1000, views: 999 }], [2, { followers: 1100, views: 400, likes: 30, comments: 6 }], [0, { followers: 1200, views: 600, likes: 50, posts: 12 }]]);
+  const figures = periodOf(item.days, { today, range: 30 });
+  assert.deepEqual(figures, {
+    followers: 1200, approx: false, change: 200, posts: 12, views: 1000, reach: null, likes: 80, comments: 6, shares: null, saves: null,
+    interactions: 86, engagement: 0.086, sources: ["zernio"],
+  });
+  const page = periodOf(account([[0, { followers: 50 }]], "web").days, { today, range: 7 });
+  assert.deepEqual([page.followers, page.change, page.views, page.engagement, page.sources], [50, null, null, null, ["web"]]);
 });

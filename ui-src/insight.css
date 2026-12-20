@@ -19,7 +19,10 @@ a.outside:hover > span { text-decoration: underline; text-underline-offset: 3px;
 .ranking > li { display: grid; grid-template-columns: 24px 16px minmax(0, 1fr) auto; align-items: center; gap: var(--s3); min-height: 60px; padding: var(--s2) var(--s4); border-top: 1px solid var(--hairline); }
 .ranking-place { color: var(--muted); font-size: var(--xs); text-align: right; font-variant-numeric: tabular-nums; }
 .ranking-text { display: grid; min-width: 0; font-size: var(--sm); }
-.ranking-text > span:last-child { color: var(--muted); font-size: var(--xs); }
+.ranking-text > span { color: var(--muted); font-size: var(--xs); }
+.sort { display: flex; align-items: center; gap: var(--s2); min-width: 0; font-size: var(--sm); color: var(--muted); }
+.sort > span { flex: none; }
+.sort select { width: auto; min-width: 0; max-width: 220px; color: var(--ink); }
 .ranking-figures { display: grid; grid-template-columns: 72px 84px 64px; gap: var(--s3); text-align: right; font-variant-numeric: tabular-nums; }
 .ranking-figures dt { color: var(--muted); font-size: var(--2xs); }
 .ranking-figures dd { font-size: var(--sm); }
@@ -68,6 +71,9 @@ a.outside:hover > span { text-decoration: underline; text-underline-offset: 3px;
   .ranking > li { grid-template-columns: 20px 16px minmax(0, 1fr); align-items: start; padding-block: var(--s3); }
   .ranking-figures { grid-column: 3; grid-template-columns: 1fr 1.4fr 1fr; text-align: left; }
   .ranking-tools { flex-wrap: wrap; }
+  .ranking-tools .sort { flex: 1 1 100%; }
+  .ranking-tools .sort select { flex: 1; max-width: none; }
+  .ranking-tools > .btn { flex: 1; }
   .groups > li { grid-template-columns: minmax(0, 1fr) 64px 56px; gap: 4px var(--s3); padding-block: var(--s3); }
   .groups .bar, .groups-posts { grid-column: 1 / -1; }
   .groups .bar { order: 1; }
