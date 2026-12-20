@@ -56,6 +56,14 @@ async function startFakeAi() {
   return { state, url: `http://127.0.0.1:${server.address().port}/v1/chat/completions`, stop: () => { server.closeAllConnections(); return new Promise((resolve) => { server.close(resolve); }); } };
 }
 
+// The project picker shows logos, so it is not a native select.
+export async function pickProject(frame, name) {
+  await frame.getByRole("combobox", { name: "Project" }).click();
+  // The first of the projects with this name, as a select would.
+  await frame.getByRole("option", { name, exact: true }).first().click();
+  await expect(frame.getByRole("listbox", { name: "Projects" })).toHaveCount(0);
+}
+
 // One server with the plugin on and a project whose folder holds `files`.
 export async function startSocial(browser, { files, rootPath, claudeScript = "#!/bin/sh\nexit 0\n" }) {
   const [zernio, ai] = await Promise.all([startFakeZernio(), startFakeAi()]);
@@ -80,7 +88,7 @@ export async function startSocial(browser, { files, rootPath, claudeScript = "#!
     const element = page.locator("iframe.nyplug-frame");
     await expect(element).toBeVisible();
     const frame = page.frameLocator("iframe.nyplug-frame");
-    await frame.getByRole("combobox", { name: "Project" }).selectOption({ label: "Atlas" });
+    await pickProject(frame, "Atlas");
     await frame.getByRole("tab", { name: tab }).click();
     return { page, frame, errors, document: await (await element.elementHandle()).contentFrame() };
   };

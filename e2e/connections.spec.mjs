@@ -1,7 +1,7 @@
 // Connections per project: a key of its own, the one of another project in one click, or none.
 import { expect, test } from "@playwright/test";
 import { ACCOUNTS, KEY } from "../test/fake-zernio.js";
-import { auditUi, LOOKS, startSocial, wholeShot } from "./harness.mjs";
+import { auditUi, LOOKS, pickProject, startSocial, wholeShot } from "./harness.mjs";
 
 test.describe.configure({ mode: "serial" });
 const OTHER_KEY = "other-key-not-a-secret";
@@ -24,7 +24,7 @@ test.beforeAll(async ({ browser }) => {
 test.afterAll(async () => { await social?.stop(); });
 
 const part = (frame, name = "Zernio") => frame.getByRole("region", { name, exact: true });
-const pick = (frame, label) => frame.getByRole("combobox", { name: "Project" }).selectOption({ label });
+const pick = pickProject;
 async function clean({ document }, what) {
   expect(await auditUi(document, {}), what).toEqual([]);
   expect(await document.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), what).toBeLessThanOrEqual(0);

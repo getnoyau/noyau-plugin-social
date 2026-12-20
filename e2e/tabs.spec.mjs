@@ -1,6 +1,8 @@
 // Coming back to a page: what it last showed is there at once, while the server has not answered yet.
+import fs from "node:fs/promises";
+import path from "node:path";
 import { expect, test } from "@playwright/test";
-import { auditUi, LOOKS, startSocial, wholeShot } from "./harness.mjs";
+import { auditUi, LOOKS, pickProject, startSocial, wholeShot } from "./harness.mjs";
 
 const PAGES = [["Overview", "All networks, totals"], ["Calendar", "Calendar"], ["Preview", "Draft profile"], ["Brand", "Colours"], ["Audit", "Last posts"], ["Trends", "Trends"], ["Accounts", "Followed accounts"], ["Connections", "Zernio"]];
 const ROUTES = "**/api/plugins/social-copy/routes/**";
@@ -10,12 +12,14 @@ test.describe.configure({ mode: "serial" });
 let social;
 test.beforeAll(async ({ browser }) => {
   test.setTimeout(120_000);
-  social = await startSocial(browser, { files: { "theme.css": ":root { --violet: #7c3aed; } h1 { color: var(--violet); font-family: Inter; }" } });
+  social = await startSocial(browser, { files: { "theme.css": ":root { --violet: #7c3aed; } h1 { color: var(--violet); font-family: Inter; }", "logo.svg": '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" rx="12" fill="#7c3aed"/></svg>' } });
   await social.link();
   const admin = await social.open();
   const route = (name) => `/api/plugins/social-copy/routes/${name}`;
   await social.noyau.api(admin, "PUT", route("trends"), { project: social.project.id, topics: ["piano", "sheet music"], language: "en" });
-  const { project } = await social.noyau.api(admin, "POST", "/api/projects", { name: "Orbit", rootPath: social.noyau.directory });
+  const orbit = path.join(social.noyau.directory, "orbit");
+  await fs.mkdir(orbit, { recursive: true });
+  const { project } = await social.noyau.api(admin, "POST", "/api/projects", { name: "Orbit", rootPath: orbit });
   await social.noyau.api(admin, "POST", route("accounts"), { project: project.id, items: [{ network: "x", handle: "orbit_hq", links: {} }] });
   await admin.close();
 });
@@ -90,18 +94,17 @@ for (const width of [1280, 390]) {
 
     // Another project, opened once, then back and forth.
     server.set("open");
-    const project = frame.getByRole("combobox", { name: "Project" });
-    await project.selectOption({ label: "Orbit" });
+    await pickProject(frame, "Orbit");
     await goTo(frame, "Accounts");
     await expect(region(frame, "Followed accounts")).toContainText("orbit_hq");
     await expect(region(frame, "Followed accounts")).not.toContainText("atlas_hq");
     await watch(document);
     server.set("held");
-    await project.selectOption({ label: "Atlas" });
+    await pickProject(frame, "Atlas");
     await expect(region(frame, "Followed accounts")).toContainText("atlas_hq", { timeout: AT_ONCE });
-    await project.selectOption({ label: "Orbit" });
+    await pickProject(frame, "Orbit");
     await expect(region(frame, "Followed accounts")).toContainText("orbit_hq", { timeout: AT_ONCE });
-    await project.selectOption({ label: "Atlas" });
+    await pickProject(frame, "Atlas");
     await goTo(frame, "Overview");
     await expect(region(frame, "All networks, totals")).toBeVisible({ timeout: AT_ONCE });
     expect(await placeholders(document)).toEqual([]);
@@ -177,3 +180,40 @@ for (const look of LOOKS) {
     await context.close();
   });
 }
+
+for (const look of LOOKS) {
+  test(`project picker: each project with its mark, by mouse and keyboard, ${look.name}`, async () => {
+    const context = await social.open(look);
+    const view = await social.openTab(context, "Overview");
+    const { frame, errors } = view;
+    const picker = frame.getByRole("combobox", { name: "Project" });
+    await expect(picker).toHaveText("Atlas");
+    const sizes = await view.document.evaluate(() => [".top", ".project", ".project-picker", ".project-picker-button"].map((name) => Math.round(document.querySelector(name).getBoundingClientRect().width)));
+    if (look.width === 1280) expect(sizes.slice(2)).toEqual([240, 240]);
+    else expect(sizes[3]).toBeGreaterThan(sizes[0] / 2);
+    await picker.click();
+    const options = frame.getByRole("listbox", { name: "Projects" }).getByRole("option");
+    await expect(options).toHaveText(["Atlas", "Orbit"]);
+    await expect(options.first()).toHaveAttribute("aria-selected", "true");
+    // Atlas has a logo in its folder, Orbit has none: its initial stands in.
+    await expect(options.first().locator(".project-mark img")).toHaveAttribute("src", /^data:image\//);
+    await expect(options.nth(1).locator(".project-mark--initial")).toHaveAttribute("data-initial", "O");
+    await expect(picker.locator(".project-mark img")).toBeVisible();
+    expect(await auditUi(view.document, {})).toEqual([]);
+    await view.page.screenshot({ path: process.env.SOCIAL_SHOTS ? path.join(process.env.SOCIAL_SHOTS, `picker-open-${look.name}.png`) : undefined });
+    await picker.press("Escape");
+    await expect(frame.getByRole("listbox")).toHaveCount(0);
+    await picker.press("ArrowDown");
+    await picker.press("ArrowDown");
+    await picker.press("Enter");
+    await expect(picker).toHaveText("Orbit");
+    await expect(picker).toBeFocused();
+    await picker.click();
+    await frame.getByRole("option", { name: "Atlas", exact: true }).click();
+    await expect(picker).toHaveText("Atlas");
+    await expect(frame.getByRole("listbox")).toHaveCount(0);
+    expect(errors).toEqual([]);
+    await context.close();
+  });
+}
+

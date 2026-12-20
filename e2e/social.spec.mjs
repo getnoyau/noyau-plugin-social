@@ -6,6 +6,7 @@ import { expect, test } from "@playwright/test";
 import { KEY } from "../test/fake-zernio.js";
 import { png } from "../test/png.js";
 import { startFakeZernio } from "./zernio-server.mjs";
+const pickProject = async (frame, name) => { await frame.getByRole("combobox", { name: "Project" }).click(); await frame.getByRole("option", { name, exact: true }).first().click(); };
 
 const noyauDir = process.env.NOYAU_DIR || process.cwd();
 const load = (file) => import(pathToFileURL(path.join(noyauDir, "e2e", file)).href);
@@ -84,9 +85,9 @@ test("from nothing to figures: sidebar, projects, accounts found in the folder, 
   const context = await openContext(browser, SHOTS ? { recordVideo: { dir: path.join(SHOTS, "video"), size: { width: 1280, height: 900 } } } : {});
   const { page, frame, document } = await openPlugin(context);
   await expect(page.getByRole("navigation", { name: "Views" }).getByRole("button", { name: "Social" })).toBeVisible();
-  const select = frame.getByRole("combobox", { name: "Project" });
-  await expect(select.locator("option")).toHaveText(["Atlas", "Orbit"]);
-  await select.selectOption({ label: "Atlas" });
+  await frame.getByRole("combobox", { name: "Project" }).click();
+  await expect(frame.getByRole("option")).toHaveText(["Atlas", "Orbit"]);
+  await frame.getByRole("option", { name: "Atlas", exact: true }).click();
   await expect(frame.getByRole("heading", { name: "No data yet" })).toBeVisible();
   expect(await auditUi(document, {})).toEqual([]);
   await shot(page, "empty-1280-dark");
@@ -523,11 +524,10 @@ for (const { width, theme } of LOOKS) {
 test("another project starts empty; a Zernio failure keeps the figures and says so", async ({ browser }) => {
   const context = await openContext(browser, { width: 390 });
   const { page, frame, document } = await openPlugin(context);
-  const select = frame.getByRole("combobox", { name: "Project" });
-  await select.selectOption({ label: "Orbit" });
+  await pickProject(frame, "Orbit");
   await expect(frame.getByRole("heading", { name: "No data yet" })).toBeVisible();
   expect(await auditUi(document, {})).toEqual([]);
-  await select.selectOption({ label: "Atlas" });
+  await pickProject(frame, "Atlas");
   await expect(frame.getByRole("region", { name: "All networks, totals" })).toContainText("1,800");
   zernio.state.status = 500;
   await frame.getByRole("button", { name: "Refresh" }).click();
@@ -587,6 +587,7 @@ test("installs from its Git address and appears in the sidebar", async ({ browse
   await noyau.api(context, "PATCH", "/api/plugins/noyau-social", { enabled: true, availability: "members" });
   const { page, frame } = await openPlugin(context, "noyau-social");
   await expect(page.getByRole("navigation", { name: "Views" }).getByRole("button", { name: "Social" })).toBeVisible();
-  await expect(frame.getByRole("combobox", { name: "Project" }).locator("option")).toHaveCount(2);
+  await frame.getByRole("combobox", { name: "Project" }).click();
+  await expect(frame.getByRole("option")).toHaveCount(2);
   await context.close();
 });

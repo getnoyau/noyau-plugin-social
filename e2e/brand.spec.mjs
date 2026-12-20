@@ -3,7 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { png } from "../test/png.js";
-import { auditUi, LOOKS, startSocial, wholeShot } from "./harness.mjs";
+import { auditUi, LOOKS, pickProject, startSocial, wholeShot } from "./harness.mjs";
 
 const mark = (fill) => `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="120"><rect width="240" height="120" rx="24" fill="${fill}"/><circle cx="60" cy="60" r="28" fill="#fff"/></svg>`;
 const FILES = {
@@ -69,7 +69,7 @@ test("brand: filled from the folder, then edited, and edits outlive a new readin
   await frame.getByRole("button", { name: "Read again" }).click();
   await expect(frame.getByText("Nothing new in the project.")).toBeVisible();
   await page.reload();
-  await frame.getByRole("combobox", { name: "Project" }).selectOption({ label: "Atlas" });
+  await pickProject(frame, "Atlas");
   await frame.getByRole("tab", { name: "Brand" }).click();
   await expect(colours).toContainText("Coin gold");
   await expect(colours.getByRole("button", { name: /Copy #7c3aed/ })).toHaveCount(0);

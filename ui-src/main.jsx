@@ -8,6 +8,7 @@ import { Calendar } from "./calendar.jsx";
 import { Connections } from "./connections.jsx";
 import { usePage } from "./kept.js";
 import { Overview } from "./overview.jsx";
+import { ProjectPicker } from "./project-picker.jsx";
 import { ProfilePreview } from "./profile.jsx";
 import { Trends } from "./trends.jsx";
 import { Banner, Button, Empty, Skeleton } from "./ui.jsx";
@@ -92,7 +93,7 @@ function App() {
   if (!projects.length) return <main className="page"><Empty title="No project yet">Create a project in Noyau, then come back to follow its social accounts.</Empty></main>;
   return <main className="page">
     <header className="top">
-      <label className="project"><span className="caption">Project</span><select aria-label="Project" value={project} onChange={(event) => choose(event.target.value)}>{projects.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}</select></label>
+      <div className="project"><span className="caption">Project</span><ProjectPicker projects={projects} value={project} onChange={choose} /></div>
       <Button icon="refresh" busy={asking || running} onClick={refresh}>Refresh</Button>
     </header>
     <Tabs value={tab} onChange={(next) => { setItem(null); open(next); }} />
