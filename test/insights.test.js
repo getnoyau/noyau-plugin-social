@@ -45,6 +45,7 @@ test("audit: the last 20 posts are ranked, without ads, and advice cites its fig
   assert.ok(data.formats[0].usual > 2, "videos do much better than the usual post");
   assert.equal(data.advice.items.length, 3, "advice without a figure behind it is left out");
   assert.deepEqual(data.advice.items[0].evidence.map(({ id }) => id), ["format-video", "post-1"]);
+  assert.match(data.advice.items[0].why, /see “[^”]+” and post-999/, "an id becomes the name of the post");
   assert.match(data.advice.items[0].evidence[1].url, /^https:\/\//);
   assert.equal(data.zone, "Europe/Paris");
   const only = await audit({ network: "x" });

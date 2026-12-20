@@ -16397,8 +16397,12 @@
 
   // ui-src/connections.jsx
   var import_react11 = __toESM(require_react(), 1);
+
+  // ui-src/abilities.js
+  var ABILITIES = { stats: "Figures", publish: "Scheduled posts", media: "Files from your device", posts: "Recent posts", insights: "Results of each post", trends: "Trends" };
+
+  // ui-src/connections.jsx
   var import_jsx_runtime12 = __toESM(require_jsx_runtime(), 1);
-  var ABILITIES = { stats: "Figures", publish: "Scheduled posts", media: "Files from your device", posts: "Recent posts" };
   function KeyForm({ service, busy, error, onSave, onCancel }) {
     const [key, setKey] = (0, import_react11.useState)("");
     return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("form", { className: "form form--inside", onSubmit: (event2) => {
