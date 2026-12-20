@@ -97,7 +97,7 @@ function AccountRow({ account, services, onEdit, onRemove }) {
   const { status } = account;
   const own = services.filter(({ id }) => account.links[id]);
   const connected = own.filter((service) => service.connected);
-  const linked = connected.length ? `${connected.map(({ name, paid }) => `${name === account.label ? "Official API" : name}${paid ? ", billed per read" : ""}`).join(" and ")}${status?.partial ? ", some figures missing" : ""}` : own.length ? `${own[0].name} not connected` : status?.source === "agents" ? "From your agents" : status?.note || "Public page";
+  const linked = connected.length ? `${connected.map(({ name, paid }) => `${name === account.label ? "Official API" : name}${paid ? ", billed per read" : ""}`).join(" and ")}${status?.partial ? ", some figures missing" : status?.code === "no-followers" ? ", no follower count" : ""}` : own.length ? `${own[0].name} not connected` : status?.source === "agents" ? "From your agents" : status?.note || "Public page";
   return <li className="row">
     <NetworkIcon network={account.network} size={18} />
     <div className="row-text"><strong>{at(account.handle)}</strong><span>{account.label} · {linked}</span>{status?.error && <span className="row-error">{status.error}</span>}</div>
@@ -112,9 +112,11 @@ function ServiceNotice({ accounts, onOpen, onTell }) {
   const without = accounts.filter(({ status }) => status?.code);
   const names = [...new Set(without.filter(({ status }) => status.code === "needs-service").map(({ label }) => label))];
   if (!without.length) return null;
+  const uncounted = without.filter(({ status }) => status.code === "no-followers");
   return <Banner tone="info" action={<div className="actions"><Button onClick={() => onOpen("connections")}>Open Connections</Button>{onTell && <Button onClick={onTell}>Have an agent collect them</Button>}</div>}>
     {names.length
       ? `${new Intl.ListFormat("en").format(names)} ${names.length > 1 ? "give" : "gives"} follower counts only through a connected service. Connect one, or have an agent of the project collect the figures.`
+      : uncounted.length === without.length ? `${new Intl.ListFormat("en").format(uncounted.map(({ handle, label }) => `${at(handle)} (${label})`))}: ${uncounted[0].status.note}. Connect another service for it, or have an agent of the project collect it.`
       : `No source has the figures of ${plural(without.length, "account")}. Connect another service, or have an agent of the project collect them.`}
   </Banner>;
 }

@@ -14,7 +14,7 @@ Only the posts you schedule yourself are published. The plugin never likes, repl
 - **Brand**: the art direction of the project: colours with their contrast ratios, fonts, logos and avatars, tone, writing rules and examples of posts to write or to avoid. The first opening fills it from the project's folder; you change everything afterwards. Reading the folder again only adds what is new.
 - **Audit**: your last 20 posts ranked by engagement, reach or time, the formats, times and hashtags that work, and at least 3 recommendations written by the AI of your Noyau account every week. Each one shows the figures behind it.
 - **Trends**: subjects and ways of posting, hashtags and sounds of the project's niche, read every day. Choose up to 6 topics, and up to 10 competitors or media to follow. Each trend shows its date and links to the posts it comes from.
-- **Connections**: the services that read figures and publish: [Zernio](https://zernio.com) for every network, and [official read-only sources](#read-only-services) for Instagram, Facebook, YouTube and X. [Others can be added](#add-a-service).
+- **Connections**: the services that read figures and publish: [Zernio](https://zernio.com) for every network, [Buffer](#buffer) to publish and read the results of its posts, and [official read-only sources](#read-only-services) for Instagram, Facebook, YouTube and X. [Others can be added](#add-a-service).
 
 ## Install
 
@@ -23,7 +23,7 @@ In Noyau, open **Administration › Plugins › Install › Git** and paste `htt
 Then open **Social** in the sidebar:
 
 1. Choose a project.
-2. In **Connections**, connect a service. [Zernio](https://zernio.com) reads the figures and publishes; the [read-only services](#read-only-services) only read. For Zernio, paste an API key. Read access is enough for the figures. To schedule posts, the key also needs write access to posts.
+2. In **Connections**, connect a service. [Zernio](https://zernio.com) reads the figures and publishes; [Buffer](#buffer) publishes and reads the results of its own posts; the [read-only services](#read-only-services) only read. For Zernio, paste an API key. Read access is enough for the figures. To schedule posts, the key also needs write access to posts.
 3. In **Accounts**, confirm the accounts found, or add one by hand. Accounts already in a project are linked to a connected service when the handle is the same; a link you chose, or **Not linked**, is never changed. When two connected services serve the same account, choose which one gives the figures and which one publishes.
 
 The first figures arrive within a minute. Zernio also gives the last 90 days, so the changes show at once when it has them.
@@ -32,11 +32,32 @@ The first figures arrive within a minute. Zernio also gives the last 90 days, so
 
 | Source | Used for |
 |---|---|
-| Connected service | Accounts linked to one of its accounts: every figure it has, day by day. With Zernio, follower counts need a plan with analytics. |
+| Connected service | Accounts linked to one of its accounts: every figure it has, day by day. With Zernio, follower counts need a plan with analytics. Buffer has none at all: they then come from one of the two sources below. |
 | File of your agents | Accounts found in the file that the project's agents write (see below): every day it holds, with the label **From your agents**. Used when no connected service gives the figure. |
 | Public profile page | Accounts that are not linked: the follower count only, when the site shows it and its `robots.txt` allows reading. In practice, Telegram channels and groups, TikTok profiles and most YouTube channels. |
 
 Instagram, Facebook, Threads and LinkedIn do not allow their public pages to be read this way, and some YouTube channel pages are too large. Link those accounts to a connected service, or let your agents write their figures: **Accounts** gives ready-made instructions to copy for them. The plugin never signs in to a network and never works around a protection.
+
+## Buffer
+
+[Buffer](https://buffer.com) publishes on Instagram, TikTok, X, YouTube, Facebook, LinkedIn and Threads. Its free plan is enough to start. In Buffer, open **Settings › API**, create a key and tick these permissions, then paste the key in **Connections**:
+
+| Permission | Why |
+|---|---|
+| `account:read` | List your channels. |
+| `posts:read`, `posts:write` | Show the posts in the calendar, and schedule, move or cancel them. |
+| `assets:read`, `assets:write` | Send the photos and videos of your posts. |
+| `insightsRead` | Read the results of the posts. |
+
+When one is missing, Social names it.
+
+- **Figures**: views, reach, likes, comments, shares and saves of the posts sent with Buffer, over 31 days on a free plan. They start on the second day, because Buffer only gives the running total of each post. A figure that a network did not report stays unknown.
+- **Followers**: Buffer does not give them. Social says so and never shows 0. Connect another service for the same account, or let your agents write them.
+- **Requests**: a free plan allows 150 requests in 15 minutes, 600 a day and 1,000 in 30 days for each channel, up to 3,000. Tools that use the same Buffer account share them. Social counts its own, keeps what it last read, and stops before the limit so that Buffer never uses your credits. **Refresh** reads again.
+- **Queue**: a free plan holds 10 scheduled posts for each channel. When it is full, Social says so and the post stays a draft.
+- **Files**: 100 MB at most, and 15 MB for a GIF. Buffer deletes after 7 days a file that no post uses: add it again then.
+- **TikTok**: Buffer publishes directly and for everyone. It has no inbox.
+- A personal Instagram account and a Facebook group only get a reminder from Buffer, so Social does not schedule there.
 
 ## Read-only services
 
@@ -136,7 +157,7 @@ Instagram, TikTok, X and YouTube do not let their public pages be read, so a com
 - When the answer of the service is lost, the post is marked as not confirmed. The plugin looks for it there before it sends anything again, so a post is not sent twice.
 - One post goes out through one service. Accounts that publish through different services need one post each.
 - Pick photos and videos on your device (images up to 20 MB, videos up to 100 MB), or add a public `https://` link. Picked files are sent to the service, which gives them the public address the networks download.
-- **TikTok** posts go to your TikTok inbox, where you finish them. To publish directly, choose it in the post and confirm.
+- **TikTok** posts go to your TikTok inbox with Zernio, where you finish them. To publish directly, choose it in the post and confirm.
 - The states are read again while the calendar is open, and every 15 minutes in the background. When a network refuses a post, Noyau sends you a notification that opens it.
 
 ## Permissions
@@ -157,6 +178,7 @@ Instagram, TikTok, X and YouTube do not let their public pages be read, so a com
 | `web:read` | Read public profile pages, and the public posts of the trends. |
 | `network:api.zernio.com` | Read your figures from Zernio, and send it the posts you schedule. |
 | `network:graph.instagram.com`, `network:graph.facebook.com`, `network:www.googleapis.com`, `network:api.x.com`, `network:api.twitterapis.com` | Read your figures from the read-only services you connect. Nothing is sent there before. |
+| `network:api.buffer.com`, `network:uploads.buffer.com` | Send the posts you schedule and their files to Buffer, and read their results. Nothing is sent there before you connect it. |
 | `network:media.zernio.com`, `network:*.r2.cloudflarestorage.com` | Send files to Zernio and show them. |
 | `network:` hosts of Instagram, Facebook and TikTok images | Show the images of your recent posts. |
 
@@ -170,8 +192,8 @@ A service is one file or folder in `lib/providers/`, listed in `PROVIDERS` in `l
 |---|---|
 | always | `verify()` throws when the key is refused. `accounts()` → `[{ id, network, handle, name, group, followers, lost }]` |
 | `stats` | `stats(ids, from, to)` → `{ rows: [{ account, date, followers, posts, views, reach, likes, comments, shares, saves }], limited }`. Leave out what the service does not know; never send 0 instead. At most 25 accounts and 90 days are asked at once. Also possible: `totals`, `{ [id]: [{ id, at, views, … }] }`, the running totals of posts, from which the plugin computes each day; `errors`, `{ [id]: { message, code } }`; `partial`, the ids with some figures missing. |
-| `publish` | `check(post)` → `[{ network, message }]`, `schedule(post, attempt)`, `change(post)`, `cancel(remoteId)`, `find(ownId)`, `one(remoteId)`, `list(links, from, to)` |
-| `media` | `upload({ id, name, type, size })` → public `https://` address of a file picked on the device |
+| `publish` | `check(post)` → `[{ network, message }]`, `schedule(post, attempt)`, `change(post)`, `cancel(remoteId)`, `find(ownId)`, `one(remoteId)`, `list(links, from, to, { own })` |
+| `media` | `upload({ id, name, type, size }, { links })` → public `https://` address of a file picked on the device |
 | `posts` | `profile(id)` → `{ name, avatar }`, `posts(id, limit)` → `[{ id, text, at, url, picture, kind }]` |
 | `insights` | `insights(id, from, to)` → `[{ id, at, url, text, format, views, reach, likes, comments, shares, saves }]`, without promoted posts. `format` is `video`, `carousel`, `image` or `text`. |
 | `trends` | `sounds(id, network)` → `[{ id, title, by, url }]`, `hashtag(id, network, tag)` → `[{ id, text, at, url, score, format }]`. Both answer `null` when the network gives nothing like it. |
@@ -181,13 +203,25 @@ Other fields of a service:
 - `byHandle: true`: it reads any account by its handle. `accounts()` answers `[]`, and `stats` receives handles.
 - `paid: true`, with `byHandle`: it bills each read. An account is asked once a day at most.
 - `missing`: what to say of an account of its networks that it does not have.
+- `followers: false`: it has figures but never the number of followers. Those then come from the public page or the agents' file.
 - `renew(ctx, key, now)` → `{ key, expiresAt }`: a key with an end date, renewed 10 days ahead.
 
 `lib/providers/read.js` holds what read-only services share. Every service is also listed in `contributes.connections` of `noyau-plugin.json`, so that an agent can ask you to connect it.
 
 A planned post comes back as `{ remoteId, ownId, status, text, at, media, results }`. `status` is `draft`, `scheduled`, `approval`, `publishing`, `published`, `failed` or `cancelled`. `attempt` is the same when the same post is sent again: use it as the idempotency key.
 
-An error shown to the user has a `statusCode` and a `code`: `key`, `access`, `busy`, `down`, or `unsure` when a write may or may not have worked. Never include the service's own text: it can hold private details.
+A service that publishes may also have:
+
+- `several(remoteIds)` → a `Map` of planned posts by `remoteId`, `null` for a deleted one: `one` for many posts in one request.
+- `parts(remoteId)`: the ids of the service's own posts, when one post of the calendar is several there. `own`, given to `list`, holds the `remoteId` of every post of the calendar, to put them together.
+
+`links`, given to `upload`, holds the service's ids of the accounts the file is for.
+
+An error shown to the user has a `statusCode` and a `code`: `key`, `access`, `busy`, `down`, or `unsure` when a write may or may not have worked. Never include the service's own text: it can hold private details. Three more fields, all optional:
+
+- `issues`, `[{ network, message }]`: why each network refused the post, when the service only checks it on arrival.
+- `explained: true`, on `busy`: the message says what happened and is shown in the calendar.
+- `known`, on an error of `list`: the posts of its last answer, shown meanwhile.
 
 The smallest service:
 
@@ -230,11 +264,11 @@ Then add its host to `permissions` in `noyau-plugin.json` (`network:api.example.
 ```sh
 npm install
 npm run validate   # checks noyau-plugin.json
-npm test           # unit tests, with a fake Zernio
+npm test           # unit tests, with fake services
 npm run build      # builds ui/ from ui-src/
 ```
 
-Browser tests install the plugin in a separate Noyau server with a fake Zernio. Place this repository inside a built Noyau checkout, in `.plugin-social/` for example, then run from that checkout:
+Browser tests install the plugin in a separate Noyau server with fake services. Place this repository inside a built Noyau checkout, in `.plugin-social/` for example, then run from that checkout:
 
 ```sh
 npx playwright test --config .plugin-social/e2e/playwright.config.mjs

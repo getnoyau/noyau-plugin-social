@@ -41,7 +41,7 @@ const routes = {
   "GET /prefs": async (_request, ctx) => ({ project: (await ctx.storage.get(PREFS))?.project || null, networks: NETWORK_IDS.map((id) => ({ id, label: NETWORKS[id].label })) }),
   "PUT /prefs": async ({ body }, ctx) => { await ctx.storage.set(PREFS, { project: String(body?.project || "").slice(0, 80) }); return { ok: true }; },
   "GET /dashboard": ({ query }, ctx) => dashboard(ctx, query),
-  "POST /refresh": async (_request, ctx) => { await requestRun(ctx, { force: true }); return { ok: true }; },
+  "POST /refresh": async (_request, ctx) => { await ctx.storage.set("refreshed", { at: Date.now() }); await requestRun(ctx, { force: true }); return { ok: true }; },
 
   "GET /accounts": async ({ query }, ctx) => ({ accounts: await accountRows(ctx, query.project) }),
   "POST /accounts": async ({ body }, ctx) => {

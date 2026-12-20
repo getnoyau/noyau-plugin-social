@@ -15038,10 +15038,7 @@ Rules:
       accounts.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("ul", { className: "rows", "aria-label": `Accounts in ${name}`, children: accounts.map((item) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("li", { className: "row", children: [
         /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(NetworkIcon, { network: item.network, size: 18 }),
         /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "row-text", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("strong", { children: [
-            "@",
-            item.handle.replace(/^@/, "")
-          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("strong", { children: item.handle.includes("/") ? item.handle : `@${item.handle.replace(/^@/, "")}` }),
           /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: [item.group, item.followers !== null && `${count(item.followers)} followers`, followed(item.id) && "In this project"].filter(Boolean).join(" \xB7 ") || item.name }),
           item.lost && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { className: "row-error", children: [
             "Reconnect this account in ",
@@ -15060,6 +15057,7 @@ Rules:
       ] })
     ] });
   }
+  var publishes = ({ can }) => Number(can.includes("publish"));
   var readServices = async (show) => {
     show((await noyau.get("/connections")).services);
   };
@@ -15077,7 +15075,7 @@ Rules:
       ] }) }),
       !services && !error && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "panel rows", "aria-busy": "true", "aria-label": "Reading the connections", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "row", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Skeleton, { width: "45%" }) }) }),
       error && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Banner, { action: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { busy, onClick: () => load(), children: "Try again" }), children: error }),
-      services?.map((service) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Service, { service, alone: services.length === 1, followed: (id) => links.some((item) => item[service.id] === id), onState: (reply) => {
+      services && [...services].sort((a, b) => publishes(b) - publishes(a)).map((service) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Service, { service, alone: services.length === 1, followed: (id) => links.some((item) => item[service.id] === id), onState: (reply) => {
         setServices(reply.services);
         readAgain();
         onChanged();
@@ -15210,7 +15208,7 @@ Rules:
     const { status } = account;
     const own = services.filter(({ id }) => account.links[id]);
     const connected = own.filter((service) => service.connected);
-    const linked = connected.length ? `${connected.map(({ name, paid }) => `${name === account.label ? "Official API" : name}${paid ? ", billed per read" : ""}`).join(" and ")}${status?.partial ? ", some figures missing" : ""}` : own.length ? `${own[0].name} not connected` : status?.source === "agents" ? "From your agents" : status?.note || "Public page";
+    const linked = connected.length ? `${connected.map(({ name, paid }) => `${name === account.label ? "Official API" : name}${paid ? ", billed per read" : ""}`).join(" and ")}${status?.partial ? ", some figures missing" : status?.code === "no-followers" ? ", no follower count" : ""}` : own.length ? `${own[0].name} not connected` : status?.source === "agents" ? "From your agents" : status?.note || "Public page";
     return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("li", { className: "row", children: [
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(NetworkIcon, { network: account.network, size: 18 }),
       /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "row-text", children: [
@@ -15235,10 +15233,11 @@ Rules:
     const without = accounts.filter(({ status }) => status?.code);
     const names = [...new Set(without.filter(({ status }) => status.code === "needs-service").map(({ label }) => label))];
     if (!without.length) return null;
+    const uncounted = without.filter(({ status }) => status.code === "no-followers");
     return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Banner, { tone: "info", action: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "actions", children: [
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Button, { onClick: () => onOpen("connections"), children: "Open Connections" }),
       onTell && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Button, { onClick: onTell, children: "Have an agent collect them" })
-    ] }), children: names.length ? `${new Intl.ListFormat("en").format(names)} ${names.length > 1 ? "give" : "gives"} follower counts only through a connected service. Connect one, or have an agent of the project collect the figures.` : `No source has the figures of ${plural(without.length, "account")}. Connect another service, or have an agent of the project collect them.` });
+    ] }), children: names.length ? `${new Intl.ListFormat("en").format(names)} ${names.length > 1 ? "give" : "gives"} follower counts only through a connected service. Connect one, or have an agent of the project collect the figures.` : uncounted.length === without.length ? `${new Intl.ListFormat("en").format(uncounted.map(({ handle, label }) => `${at(handle)} (${label})`))}: ${uncounted[0].status.note}. Connect another service for it, or have an agent of the project collect it.` : `No source has the figures of ${plural(without.length, "account")}. Connect another service, or have an agent of the project collect them.` });
   }
   function Accounts({ project, networks, sync, agents, refreshed, onChanged, onOpen }) {
     const { data: accounts, error, busy, load, setData: setAccounts, setError } = usePage(`accounts/${project}`, readAccounts(project), { again: `${refreshed}/${sync?.running ? "running" : sync?.finishedAt}` });
@@ -17516,7 +17515,6 @@ Rules:
       return noyau.onItem(() => opened.current());
     }, [ready]);
     const refresh = async () => {
-      setRefreshed((before) => before + 1);
       setAsking(true);
       setRefreshError("");
       try {
@@ -17525,6 +17523,7 @@ Rules:
       } catch (failure) {
         setRefreshError(failure.message);
       }
+      setRefreshed((before) => before + 1);
       setAsking(false);
     };
     if (startError) return /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("main", { className: "page", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Banner, { action: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Button, { onClick: start, children: "Try again" }), children: startError }) });
