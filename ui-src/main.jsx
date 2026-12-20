@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Accounts } from "./accounts.jsx";
+import { Brand } from "./brand.jsx";
 import { applyContext, noyau, withQuery } from "./bridge.js";
 import { Calendar } from "./calendar.jsx";
 import { Connections } from "./connections.jsx";
@@ -9,7 +10,7 @@ import { ProfilePreview } from "./profile.jsx";
 import { Banner, Button, Empty, Skeleton } from "./ui.jsx";
 import "./styles.css";
 
-const TABS = [["overview", "Overview"], ["calendar", "Calendar"], ["preview", "Preview"], ["accounts", "Accounts"], ["connections", "Connections"]];
+const TABS = [["overview", "Overview"], ["calendar", "Calendar"], ["preview", "Preview"], ["brand", "Brand"], ["accounts", "Accounts"], ["connections", "Connections"]];
 const POLL_MS = 1500;
 
 function Tabs({ value, onChange }) {
@@ -91,6 +92,7 @@ function App() {
     {tab === "overview" && <Overview data={data} error={error} filters={filters} refreshing={running} onRetry={load} onOpen={setTab} onFilter={(change) => setFilters((before) => ({ ...before, ...change }))} />}
     {tab === "calendar" && <Calendar key={project} project={project} refreshed={refreshed} item={item?.project === project ? item : null} onOpen={setTab} />}
     {tab === "preview" && <ProfilePreview key={project} project={project} refreshed={refreshed} onOpen={setTab} />}
+    {tab === "brand" && <Brand key={project} project={project} />}
     {tab === "accounts" && <Accounts key={project} project={project} networks={networks} sync={data?.sync} onChanged={load} />}
     {tab === "connections" && <Connections key={project} project={project} onChanged={load} onOpen={setTab} />}
   </main>;

@@ -23,6 +23,7 @@ const ICONS = {
   grid: "M4 4h16v16H4zM4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16",
   lock: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
   play: "M8 5l11 7-11 7z",
+  copy: "M9 9h11v11H9zM5.5 15H4V4h11v1.5",
   alert: "M12 4 2.8 20h18.4L12 4M12 10v4M12 17v.01",
 };
 

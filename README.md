@@ -11,6 +11,7 @@ Only the posts you schedule yourself are published. The plugin never likes, repl
 - **Overview**: totals, one card per network, the change over 7 or 30 days, a network filter, charts over 7, 30 or 90 days, and a CSV export.
 - **Calendar**: week and month views with a coloured tag and a filter per network. Write a draft, schedule it, move it or cancel it until it is published. Posts created directly in the connected service are shown too.
 - **Preview**: your Instagram grid or TikTok profile as it is now, next to what it becomes with the planned posts. Drag a planned post to change its place, then save the new times to the calendar.
+- **Brand**: the art direction of the project: colours with their contrast ratios, fonts, logos and avatars, tone, writing rules and examples of posts to write or to avoid. The first opening fills it from the project's folder; you change everything afterwards. Reading the folder again only adds what is new.
 - **Connections**: the services that read figures and publish. [Zernio](https://zernio.com) is the first one; [others can be added](#add-a-service).
 
 ## Install
@@ -59,6 +60,7 @@ Instagram, Facebook, Threads and LinkedIn do not allow their public pages to be 
 |---|---|
 | `projects:read` | List your projects. |
 | `projects:links` | Find profile links in a project's folder. The plugin receives the links, not the files. |
+| `projects:brand` | Fill the Brand page with the colours, fonts, logos and brand documents of a project. The plugin receives the result, not the files. |
 | `secrets:account` | Keep the keys of your services sealed. They are never sent back to the page. |
 | `schedules` | Take the daily snapshots and check the posts whose time has come. |
 | `notifications` | Tell you when a planned post was not published. |

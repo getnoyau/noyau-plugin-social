@@ -1,6 +1,7 @@
 // Social: figures and publishing calendar of each project's social accounts.
 import { definePlugin } from "@getnoyau/plugin-sdk";
 import { addAccounts, listAccounts, proposals, removeAccount, updateAccount } from "./lib/accounts.js";
+import { addLogo, readBrand, saveBrand, scanBrand } from "./lib/brand.js";
 import { dashboard } from "./lib/dashboard.js";
 import { addMedia } from "./lib/media.js";
 import { NETWORKS, NETWORK_IDS } from "./lib/networks.js";
@@ -65,6 +66,11 @@ const routes = {
   "GET /profiles": ({ query }, ctx) => profiles(ctx, query),
   "GET /profile": ({ query }, ctx) => profile(ctx, query),
   "POST /profile/sync": ({ body }, ctx) => syncProfile(ctx, body || {}),
+
+  "GET /brand": async ({ query }, ctx) => ({ brand: await readBrand(ctx, query.project) }),
+  "POST /brand/read": ({ body }, ctx) => scanBrand(ctx, body?.project),
+  "PATCH /brand": ({ body }, ctx) => saveBrand(ctx, body?.project, body || {}),
+  "POST /brand/logos": ({ body }, ctx) => addLogo(ctx, body?.project, body || {}),
 
   "GET /connections": (_request, ctx) => connections(ctx),
   "PUT /connections/:id": ({ params, body }, ctx) => connect(ctx, params.id, body?.key),
