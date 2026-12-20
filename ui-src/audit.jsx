@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { noyau } from "./bridge.js";
 import { ago, count, percent, plural } from "./format.js";
 import { Outside, Preparing, useInsight, ZONE } from "./insight.jsx";
+import { useChoice } from "./kept.js";
 import { NetworkIcon } from "./network-icon.jsx";
 import { Banner, Button, Empty, Icon, Segmented } from "./ui.jsx";
 
@@ -87,13 +88,13 @@ function Slots({ slots, zone }) {
   </section>;
 }
 
-export function Audit({ project, onOpen }) {
-  const [network, setNetwork] = useState(null);
-  const { data, error, load, act } = useInsight("/audit", { project, network });
+export function Audit({ project, refreshed, onOpen }) {
+  const [network, setNetwork] = useChoice(`audit/${project}/network`, null);
+  const { data, error, busy, load, act } = useInsight("audit", project, refreshed, { network });
   const start = (advice) => act(() => noyau.post("/audit", { project, zone: ZONE, advice }));
   const untouched = data && data.accounts > 0 && !data.readAt && !data.running && !data.error;
   useEffect(() => { if (untouched) start(false); }, [untouched]);
-  if (!data) return error ? <Banner action={<Button onClick={load}>Try again</Button>}>{error}</Banner> : <Preparing>Opening the audit.</Preparing>;
+  if (!data) return error ? <Banner action={<Button busy={busy} onClick={() => load()}>Try again</Button>}>{error}</Banner> : <Preparing>Opening the audit.</Preparing>;
   if (!data.accounts) return <Empty title="No account yet" action={<Button kind="primary" onClick={() => onOpen("accounts")}>Add accounts</Button>}>Add this project's social accounts to see which posts work.</Empty>;
   const problem = error || data.error;
   if (!data.readAt) return problem ? <Banner action={<Button onClick={() => start(false)}>Try again</Button>}>{problem}</Banner> : <Preparing>Reading the posts of the last {data.days} days. This takes up to a minute.</Preparing>;

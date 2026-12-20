@@ -69,13 +69,14 @@ function Loading() {
 // Columns that never leave one card alone on the last row.
 const columnsFor = (cards) => ({ 1: 1, 2: 2, 3: 3, 4: 4, 5: 3, 6: 3, 7: 4, 8: 4 })[cards] || (cards % 3 === 1 ? 4 : 3);
 
-export function Overview({ data, error, filters, onFilter, onRetry, onOpen, refreshing }) {
-  if (!data) return error ? <Banner action={<Button onClick={onRetry}>Try again</Button>}>{error}</Banner> : <Loading />;
-  if (!data.accounts) return <Empty title="No data yet" action={<Button kind="primary" onClick={() => onOpen("accounts")}>Add accounts</Button>}>Add this project's social accounts to follow their audience here.</Empty>;
+export function Overview({ data, error, filters, onFilter, onRetry, onOpen, busy, refreshing }) {
+  if (!data) return error ? <Banner action={<Button busy={busy} onClick={onRetry}>Try again</Button>}>{error}</Banner> : <Loading />;
+  const failed = (error || data.sync.error) && <Banner action={error ? <Button busy={busy} onClick={onRetry}>Try again</Button> : null}>{error || data.sync.error}</Banner>;
+  if (!data.accounts) return <>{error && failed}<Empty title="No data yet" action={<Button kind="primary" onClick={() => onOpen("accounts")}>Add accounts</Button>}>Add this project's social accounts to follow their audience here.</Empty></>;
   if (!data.hasData) {
     if (refreshing) return <><p className="note" role="status">Reading the first figures. This takes up to a minute.</p><Loading /></>;
     return <>
-      {(error || data.sync.error) && <Banner>{error || data.sync.error}</Banner>}
+      {failed}
       {data.connected
         ? <Empty title="No data yet" action={<Button kind="primary" onClick={() => onOpen("accounts")}>Review accounts</Button>}>None of this project's accounts could be read. Link each one to its account in a connected service.</Empty>
         : <Empty title="No data yet" action={<Button kind="primary" onClick={() => onOpen("connections")}>Connect a service</Button>}>Connect a service to read followers and engagement of this project's accounts every day.</Empty>}
@@ -85,7 +86,7 @@ export function Overview({ data, error, filters, onFilter, onRetry, onOpen, refr
   const covered = (point) => (point.accounts < data.series.at(-1).accounts ? `${point.accounts} of ${plural(data.series.at(-1).accounts, "account")}` : null);
   const scope = data.network ? data.networks.find(({ id }) => id === data.network).label : "All networks";
   return <div className="stack">
-    {(error || data.sync.error) && <Banner action={error ? <Button onClick={onRetry}>Try again</Button> : null}>{error || data.sync.error}</Banner>}
+    {failed}
     <div className="toolbar">
       <div className="chips" role="group" aria-label="Network">
         <button type="button" className="chip" aria-pressed={!data.network} onClick={() => onFilter({ network: null })}>All</button>

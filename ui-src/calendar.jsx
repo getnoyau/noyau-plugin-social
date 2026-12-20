@@ -1,8 +1,9 @@
 // Publishing calendar: week and month, one tag per network, and the editor of a post.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { noyau, withQuery } from "./bridge.js";
 import { dateOf, dayKey, daysOf, longDay, move, timeOf, titleOf, weekday, windowOf } from "./dates.js";
 import { plural } from "./format.js";
+import { useChoice, usePage } from "./kept.js";
 import { NetworkMark } from "./network-tag.jsx";
 import { PostEditor } from "./post-editor.jsx";
 import { STATUS } from "./post-rules.js";
@@ -94,39 +95,33 @@ const PhoneWeek = ({ days, byDay, ...props }) => <div className="agenda">{days.m
 export function Calendar({ project, refreshed, item, onOpen }) {
   const narrow = useNarrow();
   const today = dayKey(new Date());
-  const [mode, setMode] = useState("month");
-  const [anchor, setAnchor] = useState(today);
-  const [selected, setSelected] = useState(today);
-  const [network, setNetwork] = useState(null);
-  const [data, setData] = useState(null);
-  const [error, setError] = useState("");
-  const [syncing, setSyncing] = useState(false);
+  const [mode, setMode] = useChoice(`calendar/${project}/mode`, "month");
+  // No day chosen is today, also when Social stays open past midnight.
+  const [place, setPlace] = useChoice(`calendar/${project}/place`, {});
+  const anchor = place.anchor || today;
+  const selected = place.selected || today;
+  const put = (nextAnchor, nextSelected) => setPlace({ anchor: nextAnchor === today ? null : nextAnchor, selected: nextSelected === today ? null : nextSelected });
+  const setSelected = (day) => put(anchor, day);
+  const [network, setNetwork] = useChoice(`calendar/${project}/network`, null);
   const [editing, setEditing] = useState(null);
   const [missing, setMissing] = useState("");
-  const asked = useRef(0);
   const days = daysOf(mode, anchor);
   const { from, to } = windowOf(days);
 
-  // The saved calendar first, then the states read again from the services. Only the last request counts.
-  const load = useCallback(async ({ quick = true } = {}) => {
-    const ticket = ++asked.current;
-    const mine = () => ticket === asked.current;
+  // The saved calendar first, with the outside posts already known, then the states read again from the services.
+  const { data, error, busy: syncing, load } = usePage(`calendar/${project}/${from}/${to}`, async (show, { quick = true } = {}) => {
     const query = { project, from, to };
-    setSyncing(true);
-    try {
-      if (quick) { const saved = await noyau.get(withQuery("/calendar", query)); if (mine()) setData((before) => ({ ...saved, posts: [...saved.posts, ...(before?.key === from + to ? before.posts.filter(({ external }) => external) : [])], key: from + to })); }
-      const { error: late, ...fresh } = await noyau.post("/calendar/sync", query);
-      if (mine()) { setData({ ...fresh, key: from + to }); setError(late || ""); }
-    } catch (failure) { if (mine()) setError(failure.message); }
-    if (mine()) setSyncing(false);
-  }, [project, from, to]);
-  useEffect(() => { load(); return () => { asked.current += 1; }; }, [load, refreshed]);
+    if (quick) { const saved = await noyau.get(withQuery("/calendar", query)); show((before) => ({ ...saved, posts: [...saved.posts, ...(before?.posts.filter(({ external }) => external) || [])] })); }
+    const { error: late, ...fresh } = await noyau.post("/calendar/sync", query);
+    show(fresh);
+    return late;
+  }, { group: `calendar/${project}`, again: refreshed });
   useEffect(() => {
     const timer = setInterval(() => { if (document.visibilityState === "visible") load({ quick: false }); }, SYNC_MS);
     return () => clearInterval(timer);
   }, [load]);
 
-  const go = (day) => { setAnchor(day); setSelected(day); };
+  const go = (day) => put(day, day);
   // A post opened from a notification.
   useEffect(() => {
     if (!item) return;
@@ -144,8 +139,9 @@ export function Calendar({ project, refreshed, item, onOpen }) {
     return load();
   };
 
-  if (!data) return error ? <Banner action={<Button onClick={() => load()}>Try again</Button>}>{error}</Banner> : <div className="stack" aria-busy="true" aria-label="Reading the calendar"><Skeleton width="50%" height={32} /><Skeleton height={420} /></div>;
-  if (!data.accounts.length && !data.posts.length && !data.undated.length) return <Empty title="No accounts yet" action={<Button kind="primary" onClick={() => onOpen("accounts")}>Add accounts</Button>}>Add this project's social accounts to plan posts for them.</Empty>;
+  const failed = error && <Banner action={<Button busy={syncing} onClick={() => load()}>Try again</Button>}>{error}</Banner>;
+  if (!data) return failed || <div className="stack" aria-busy="true" aria-label="Reading the calendar"><Skeleton width="50%" height={32} /><Skeleton height={420} /></div>;
+  if (!data.accounts.length && !data.posts.length && !data.undated.length) return <>{failed}<Empty title="No accounts yet" action={<Button kind="primary" onClick={() => onOpen("accounts")}>Add accounts</Button>}>Add this project's social accounts to plan posts for them.</Empty></>;
   const all = [...data.posts, ...data.undated];
   const networks = [...new Map([...data.accounts.map((account) => [account.network, account.label]), ...all.flatMap((post) => post.targets.map((target) => [target.network, target.label]))]).entries()];
   const active = networks.some(([id]) => id === network) ? network : null;
@@ -158,14 +154,14 @@ export function Calendar({ project, refreshed, item, onOpen }) {
 
   return <div className="stack">
     {missing && <Banner action={<Button onClick={() => setMissing("")}>Close</Button>}>{missing}</Banner>}
-    {error && <Banner action={<Button onClick={() => load()}>Try again</Button>}>{error}</Banner>}
+    {failed}
     {!data.connected && <Banner tone="warning" action={<Button onClick={() => onOpen("connections")}>Connect a service</Button>}>You can write drafts now. Connect a service to schedule them.</Banner>}
     <div className="toolbar">
       <div className="chips" role="group" aria-label="Network">
         <button type="button" className="chip" aria-pressed={!active} onClick={() => setNetwork(null)}>All</button>
         {networks.map(([id, label]) => <button key={id} type="button" className="chip chip--network" data-network={id} aria-pressed={active === id} onClick={() => setNetwork(active === id ? null : id)}><NetworkMark network={id} />{label}</button>)}
       </div>
-      <Segmented label="View" options={MODES} value={mode} onChange={(value) => { setMode(value); setAnchor(selected); }} />
+      <Segmented label="View" options={MODES} value={mode} onChange={(value) => { setMode(value); put(selected, selected); }} />
     </div>
     <section className="panel" aria-label="Calendar">
       <header className="calendar-head">

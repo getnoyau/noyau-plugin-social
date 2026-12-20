@@ -1,8 +1,9 @@
 // Preview of an Instagram or TikTok profile: as it is now, and with the planned posts above. Dragging a planned post exchanges times.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { noyau, withQuery } from "./bridge.js";
 import { dayKey, longDay, tileDay, timeOf } from "./dates.js";
 import { ago, count, plural } from "./format.js";
+import { useChoice, usePage } from "./kept.js";
 import { NetworkMark } from "./network-tag.jsx";
 import { arrange, canMove, changedTimes, orderOf, shift } from "./order.js";
 import { PostEditor } from "./post-editor.jsx";
@@ -160,41 +161,32 @@ function useWide() {
 
 function Profile({ project, account, accounts, refreshed, onError }) {
   const wide = useWide();
-  const [data, setData] = useState(null);
-  const [view, setView] = useState("draft");
+  const { data, error, busy: syncing, load, stop, setData, setError } = usePage(`profile/${project}/${account}`, async (show) => {
+    show(await noyau.get(withQuery("/profile", { project, account })));
+    const fresh = await noyau.post("/profile/sync", { project, account });
+    show(fresh);
+    return fresh.error;
+  }, { again: refreshed });
+  useEffect(() => { onError(error); }, [error, onError]);
+  const [view, setView] = useChoice(`preview/${project}/view`, "draft");
   const [order, setOrder] = useState(null);
   const [all, setAll] = useState(false);
-  const [syncing, setSyncing] = useState(false);
   const [saving, setSaving] = useState("");
   const [said, setSaid] = useState("");
   const [editing, setEditing] = useState(null);
-  const asked = useRef(0);
-  const load = useCallback(async () => {
-    const ticket = ++asked.current;
-    const mine = () => ticket === asked.current;
-    setSyncing(true);
-    onError("");
-    try {
-      const saved = await noyau.get(withQuery("/profile", { project, account }));
-      if (mine()) setData(saved);
-      const fresh = await noyau.post("/profile/sync", { project, account });
-      if (mine()) { setData(fresh); onError(fresh.error || ""); }
-    } catch (failure) { if (mine()) onError(failure.message); }
-    if (mine()) setSyncing(false);
-  }, [project, account, onError]);
-  useEffect(() => { load(); return () => { asked.current += 1; }; }, [load, refreshed]);
   const thumbs = useThumbs(project, data ? [data.account.avatar, ...data.planned.map(({ thumb }) => thumb), ...data.current.map(({ thumb }) => thumb)] : []);
 
+  if (!data && error) return <div><Button busy={syncing} onClick={() => load()}>Try again</Button></div>;
   if (!data) return <div className="panel profile" aria-busy="true" aria-label="Reading the profile"><div className="tiles">{Array.from({ length: 6 }, (_, index) => <span key={index} className="skeleton tile-wait" />)}</div></div>;
   const changes = changedTimes(data.planned, order);
   const shared = changes.filter(({ targets }) => targets.length > 1).length;
   const save = async () => {
-    asked.current += 1;
+    stop();
     for (const [index, { id, at }] of changes.entries()) {
       setSaving(`Saving ${index + 1} of ${changes.length}…`);
       let failure = null;
       try { const reply = await noyau.post(`/posts/${id}/move`, { project, at }); if (reply.issues) failure = reply.issues[0].message; } catch (error) { failure = error.message; }
-      if (failure) { setSaving(""); setOrder(null); await load(); onError(`${index ? `${index} of ${changes.length} posts were moved. ` : "Nothing was moved. "}${failure}`); return; }
+      if (failure) { setSaving(""); setOrder(null); await load(); setError(`${index ? `${index} of ${changes.length} posts were moved. ` : "Nothing was moved. "}${failure}`); return; }
     }
     setSaving("");
     setSaid(`${plural(changes.length, "post")} moved in the calendar`);
@@ -208,7 +200,7 @@ function Profile({ project, account, accounts, refreshed, onError }) {
   return <div className="stack">
     {!wide && <div className="toolbar"><Segmented label="Version" options={VIEWS} value={view} onChange={setView} /></div>}
     <div className="profiles">
-      {(wide || view === "current") && <Current {...common} onOpen={(url) => noyau.open(url).catch((failure) => onError(failure.message))} />}
+      {(wide || view === "current") && <Current {...common} onOpen={(url) => noyau.open(url).catch((failure) => setError(failure.message))} />}
       {(wide || view === "draft") && <Draft {...common} order={order} setOrder={setOrder} say={setSaid} onEdit={(post) => setEditing({ post })} onPlan={() => setEditing({ day: dayKey(new Date()) })} />}
     </div>
     <p className="visually-hidden" aria-live="polite">{said}</p>
@@ -220,18 +212,17 @@ function Profile({ project, account, accounts, refreshed, onError }) {
 }
 
 export function ProfilePreview({ project, refreshed, onOpen }) {
-  const [list, setList] = useState(null);
-  const [chosen, setChosen] = useState("");
-  const [error, setError] = useState("");
-  const start = useCallback(() => { setError(""); noyau.get(withQuery("/profiles", { project })).then(setList, (failure) => setError(failure.message)); }, [project]);
-  useEffect(start, [start]);
-  if (!list) return error ? <Banner action={<Button onClick={start}>Try again</Button>}>{error}</Banner> : <div className="stack" aria-busy="true" aria-label="Reading the accounts"><Skeleton width="50%" height={32} /><Skeleton height={420} /></div>;
-  if (!list.accounts.length) return <Empty title="No profile to preview" action={<Button kind="primary" onClick={() => onOpen("accounts")}>Add accounts</Button>}>Add an Instagram or TikTok account to see its profile with your planned posts.</Empty>;
+  const { data: list, error: listError, busy, load } = usePage(`profiles/${project}`, async (show) => { show(await noyau.get(withQuery("/profiles", { project }))); }, { again: refreshed });
+  const [chosen, setChosen] = useChoice(`preview/${project}/account`, "");
+  const [profileError, setProfileError] = useState("");
+  const failed = listError && <Banner action={<Button busy={busy} onClick={() => load()}>Try again</Button>}>{listError}</Banner>;
+  if (!list) return failed || <div className="stack" aria-busy="true" aria-label="Reading the accounts"><Skeleton width="50%" height={32} /><Skeleton height={420} /></div>;
+  if (!list.accounts.length) return <>{failed}<Empty title="No profile to preview" action={<Button kind="primary" onClick={() => onOpen("accounts")}>Add accounts</Button>}>Add an Instagram or TikTok account to see its profile with your planned posts.</Empty></>;
   const account = list.accounts.find(({ id }) => id === chosen) || list.accounts[0];
   return <div className="stack">
     <div className="section-head"><div><h2>Preview</h2><p>The profile as it is now, and with the posts you planned.</p></div></div>
-    {error && <Banner>{error}</Banner>}
+    {failed || (profileError && <Banner>{profileError}</Banner>)}
     {list.accounts.length > 1 && <div className="chips" role="group" aria-label="Account">{list.accounts.map((item) => <button key={item.id} type="button" className="chip chip--network" data-network={item.network} aria-pressed={item.id === account.id} aria-label={`@${item.handle} on ${item.label}`} onClick={() => setChosen(item.id)}><NetworkMark network={item.network} />@{item.handle}</button>)}</div>}
-    <Profile key={account.id} project={project} account={account.id} accounts={list.all} refreshed={refreshed} onError={setError} />
+    <Profile key={account.id} project={project} account={account.id} accounts={list.all} refreshed={refreshed} onError={setProfileError} />
   </div>;
 }
