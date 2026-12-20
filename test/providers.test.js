@@ -54,7 +54,7 @@ test("the README shows the tested example, and every service describes itself", 
   for (const service of [...PROVIDERS, example]) {
     assert.match(service.id, /^[a-z][a-z0-9-]*$/);
     assert.ok(service.name && service.site.startsWith("https://") && service.description && service.networks.length && service.credential.label);
-    assert.ok(service.can.every((ability) => ["stats", "publish", "media", "posts"].includes(ability)));
+    assert.ok(service.can.every((ability) => ["stats", "publish", "media", "posts", "insights", "trends"].includes(ability)));
   }
 });
 

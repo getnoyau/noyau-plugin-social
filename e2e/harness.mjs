@@ -1,8 +1,11 @@
 // The plugin in a real isolated Noyau: what the specs of the Brand, Audit and Trends pages share.
 import fs from "node:fs/promises";
+import http from "node:http";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect } from "@playwright/test";
+import { aiAnswer } from "../test/fake-insights.js";
+import { KEY } from "../test/fake-zernio.js";
 import { startFakeZernio } from "./zernio-server.mjs";
 
 const load = (file) => import(pathToFileURL(path.join(process.env.NOYAU_DIR || process.cwd(), "e2e", file)).href);
@@ -12,11 +15,53 @@ const SHOTS = process.env.SOCIAL_SHOTS;
 const { permissions: PERMISSIONS } = JSON.parse(await fs.readFile(new URL("../noyau-plugin.json", import.meta.url)));
 export const LOOKS = [1280, 390].flatMap((width) => ["noyau", "light"].map((theme) => ({ width, theme, name: `${width === 1280 ? "desktop" : "phone"}-${theme === "light" ? "light" : "dark"}` })));
 
+// INSIGHTS_RECORDED: a file of real public pages and the AI's real answer, { pages: { address: page }, trends: [{ …, texts }] }, to look at the page with them.
+const RECORDED = process.env.INSIGHTS_RECORDED ? JSON.parse(await fs.readFile(process.env.INSIGHTS_RECORDED, "utf8")) : null;
+export const withoutDate = (address) => { const url = new URL(address); url.searchParams.delete("since"); return url.href; };
+
+// The plugin reads made-up public pages: nothing leaves this machine.
+async function fakeWeb(plugin) {
+  const file = path.join(plugin, "lib/web.js");
+  const text = await fs.readFile(file, "utf8");
+  const line = /export const readPage = .*;/;
+  if (!line.test(text)) throw new Error("readPage not found");
+  if (RECORDED) {
+    await fs.writeFile(path.join(plugin, "lib/pages.js"), `export default ${JSON.stringify(RECORDED.pages)};`);
+    await fs.writeFile(file, text.replace(line, () => `import pages from "./pages.js";\nconst withoutDate = ${withoutDate};\nexport const readPage = async (_ctx, url) => pages[withoutDate(url)] || { status: 404, text: "" };`));
+  } else {
+    await fs.copyFile(new URL("../test/fake-insights.js", import.meta.url), path.join(plugin, "lib/fake-insights.js"));
+    await fs.writeFile(file, text.replace(line, 'import { publicPage } from "./fake-insights.js";\nexport const readPage = async (_ctx, url) => publicPage(url);'));
+  }
+}
+
+// The AI of the server, made up too. `state.refuse` makes it fail.
+async function startFakeAi() {
+  const state = { calls: 0, refuse: false };
+  const server = http.createServer(async (request, response) => {
+    const chunks = [];
+    for await (const chunk of request) chunks.push(chunk);
+    const { messages = [] } = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
+    const system = messages.find(({ role }) => role === "system")?.content || "";
+    const prompt = messages.findLast(({ role }) => role === "user")?.content || "";
+    if (!/"recommendations"|"trends"/.test(`${system}${prompt}`) || state.refuse) { response.writeHead(503).end("{}"); return; }
+    state.calls += 1;
+    let answer;
+    if (RECORDED && `${system}${prompt}`.includes('"trends"')) {
+      const { posts } = JSON.parse(prompt.slice(prompt.indexOf('{"niche"')));
+      answer = { trends: RECORDED.trends.map(({ texts, ...trend }) => ({ ...trend, items: posts.filter(({ text }) => texts.includes(text)).map(({ id }) => id) })) };
+    } else answer = aiAnswer({ system: `${system}${prompt}`.includes('"recommendations"') ? "recommendations" : "", prompt: prompt.slice(Math.max(prompt.indexOf('{"niche"'), prompt.indexOf('{"timezone"'))) });
+    response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ choices: [{ message: { role: "assistant", content: JSON.stringify(answer) } }] }));
+  });
+  await new Promise((resolve) => { server.listen(0, "127.0.0.1", resolve); });
+  return { state, url: `http://127.0.0.1:${server.address().port}/v1/chat/completions`, stop: () => { server.closeAllConnections(); return new Promise((resolve) => { server.close(resolve); }); } };
+}
+
 // One server with the plugin on and a project whose folder holds `files`.
 export async function startSocial(browser, { files, rootPath, claudeScript = "#!/bin/sh\nexit 0\n" }) {
-  const zernio = await startFakeZernio();
-  const noyau = await startIsolatedNoyau({ claudeScript, env: { NODE_EXTRA_CA_CERTS: zernio.cert } });
-  const stop = async () => { await noyau.stop(); await zernio.stop(); };
+  const [zernio, ai] = await Promise.all([startFakeZernio(), startFakeAi()]);
+  await fakeWeb(zernio.plugin);
+  const noyau = await startIsolatedNoyau({ claudeScript, env: { NODE_EXTRA_CA_CERTS: zernio.cert, NOYAU_LLM_PROXY_URL: ai.url } });
+  const stop = async () => { await noyau.stop(); await Promise.all([zernio.stop(), ai.stop()]); };
   const open = async ({ width = 1280, theme = "noyau" } = {}) => {
     const context = await browser.newContext({ viewport: { width, height: width < 600 ? 844 : 900 }, hasTouch: width < 600 });
     await noyau.login(context);
@@ -47,7 +92,15 @@ export async function startSocial(browser, { files, rootPath, claudeScript = "#!
   await noyau.api(context, "POST", "/api/plugins/install/confirm", { token: preview.token, acceptedPermissions: PERMISSIONS.map((permission) => (permission === "network:api.zernio.com" ? "network:127.0.0.1" : permission)) });
   await noyau.api(context, "PATCH", "/api/plugins/social-copy", { enabled: true, availability: "members" });
   await context.close();
-  return { noyau, zernio, project, open, openTab, stop };
+  // Connects the fake service and links its two accounts to the project.
+  const link = async () => {
+    const admin = await open();
+    const route = (name) => `/api/plugins/social-copy/routes/${name}`;
+    await noyau.api(admin, "PUT", route("connections/zernio"), { key: KEY });
+    await noyau.api(admin, "POST", route("accounts"), { project: project.id, items: [{ network: "instagram", handle: "atlas.app", links: { zernio: "acc-instagram" } }, { network: "x", handle: "atlas_hq", links: { zernio: "acc-x" } }] });
+    await admin.close();
+  };
+  return { noyau, zernio, ai, project, open, openTab, link, stop };
 }
 
 // The whole page of the plugin, beyond the visible part of its frame. The page is not usable afterwards.
