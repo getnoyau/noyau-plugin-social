@@ -5,6 +5,7 @@ import { testPlugin } from "@getnoyau/plugin-sdk";
 import plugin from "../server.js";
 import { PROVIDERS, servingAll } from "../lib/providers/index.js";
 import { snapshots } from "../lib/stats.js";
+import { ABILITIES } from "../ui-src/abilities.js";
 import example from "./example-service.js";
 import { fakeFetch, KEY } from "./fake-zernio.js";
 
@@ -54,7 +55,7 @@ test("the README shows the tested example, and every service describes itself", 
   for (const service of [...PROVIDERS, example]) {
     assert.match(service.id, /^[a-z][a-z0-9-]*$/);
     assert.ok(service.name && service.site.startsWith("https://") && service.description && service.networks.length && service.credential.label);
-    assert.ok(service.can.every((ability) => ["stats", "publish", "media", "posts"].includes(ability)));
+    assert.ok(service.can.every((ability) => ABILITIES[ability]));
   }
 });
 

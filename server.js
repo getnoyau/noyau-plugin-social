@@ -1,13 +1,17 @@
 // Social: figures and publishing calendar of each project's social accounts.
 import { definePlugin } from "@getnoyau/plugin-sdk";
 import { addAccounts, listAccounts, proposals, removeAccount, updateAccount } from "./lib/accounts.js";
+import { audit, auditJob, requestAudit } from "./lib/audit.js";
+import { addLogo, readBrand, saveBrand, scanBrand } from "./lib/brand.js";
 import { dashboard } from "./lib/dashboard.js";
+import { runInsights } from "./lib/insights.js";
 import { addMedia } from "./lib/media.js";
 import { NETWORKS, NETWORK_IDS } from "./lib/networks.js";
 import { calendar, cancelPost, createPost, deletePost, getPost, movePost, schedulePost, syncCalendar, updatePost } from "./lib/posts.js";
 import { profile, profiles, syncProfile, thumbs } from "./lib/profile.js";
 import { connect, connections, disconnect } from "./lib/providers/index.js";
 import { readStatus, requestRun, runSnapshots } from "./lib/sync.js";
+import { addFollow, refreshTrends, removeFollow, saveTopics, trends, trendsJob } from "./lib/trends.js";
 import { watchPosts } from "./lib/watch.js";
 
 const PREFS = "prefs";
@@ -66,6 +70,20 @@ const routes = {
   "GET /profile": ({ query }, ctx) => profile(ctx, query),
   "POST /profile/sync": ({ body }, ctx) => syncProfile(ctx, body || {}),
 
+  "GET /brand": async ({ query }, ctx) => ({ brand: await readBrand(ctx, query.project) }),
+  "POST /brand/read": ({ body }, ctx) => scanBrand(ctx, body?.project),
+  "PATCH /brand": ({ body }, ctx) => saveBrand(ctx, body?.project, body || {}),
+  "POST /brand/logos": ({ body }, ctx) => addLogo(ctx, body?.project, body || {}),
+
+  "GET /audit": ({ query }, ctx) => audit(ctx, query),
+  "POST /audit": ({ body }, ctx) => requestAudit(ctx, body || {}),
+
+  "GET /trends": ({ query }, ctx) => trends(ctx, query.project),
+  "PUT /trends": ({ body }, ctx) => saveTopics(ctx, body || {}),
+  "POST /trends/read": ({ body }, ctx) => refreshTrends(ctx, body || {}),
+  "POST /trends/follows": ({ body }, ctx) => addFollow(ctx, body || {}),
+  "DELETE /trends/follows/:id": ({ params, query }, ctx) => removeFollow(ctx, query.project, params.id),
+
   "GET /connections": (_request, ctx) => connections(ctx),
   "PUT /connections/:id": ({ params, body }, ctx) => connect(ctx, params.id, body?.key),
   "DELETE /connections/:id": ({ params }, ctx) => disconnect(ctx, params.id),
@@ -73,5 +91,5 @@ const routes = {
 
 export default definePlugin({
   routes: Object.fromEntries(Object.entries(routes).map(([path, handler]) => [path, answer(handler)])),
-  schedules: { snapshots: (ctx) => runSnapshots(ctx), posts: (ctx) => watchPosts(ctx) },
+  schedules: { snapshots: (ctx) => runSnapshots(ctx), posts: (ctx) => watchPosts(ctx), insights: (ctx) => runInsights(ctx, [auditJob, trendsJob]) },
 });

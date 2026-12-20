@@ -3,9 +3,8 @@ import { useCallback, useEffect, useState } from "react";
 import { noyau, withQuery } from "./bridge.js";
 import { count } from "./format.js";
 import { NetworkIcon } from "./network-icon.jsx";
+import { ABILITIES } from "./abilities.js";
 import { Banner, Button, Field, Skeleton } from "./ui.jsx";
-
-const ABILITIES = { stats: "Figures", publish: "Scheduled posts", media: "Files from your device", posts: "Recent posts" };
 
 function KeyForm({ service, busy, error, onSave, onCancel }) {
   const [key, setKey] = useState("");

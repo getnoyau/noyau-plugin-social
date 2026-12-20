@@ -11,6 +11,9 @@ Only the posts you schedule yourself are published. The plugin never likes, repl
 - **Overview**: totals, one card per network, the change over 7 or 30 days, a network filter, charts over 7, 30 or 90 days, and a CSV export.
 - **Calendar**: week and month views with a coloured tag and a filter per network. Write a draft, schedule it, move it or cancel it until it is published. Posts created directly in the connected service are shown too.
 - **Preview**: your Instagram grid or TikTok profile as it is now, next to what it becomes with the planned posts. Drag a planned post to change its place, then save the new times to the calendar.
+- **Brand**: the art direction of the project: colours with their contrast ratios, fonts, logos and avatars, tone, writing rules and examples of posts to write or to avoid. The first opening fills it from the project's folder; you change everything afterwards. Reading the folder again only adds what is new.
+- **Audit**: your last 20 posts ranked by engagement, reach or time, the formats, times and hashtags that work, and at least 3 recommendations written by the AI of your Noyau account every week. Each one shows the figures behind it.
+- **Trends**: subjects and ways of posting, hashtags and sounds of the project's niche, read every day. Choose up to 6 topics, and up to 10 competitors or media to follow. Each trend shows its date and links to the posts it comes from.
 - **Connections**: the services that read figures and publish. [Zernio](https://zernio.com) is the first one; [others can be added](#add-a-service).
 
 ## Install
@@ -41,6 +44,26 @@ Instagram, Facebook, Threads and LinkedIn do not allow their public pages to be 
 - **Totals**: the change only counts accounts that have a figure on both dates.
 - Days follow UTC. A figure with ≈ was rounded by the site.
 
+## How the audit works
+
+- It reads the posts of the last 90 days from the connected service, once a day after you first open the page. Promoted posts are left out.
+- **Engagement**: likes, comments, shares and saves of a post, divided by its views, or by the people reached when the network gives no views. **vs usual** compares it with the median post of the same account, so that networks can be ranked together.
+- Posts less than two days old are ranked and marked as still growing, but do not count in the formats, times and hashtags. A group of fewer than 3 posts is marked as too small.
+- Recommendations need 5 posts with figures. The AI receives the figures above and the start of each post, plus the tone and rules of the Brand page. A recommendation that does not cite one of these figures is not shown.
+
+## Where the trends come from
+
+| Source | Used for |
+|---|---|
+| Bluesky, Mastodon and Lemmy | Public posts of the last 7 days about your topics. |
+| Mastodon | Daily uses of each hashtag: the last three full days against the three before. |
+| Connected service | With Zernio: the top posts of a hashtag and the trending sounds on Instagram (account connected with Facebook Login), and the trending sounds of TikTok (TikTok for Business). Sounds are those of the whole network. |
+| Accounts you follow | Telegram channels, Bluesky accounts, and sites with an RSS or Atom feed. |
+
+The AI groups these posts into subjects and formats, with one call a day for each project. It only receives public posts. A trend needs two different authors among the posts it cites; dates and links come from the posts themselves, never from the AI. Without the AI, hashtags and sounds still work.
+
+Instagram, TikTok, X and YouTube do not let their public pages be read, so a competitor cannot be followed there. Topics are sent to these public sites as search words.
+
 ## How posts are published
 
 - A draft stays in Noyau. **Schedule** sends the post to the connected service, which publishes it at the chosen time, even when Noyau is stopped.
@@ -59,13 +82,15 @@ Instagram, Facebook, Threads and LinkedIn do not allow their public pages to be 
 |---|---|
 | `projects:read` | List your projects. |
 | `projects:links` | Find profile links in a project's folder. The plugin receives the links, not the files. |
+| `ai:complete` | Write the recommendations of the audit and group the posts of the trends. Noyau's administrator can turn it off. |
+| `projects:brand` | Fill the Brand page with the colours, fonts, logos and brand documents of a project. The plugin receives the result, not the files. |
 | `secrets:account` | Keep the keys of your services sealed. They are never sent back to the page. |
-| `schedules` | Take the daily snapshots and check the posts whose time has come. |
+| `schedules` | Take the daily snapshots, check the posts whose time has come, and prepare the audit and the trends. |
 | `notifications` | Tell you when a planned post was not published. |
 | `files:device` | Receive the photos and videos you pick for a post. |
 | `media:thumbnail` | Make small images for the grid and the files of a post. |
 | `storage:large` | Keep more than a year of figures, the posts and their small images. |
-| `web:read` | Read public profile pages. |
+| `web:read` | Read public profile pages, and the public posts of the trends. |
 | `network:api.zernio.com` | Read your figures from Zernio, and send it the posts you schedule. |
 | `network:media.zernio.com`, `network:*.r2.cloudflarestorage.com` | Send files to Zernio and show them. |
 | `network:` hosts of Instagram, Facebook and TikTok images | Show the images of your recent posts. |
@@ -83,6 +108,8 @@ A service is one folder in `lib/providers/`, listed in `PROVIDERS` in `lib/provi
 | `publish` | `check(post)` → `[{ network, message }]`, `schedule(post, attempt)`, `change(post)`, `cancel(remoteId)`, `find(ownId)`, `one(remoteId)`, `list(links, from, to)` |
 | `media` | `upload({ id, name, type, size })` → public `https://` address of a file picked on the device |
 | `posts` | `profile(id)` → `{ name, avatar }`, `posts(id, limit)` → `[{ id, text, at, url, picture, kind }]` |
+| `insights` | `insights(id, from, to)` → `[{ id, at, url, text, format, views, reach, likes, comments, shares, saves }]`, without promoted posts. `format` is `video`, `carousel`, `image` or `text`. |
+| `trends` | `sounds(id, network)` → `[{ id, title, by, url }]`, `hashtag(id, network, tag)` → `[{ id, text, at, url, score, format }]`. Both answer `null` when the network gives nothing like it. |
 
 A planned post comes back as `{ remoteId, ownId, status, text, at, media, results }`. `status` is `draft`, `scheduled`, `approval`, `publishing`, `published`, `failed` or `cancelled`. `attempt` is the same when the same post is sent again: use it as the idempotency key.
 

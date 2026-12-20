@@ -1,4 +1,6 @@
 // A small Zernio API v2: two connected accounts, 31 days of figures, and posts that stay in memory. Nothing is published. Used by the unit and browser tests.
+import { measuredPosts, SOUNDS, taggedPosts } from "./fake-insights.js";
+
 export const KEY = "test-key-not-a-secret";
 const DAY = 86_400_000;
 const day = (time) => new Date(time).toISOString().slice(0, 10);
@@ -132,6 +134,10 @@ export function answer(method, url, headers, state = {}, body = "") {
     return Array.isArray(result) ? page(result) : result;
   }
   if (path.startsWith("/media/uploads")) return uploads(method, path, headers, state, body);
+  const now = state.now ?? Date.now();
+  if (path === "/metrics/posts") return state.noAnalytics ? refuse(403, "analytics_required") : page(state.unmeasured ? [] : measuredPosts(query.get("accountId"), now));
+  const [, listed, list, tag] = /^\/accounts\/([\w-]+)\/(sounds|hashtags)(?:\/([^/]+))?$/.exec(path) || [];
+  if (listed) return listed !== "acc-instagram" || state.noTrends ? refuse(400, "platform_not_supported") : reply(200, list === "sounds" ? { data: SOUNDS } : { topMedia: taggedPosts(decodeURIComponent(tag), now), recentMedia: [] });
   const [, account, posted] = /^\/accounts\/([\w-]+)(\/posts)?$/.exec(path) || [];
   if (account) {
     const found = (state.accounts || ACCOUNTS).find(({ id }) => id === account);

@@ -14,10 +14,12 @@
   "permissions": [
     "projects:read",
     "projects:links",
+    "projects:brand",
     "secrets:account",
     "schedules",
     "storage:large",
     "web:read",
+    "ai:complete",
     "files:device",
     "media:thumbnail",
     "notifications",
@@ -37,7 +39,8 @@
     ],
     "schedules": [
       { "id": "snapshots", "title": "Daily figures", "every": "6h", "scope": "account" },
-      { "id": "posts", "title": "Results of scheduled posts", "every": "15m", "scope": "account" }
+      { "id": "posts", "title": "Results of scheduled posts", "every": "15m", "scope": "account" },
+      { "id": "insights", "title": "Audit and trends", "every": "6h", "scope": "account" }
     ]
   }
 }
