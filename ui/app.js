@@ -14985,16 +14985,21 @@ Rules:
 
   // ui-src/connections.jsx
   var import_jsx_runtime5 = __toESM(require_jsx_runtime(), 1);
-  function KeyForm({ service, busy, error, onSave, onCancel }) {
+  function KeyForm({ service, replace, first, busy, error, onSave, onCancel }) {
     const [key, setKey] = (0, import_react4.useState)("");
+    const [only, setOnly] = (0, import_react4.useState)(false);
     return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("form", { className: "form form--inside", onSubmit: (event2) => {
       event2.preventDefault();
-      onSave(key);
+      onSave(key, only);
     }, "aria-label": `${service.name} connection`, noValidate: true, children: [
       /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Field, { label: service.credential.label, hint: service.credential.hint, error, children: (props) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("input", { ...props, type: "password", value: key, onChange: (event2) => setKey(event2.target.value), autoComplete: "off", spellCheck: "false" }) }),
+      !replace && first && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("label", { className: "check", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("input", { type: "checkbox", checked: only, onChange: (event2) => setOnly(event2.target.checked) }),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: "Use this key for this project only" })
+      ] }),
       /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "form-actions", children: [
         onCancel && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { onClick: onCancel, children: "Cancel" }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { kind: "primary", type: "submit", busy, children: service.connected ? "Replace key" : `Connect ${service.name}` })
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { kind: "primary", type: "submit", busy, children: replace ? "Replace key" : `Connect ${service.name}` })
       ] })
     ] });
   }
@@ -15027,18 +15032,41 @@ Rules:
     if (service.connected || !held.length) return null;
     return `${list(held)} already ${held.length > 1 ? "have" : "has"} figures without it: connecting is optional${service.can.includes("publish") ? ", and only needed to publish" : ""}.`;
   }
-  function Service({ service, networks, alone, followed, onState, onOpen }) {
+  var usedBy = (names) => names.length ? `Used by ${list(names)}` : "Not used by another project";
+  var ConnectionRow = ({ name, about, children }) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("li", { className: "row row--wrap", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "row-text", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("strong", { children: name }),
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: about })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "row-actions", children })
+  ] });
+  function NameForm({ connection, busy, error, onSave, onCancel }) {
+    const [name, setName] = (0, import_react4.useState)(connection.name);
+    return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("form", { className: "form form--inside", onSubmit: (event2) => {
+      event2.preventDefault();
+      onSave(name);
+    }, "aria-label": `Rename ${connection.name}`, noValidate: true, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Field, { label: "Name of the connection", error, children: (props) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("input", { ...props, type: "text", value: name, maxLength: 40, onChange: (event2) => setName(event2.target.value), autoComplete: "off" }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "form-actions", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { onClick: onCancel, children: "Cancel" }),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { kind: "primary", type: "submit", busy, children: "Save name" })
+      ] })
+    ] });
+  }
+  var FORMS = { add: "add", replace: "replace", name: "name", leave: "leave" };
+  function Service({ service, project, nameOf, networks, alone, followed, onState, onOpen }) {
     const [mode, setMode] = (0, import_react4.useState)("");
-    const [busy, setBusy] = (0, import_react4.useState)(false);
+    const [busy, setBusy] = (0, import_react4.useState)("");
     const [error, setError] = (0, import_react4.useState)("");
-    const { id, name, connected, accounts } = service;
-    const editing = mode === "key" || alone && !connected;
+    const { id, name, connected, connection, choices: choices2, accounts } = service;
+    const first = !connected && !choices2.length;
+    const form = mode || (alone && first ? FORMS.add : "");
     const go = (next) => {
       setMode(next);
       setError("");
     };
-    const run = async (work) => {
-      setBusy(true);
+    const run = async (what, work) => {
+      setBusy(what);
       setError("");
       try {
         onState(await work());
@@ -15046,8 +15074,12 @@ Rules:
       } catch (failure) {
         setError(failure.message);
       }
-      setBusy(false);
+      setBusy("");
     };
+    const saveKey = (key, only) => run("save", () => form === FORMS.replace ? noyau.put(`/connections/${connection.id}`, { key, project, shared: true }) : noyau.put(`/connections/${id}`, { key, project, ...first && !only ? { shared: true } : { separate: true } }));
+    const use = (other) => run(other || "none", () => noyau.put(`/connections/${id}/use`, { project, connection: other }));
+    const sharedWith = connected ? connection.projects.map(nameOf).filter(Boolean) : [];
+    const left = service.held.filter((item) => item.id !== connection?.id);
     return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("section", { className: "panel", "aria-label": name, children: [
       /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("header", { className: "panel-head", children: [
         /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { children: [
@@ -15057,23 +15089,39 @@ Rules:
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { children: service.description })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "actions", children: mode === "leave" ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
+        form !== FORMS.add && form !== FORMS.replace && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "actions", children: form === FORMS.leave ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
           /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { onClick: () => go(""), children: "Keep" }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { kind: "danger", busy, onClick: () => run(() => noyau.delete(`/connections/${id}`)), children: "Delete the key" })
-        ] }) : connected ? !editing && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { onClick: () => go("key"), children: "Replace key" }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { onClick: () => go("leave"), children: "Disconnect" })
-        ] }) : !editing && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { kind: "primary", onClick: () => go("key"), children: "Connect" }) })
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { kind: "danger", busy: busy === "leave", onClick: () => run("leave", () => noyau.delete(withQuery(`/connections/${connection.id}`, { project }))), children: "Delete the key" })
+        ] }) : connected ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { onClick: () => go(FORMS.replace), children: "Replace key" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { onClick: () => go(FORMS.leave), children: "Disconnect" })
+        ] }) : /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { kind: first ? "primary" : "secondary", onClick: () => go(FORMS.add), children: first ? "Connect" : "Add a separate key" }) })
       ] }),
       optional(service, networks) && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "panel-body note", children: optional(service, networks) }),
-      mode === "leave" && service.can.includes("publish") && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("p", { className: "panel-body note", children: [
-        "Posts already scheduled stay in ",
-        name,
-        " and will still be published. Cancel them first if you do not want them."
-      ] }),
-      editing && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(KeyForm, { service, busy, error, onSave: (key) => run(() => noyau.put(`/connections/${id}`, { key })), onCancel: alone && !connected ? null : () => go("") }),
-      (service.error || !editing && error) && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "panel-body", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Banner, { children: service.error || error }) }),
-      connected && service.byHandle && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "panel-body note", children: "Reads the accounts of your projects by their handle. There is nothing to link." }),
+      form === FORMS.leave && (sharedWith.length > 0 || service.can.includes("publish")) && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "panel-body note", children: [
+        sharedWith.length > 0 && `${list(sharedWith)} ${sharedWith.length > 1 ? "use" : "uses"} this connection too and will lose it.`,
+        service.can.includes("publish") && `Posts already scheduled stay in ${name} and will still be published. Cancel them first if you do not want them.`
+      ].filter(Boolean).join(" ") }),
+      left.map((item) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("p", { className: "panel-body note", children: [
+        plural(item.count, "scheduled post"),
+        " of this project ",
+        item.count > 1 ? "stay" : "stays",
+        " with ",
+        item.name,
+        " and will still be published from there."
+      ] }, item.id)),
+      (form === FORMS.add || form === FORMS.replace) && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(KeyForm, { service, replace: form === FORMS.replace, first, busy: busy === "save", error, onSave: saveKey, onCancel: mode ? () => go("") : null }, form),
+      form === FORMS.name && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(NameForm, { connection, busy: busy === "save", error, onSave: (next) => run("save", () => noyau.patch(`/connections/${connection.id}`, { name: next, project })), onCancel: () => go("") }),
+      (service.error || error && ["", FORMS.leave].includes(form)) && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "panel-body", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Banner, { children: service.error || error }) }),
+      connected && form !== FORMS.name && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("ul", { className: "rows", "aria-label": `${name} connection of this project`, children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(ConnectionRow, { name: connection.name, about: sharedWith.length ? `Shared with ${list(sharedWith)}` : "Only this project uses it", children: [
+        sharedWith.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { disabled: Boolean(busy), onClick: () => go(FORMS.add), children: "Add a separate key" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { busy: busy === "none", disabled: Boolean(busy), onClick: () => use(null), children: "Stop using" })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { kind: "ghost", icon: "edit", label: `Rename ${connection.name}`, onClick: () => go(FORMS.name) })
+      ] }) }),
+      choices2.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("ul", { className: "rows", "aria-label": `Other ${name} connections`, children: choices2.map((item) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(ConnectionRow, { name: item.name, about: usedBy(item.projects.map(nameOf).filter(Boolean)), children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { kind: connected ? "secondary" : "primary", label: `Use for this project: ${item.name}`, busy: busy === item.id, disabled: Boolean(busy), onClick: () => use(item.id), children: "Use for this project" }) }, item.id)) }),
+      connected && service.byHandle && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "panel-body panel-body--first note", children: "Reads the accounts of this project by their handle. There is nothing to link." }),
       accounts.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("ul", { className: "rows", "aria-label": `Accounts in ${name}`, children: accounts.map((item) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("li", { className: "row", children: [
         /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(NetworkIcon, { network: item.network, size: 18 }),
         /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "row-text", children: [
@@ -15097,8 +15145,8 @@ Rules:
     ] });
   }
   var publishes = ({ can }) => Number(can.includes("publish"));
-  var readServices = async (show) => {
-    show((await noyau.get("/connections")).services);
+  var readServices = (project) => async (show) => {
+    show((await noyau.get(withQuery("/connections", { project }))).services);
   };
   var readAccounts = (project) => async (show) => {
     show((await noyau.get(withQuery("/accounts", { project }))).accounts);
@@ -15106,22 +15154,28 @@ Rules:
   var readCoverage = (project) => async (show) => {
     show(await noyau.get(withQuery("/coverage", { project })));
   };
-  function Connections({ project, refreshed, onChanged, onOpen }) {
-    const { data: services, error, busy, load, setData: setServices } = usePage("connections", readServices, { again: refreshed });
+  function Connections({ project, projects, refreshed, onChanged, onOpen }) {
+    const { data: services, error, busy, load, setData: setServices } = usePage(`connections/${project}`, readServices(project), { again: refreshed });
     const { data: accounts, load: readAgain } = usePage(`accounts/${project}`, readAccounts(project));
     const { data: covered, load: readCovered } = usePage(`coverage/${project}`, readCoverage(project), { again: refreshed });
+    const nameOf = (id) => projects.find((item) => item.id === id)?.name;
     const links = (accounts || []).map((account) => account.links);
     return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "stack", children: [
       /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "section-head", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("h2", { children: "Connections" }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { children: "Services that read the figures of your accounts. Some also publish the posts you schedule. They serve all your projects." })
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("p", { children: [
+          "Services that read the figures of ",
+          nameOf(project),
+          ". Some also publish the posts you schedule. Each project can have its own keys, or use those of another project."
+        ] })
       ] }) }),
       covered?.accounts.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(AgentsNotice, { agents: covered.agents }),
       covered?.accounts.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Covered, { accounts: covered.accounts, agents: covered.agents }),
       !services && !error && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "panel rows", "aria-busy": "true", "aria-label": "Reading the connections", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "row", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Skeleton, { width: "45%" }) }) }),
       error && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Banner, { action: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { busy, onClick: () => load(), children: "Try again" }), children: error }),
-      services && [...services].sort((a, b) => publishes(b) - publishes(a)).map((service) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Service, { service, networks: covered?.networks || [], alone: services.length === 1, followed: (id) => links.some((item) => item[service.id] === id), onState: (reply) => {
+      services && [...services].sort((a, b) => publishes(b) - publishes(a)).map((service) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Service, { service, project, nameOf, networks: covered?.networks || [], alone: services.length === 1, followed: (id) => links.some((item) => item[service.connection?.id] === id), onState: (reply) => {
         setServices(reply.services);
+        forget(project, ["proposals"]);
         readAgain();
         readCovered();
         onChanged();
@@ -15134,6 +15188,7 @@ Rules:
   var keyOf = ({ network, handle }) => `${network}/${handle}`;
   var BY_HANDLE = "handle";
   var NEED_ACCOUNTS = ["dashboard", "calendar", "profiles", "audit"];
+  var linkIn = (links, service) => links[service.connection?.id];
   var USES = { stats: "Figures from", publish: "Publish with" };
   function AccountForm({ project, account, networks, services, agents, onSaved, onCancel }) {
     const [network, setNetwork] = (0, import_react5.useState)(account?.network || networks[0].id);
@@ -15145,11 +15200,11 @@ Rules:
     const usable = services.filter((service) => service.connected && service.networks.includes(network));
     const optionsOf = (service) => service.byHandle ? [{ id: BY_HANDLE, handle: "" }] : service.accounts.filter((item) => item.network === network);
     const link = (service, id) => {
-      setLinks((before) => ({ ...before, [service.id]: id || null }));
+      setLinks((before) => ({ ...before, [service.connection.id]: id || null }));
       const chosen = optionsOf(service).find((item) => item.id === id);
       if (chosen?.handle && !handle.trim()) setHandle(chosen.handle);
     };
-    const choices2 = Object.entries(USES).map(([use, label]) => ({ use, label, able: usable.filter(({ id, can }) => links[id] && can.includes(use)) })).filter(({ able }) => able.length > 1);
+    const choices2 = Object.entries(USES).map(([use, label]) => ({ use, label, able: usable.filter((service) => linkIn(links, service) && service.can.includes(use)) })).filter(({ able }) => able.length > 1);
     const save = async (event2) => {
       event2.preventDefault();
       setSaving(true);
@@ -15173,7 +15228,7 @@ Rules:
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: "Handle or profile link", error, children: (props) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { ...props, type: "text", value: handle, onChange: (event2) => setHandle(event2.target.value), placeholder: "@atlas", autoCapitalize: "none", autoCorrect: "off", spellCheck: "false" }) }),
         usable.map((service) => {
           const options = optionsOf(service);
-          return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: `${service.name} account`, hint: options.length ? void 0 : `No account of this network in ${service.name}`, children: (props) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("select", { ...props, value: links[service.id] || "", onChange: (event2) => link(service, event2.target.value), disabled: !options.length, children: [
+          return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: `${service.name} account`, hint: options.length ? void 0 : `No account of this network in ${service.name}`, children: (props) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("select", { ...props, value: linkIn(links, service) || "", onChange: (event2) => link(service, event2.target.value), disabled: !options.length, children: [
             /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: "", children: "Not linked" }),
             options.map((item) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("option", { value: item.id, children: [
               item.handle ? at(item.handle) : "Linked by handle",
@@ -15251,9 +15306,9 @@ Rules:
   function AccountRow({ account, services, onEdit, onRemove }) {
     const [asking, setAsking] = (0, import_react5.useState)(false);
     const { status } = account;
-    const own = services.filter(({ id }) => account.links[id]);
-    const connected = own.filter((service) => service.connected);
-    const linked = connected.length ? `${connected.map(({ name, paid }) => `${name === account.label ? "Official API" : name}${paid ? ", billed per read" : ""}`).join(" and ")}${status?.partial ? ", some figures missing" : status?.code === "no-followers" ? ", no follower count" : ""}` : own.length ? `${own[0].name} not connected` : status?.source === "agents" ? "From your agents" : status?.note || "Public page";
+    const connected = services.filter((service) => service.connected && linkIn(account.links, service));
+    const gone = services.filter((service) => !service.connected && Object.keys(account.links).some((id) => id.split(".")[0] === service.id));
+    const linked = connected.length ? `${connected.map(({ name, paid }) => `${name === account.label ? "Official API" : name}${paid ? ", billed per read" : ""}`).join(" and ")}${status?.partial ? ", some figures missing" : status?.code === "no-followers" ? ", no follower count" : ""}` : gone.length ? `${gone[0].name} not connected` : status?.source === "agents" ? "From your agents" : status?.note || "Public page";
     return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("li", { className: "row", children: [
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(NetworkIcon, { network: account.network, size: 18 }),
       /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "row-text", children: [
@@ -15286,7 +15341,7 @@ Rules:
   }
   function Accounts({ project, networks, sync, agents, fromAgents, refreshed, onChanged, onOpen }) {
     const { data: accounts, error, busy, load, setData: setAccounts, setError } = usePage(`accounts/${project}`, readAccounts(project), { again: `${refreshed}/${sync?.running ? "running" : sync?.finishedAt}` });
-    const services = usePage("connections", readServices).data || [];
+    const services = usePage(`connections/${project}`, readServices(project)).data || [];
     const [open, setOpen] = (0, import_react5.useState)(null);
     const [telling, setTelling] = (0, import_react5.useState)(false);
     const offered = (0, import_react5.useRef)(false);
@@ -17657,7 +17712,7 @@ Rules:
       tab === "audit" && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Audit, { project, refreshed, onOpen: open }, project),
       tab === "trends" && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Trends, { project, refreshed }, project),
       tab === "accounts" && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Accounts, { project, refreshed, networks, sync: data?.sync, agents: data?.agents, fromAgents: data?.fromAgents, onChanged: () => load(), onOpen: open }, project),
-      tab === "connections" && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Connections, { project, refreshed, onChanged: () => load(), onOpen: open }, project)
+      tab === "connections" && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Connections, { project, projects, refreshed, onChanged: () => load(), onOpen: open }, project)
     ] });
   }
   (0, import_client.createRoot)(document.getElementById("root")).render(/* @__PURE__ */ (0, import_jsx_runtime20.jsx)(App, {}));

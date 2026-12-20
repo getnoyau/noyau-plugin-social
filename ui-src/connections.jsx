@@ -2,17 +2,19 @@
 import { useState } from "react";
 import { noyau, withQuery } from "./bridge.js";
 import { AgentsNotice } from "./agents-notice.jsx";
-import { at, count, list, shortDate } from "./format.js";
-import { usePage } from "./kept.js";
+import { at, count, list, plural, shortDate } from "./format.js";
+import { forget, usePage } from "./kept.js";
 import { NetworkIcon } from "./network-icon.jsx";
 import { ABILITIES } from "./abilities.js";
 import { Banner, Button, Field, Skeleton } from "./ui.jsx";
 
-function KeyForm({ service, busy, error, onSave, onCancel }) {
+function KeyForm({ service, replace, first, busy, error, onSave, onCancel }) {
   const [key, setKey] = useState("");
-  return <form className="form form--inside" onSubmit={(event) => { event.preventDefault(); onSave(key); }} aria-label={`${service.name} connection`} noValidate>
+  const [only, setOnly] = useState(false);
+  return <form className="form form--inside" onSubmit={(event) => { event.preventDefault(); onSave(key, only); }} aria-label={`${service.name} connection`} noValidate>
     <Field label={service.credential.label} hint={service.credential.hint} error={error}>{(props) => <input {...props} type="password" value={key} onChange={(event) => setKey(event.target.value)} autoComplete="off" spellCheck="false" />}</Field>
-    <div className="form-actions">{onCancel && <Button onClick={onCancel}>Cancel</Button>}<Button kind="primary" type="submit" busy={busy}>{service.connected ? "Replace key" : `Connect ${service.name}`}</Button></div>
+    {!replace && first && <label className="check"><input type="checkbox" checked={only} onChange={(event) => setOnly(event.target.checked)} /><span>Use this key for this project only</span></label>}
+    <div className="form-actions">{onCancel && <Button onClick={onCancel}>Cancel</Button>}<Button kind="primary" type="submit" busy={busy}>{replace ? "Replace key" : `Connect ${service.name}`}</Button></div>
   </form>;
 }
 
@@ -32,32 +34,68 @@ function optional(service, networks) {
   return `${list(held)} already ${held.length > 1 ? "have" : "has"} figures without it: connecting is optional${service.can.includes("publish") ? ", and only needed to publish" : ""}.`;
 }
 
-function Service({ service, networks, alone, followed, onState, onOpen }) {
+const usedBy = (names) => (names.length ? `Used by ${list(names)}` : "Not used by another project");
+
+// One connection of a service: its name, the projects behind it, and what can be done with it.
+const ConnectionRow = ({ name, about, children }) => <li className="row row--wrap"><div className="row-text"><strong>{name}</strong><span>{about}</span></div><div className="row-actions">{children}</div></li>;
+
+function NameForm({ connection, busy, error, onSave, onCancel }) {
+  const [name, setName] = useState(connection.name);
+  return <form className="form form--inside" onSubmit={(event) => { event.preventDefault(); onSave(name); }} aria-label={`Rename ${connection.name}`} noValidate>
+    <Field label="Name of the connection" error={error}>{(props) => <input {...props} type="text" value={name} maxLength={40} onChange={(event) => setName(event.target.value)} autoComplete="off" />}</Field>
+    <div className="form-actions"><Button onClick={onCancel}>Cancel</Button><Button kind="primary" type="submit" busy={busy}>Save name</Button></div>
+  </form>;
+}
+
+// Forms opened from a service: a new key for this project, another key in place of the saved one, another name, and the question before a key is deleted.
+const FORMS = { add: "add", replace: "replace", name: "name", leave: "leave" };
+
+function Service({ service, project, nameOf, networks, alone, followed, onState, onOpen }) {
   const [mode, setMode] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
-  const { id, name, connected, accounts } = service;
-  const editing = mode === "key" || (alone && !connected);
+  const { id, name, connected, connection, choices, accounts } = service;
+  // The very first key of a service serves every project that does not choose, unless the user keeps it for this one.
+  const first = !connected && !choices.length;
+  const form = mode || (alone && first ? FORMS.add : "");
   const go = (next) => { setMode(next); setError(""); };
-  const run = async (work) => {
-    setBusy(true);
+  const run = async (what, work) => {
+    setBusy(what);
     setError("");
     try { onState(await work()); setMode(""); } catch (failure) { setError(failure.message); }
-    setBusy(false);
+    setBusy("");
   };
+  const saveKey = (key, only) => run("save", () => (form === FORMS.replace
+    ? noyau.put(`/connections/${connection.id}`, { key, project, shared: true })
+    : noyau.put(`/connections/${id}`, { key, project, ...(first && !only ? { shared: true } : { separate: true }) })));
+  const use = (other) => run(other || "none", () => noyau.put(`/connections/${id}/use`, { project, connection: other }));
+  const sharedWith = connected ? connection.projects.map(nameOf).filter(Boolean) : [];
+  const left = service.held.filter((item) => item.id !== connection?.id);
   return <section className="panel" aria-label={name}>
     <header className="panel-head">
       <div><h2>{name}{connected && <span className="state" data-status="published">Connected</span>}</h2><p>{service.description}</p></div>
-      <div className="actions">{mode === "leave"
-        ? <><Button onClick={() => go("")}>Keep</Button><Button kind="danger" busy={busy} onClick={() => run(() => noyau.delete(`/connections/${id}`))}>Delete the key</Button></>
-        : connected ? !editing && <><Button onClick={() => go("key")}>Replace key</Button><Button onClick={() => go("leave")}>Disconnect</Button></>
-          : !editing && <Button kind="primary" onClick={() => go("key")}>Connect</Button>}</div>
+      {form !== FORMS.add && form !== FORMS.replace && <div className="actions">{form === FORMS.leave
+        ? <><Button onClick={() => go("")}>Keep</Button><Button kind="danger" busy={busy === "leave"} onClick={() => run("leave", () => noyau.delete(withQuery(`/connections/${connection.id}`, { project })))}>Delete the key</Button></>
+        : connected ? <><Button onClick={() => go(FORMS.replace)}>Replace key</Button><Button onClick={() => go(FORMS.leave)}>Disconnect</Button></>
+          : <Button kind={first ? "primary" : "secondary"} onClick={() => go(FORMS.add)}>{first ? "Connect" : "Add a separate key"}</Button>}</div>}
     </header>
     {optional(service, networks) && <p className="panel-body note">{optional(service, networks)}</p>}
-    {mode === "leave" && service.can.includes("publish") && <p className="panel-body note">Posts already scheduled stay in {name} and will still be published. Cancel them first if you do not want them.</p>}
-    {editing && <KeyForm service={service} busy={busy} error={error} onSave={(key) => run(() => noyau.put(`/connections/${id}`, { key }))} onCancel={alone && !connected ? null : () => go("")} />}
-    {(service.error || (!editing && error)) && <div className="panel-body"><Banner>{service.error || error}</Banner></div>}
-    {connected && service.byHandle && <p className="panel-body note">Reads the accounts of your projects by their handle. There is nothing to link.</p>}
+    {form === FORMS.leave && (sharedWith.length > 0 || service.can.includes("publish")) && <p className="panel-body note">{[
+      sharedWith.length > 0 && `${list(sharedWith)} ${sharedWith.length > 1 ? "use" : "uses"} this connection too and will lose it.`,
+      service.can.includes("publish") && `Posts already scheduled stay in ${name} and will still be published. Cancel them first if you do not want them.`,
+    ].filter(Boolean).join(" ")}</p>}
+    {left.map((item) => <p key={item.id} className="panel-body note">{plural(item.count, "scheduled post")} of this project {item.count > 1 ? "stay" : "stays"} with {item.name} and will still be published from there.</p>)}
+    {(form === FORMS.add || form === FORMS.replace) && <KeyForm key={form} service={service} replace={form === FORMS.replace} first={first} busy={busy === "save"} error={error} onSave={saveKey} onCancel={mode ? () => go("") : null} />}
+    {form === FORMS.name && <NameForm connection={connection} busy={busy === "save"} error={error} onSave={(next) => run("save", () => noyau.patch(`/connections/${connection.id}`, { name: next, project }))} onCancel={() => go("")} />}
+    {(service.error || (error && ["", FORMS.leave].includes(form))) && <div className="panel-body"><Banner>{service.error || error}</Banner></div>}
+    {connected && form !== FORMS.name && <ul className="rows" aria-label={`${name} connection of this project`}><ConnectionRow name={connection.name} about={sharedWith.length ? `Shared with ${list(sharedWith)}` : "Only this project uses it"}>
+      {sharedWith.length > 0 && <><Button disabled={Boolean(busy)} onClick={() => go(FORMS.add)}>Add a separate key</Button><Button busy={busy === "none"} disabled={Boolean(busy)} onClick={() => use(null)}>Stop using</Button></>}
+      <Button kind="ghost" icon="edit" label={`Rename ${connection.name}`} onClick={() => go(FORMS.name)} />
+    </ConnectionRow></ul>}
+    {choices.length > 0 && <ul className="rows" aria-label={`Other ${name} connections`}>{choices.map((item) => <ConnectionRow key={item.id} name={item.name} about={usedBy(item.projects.map(nameOf).filter(Boolean))}>
+      <Button kind={connected ? "secondary" : "primary"} label={`Use for this project: ${item.name}`} busy={busy === item.id} disabled={Boolean(busy)} onClick={() => use(item.id)}>Use for this project</Button>
+    </ConnectionRow>)}</ul>}
+    {connected && service.byHandle && <p className="panel-body panel-body--first note">Reads the accounts of this project by their handle. There is nothing to link.</p>}
     {accounts.length > 0 && <ul className="rows" aria-label={`Accounts in ${name}`}>{accounts.map((item) => <li key={item.id} className="row"><NetworkIcon network={item.network} size={18} /><div className="row-text"><strong>{at(item.handle.replace(/^@/, ""))}</strong><span>{[item.group, item.followers !== null && `${count(item.followers)} followers`, followed(item.id) && "In this project"].filter(Boolean).join(" · ") || item.name}</span>{item.lost && <span className="row-error">Reconnect this account in {name}</span>}</div></li>)}</ul>}
     <footer className="strip strip--wrap"><span>{[...service.can.map((ability) => ABILITIES[ability]), ...(service.can.length === 1 ? ["Read only"] : []), ...(service.paid ? ["Billed per read"] : [])].join("\u00a0· ")}</span>
       {connected ? <Button kind="ghost" onClick={() => onOpen("accounts")}>Choose this project's accounts</Button> : <Button kind="ghost" onClick={() => noyau.open(service.site).catch(() => {})}>Open {name}'s site</Button>}</footer>
@@ -68,22 +106,23 @@ function Service({ service, networks, alone, followed, onState, onOpen }) {
 // The services that publish come first.
 const publishes = ({ can }) => Number(can.includes("publish"));
 
-export const readServices = async (show) => { show((await noyau.get("/connections")).services); };
+export const readServices = (project) => async (show) => { show((await noyau.get(withQuery("/connections", { project }))).services); };
 export const readAccounts = (project) => async (show) => { show((await noyau.get(withQuery("/accounts", { project }))).accounts); };
 
 const readCoverage = (project) => async (show) => { show(await noyau.get(withQuery("/coverage", { project }))); };
 
-export function Connections({ project, refreshed, onChanged, onOpen }) {
-  const { data: services, error, busy, load, setData: setServices } = usePage("connections", readServices, { again: refreshed });
+export function Connections({ project, projects, refreshed, onChanged, onOpen }) {
+  const { data: services, error, busy, load, setData: setServices } = usePage(`connections/${project}`, readServices(project), { again: refreshed });
   const { data: accounts, load: readAgain } = usePage(`accounts/${project}`, readAccounts(project));
   const { data: covered, load: readCovered } = usePage(`coverage/${project}`, readCoverage(project), { again: refreshed });
+  const nameOf = (id) => projects.find((item) => item.id === id)?.name;
   const links = (accounts || []).map((account) => account.links);
   return <div className="stack">
-    <div className="section-head"><div><h2>Connections</h2><p>Services that read the figures of your accounts. Some also publish the posts you schedule. They serve all your projects.</p></div></div>
+    <div className="section-head"><div><h2>Connections</h2><p>Services that read the figures of {nameOf(project)}. Some also publish the posts you schedule. Each project can have its own keys, or use those of another project.</p></div></div>
     {covered?.accounts.length > 0 && <AgentsNotice agents={covered.agents} />}
     {covered?.accounts.length > 0 && <Covered accounts={covered.accounts} agents={covered.agents} />}
     {!services && !error && <div className="panel rows" aria-busy="true" aria-label="Reading the connections"><div className="row"><Skeleton width="45%" /></div></div>}
     {error && <Banner action={<Button busy={busy} onClick={() => load()}>Try again</Button>}>{error}</Banner>}
-    {services && [...services].sort((a, b) => publishes(b) - publishes(a)).map((service) => <Service key={service.id} service={service} networks={covered?.networks || []} alone={services.length === 1} followed={(id) => links.some((item) => item[service.id] === id)} onState={(reply) => { setServices(reply.services); readAgain(); readCovered(); onChanged(); }} onOpen={onOpen} />)}
+    {services && [...services].sort((a, b) => publishes(b) - publishes(a)).map((service) => <Service key={service.id} service={service} project={project} nameOf={nameOf} networks={covered?.networks || []} alone={services.length === 1} followed={(id) => links.some((item) => item[service.connection?.id] === id)} onState={(reply) => { setServices(reply.services); forget(project, ["proposals"]); readAgain(); readCovered(); onChanged(); }} onOpen={onOpen} />)}
   </div>;
 }

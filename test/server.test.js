@@ -152,7 +152,7 @@ test("a busy Zernio is tried again; a plan without analytics still gives interac
   await runSnapshots(ctx, { wait: async (ms) => { waits.push(ms); state.status = null; state.noAnalytics = true; } });
   assert.deepEqual(waits, [20_000]);
   assert.match(Object.values(stored.get("status").accounts)[0].error, /does not include follower counts/);
-  assert.equal(stored.get("status").error, null);
+  assert.deepEqual(stored.get("status").errors, {});
 });
 
 test("an account lost by Zernio says so; an account added during a run is read by the same run", async () => {

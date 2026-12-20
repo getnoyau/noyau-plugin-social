@@ -1484,6 +1484,16 @@ td:first-child {
   flex: none;
   gap: var(--s1);
 }
+.row--wrap .row-actions {
+  gap: var(--s2);
+}
+.rows + .panel-body--first {
+  padding-top: var(--s4);
+  border-top: 1px solid var(--hairline);
+}
+.rows + .rows {
+  border-top: 1px solid var(--hairline);
+}
 .form--inside {
   border-top: 1px solid var(--hairline);
 }
@@ -1639,8 +1649,19 @@ td:first-child {
   .form-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .row:has(.btn--danger) {
+  .row:has(.btn--danger),
+  .row--wrap {
     flex-wrap: wrap;
+  }
+  .row--wrap .row-actions {
+    flex: 1 0 auto;
+    flex-wrap: wrap;
+  }
+  .row--wrap .row-text {
+    flex-basis: 180px;
+  }
+  .row--wrap .row-actions > .btn:not(.btn--icon) {
+    flex: 1;
   }
   .row:has(.btn--danger) .row-actions {
     width: 100%;
