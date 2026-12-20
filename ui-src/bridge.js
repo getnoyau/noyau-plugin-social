@@ -17,10 +17,19 @@ window.addEventListener("message", (event) => {
   else if (data?.type === "noyau:context" && data.context) applyContext(data.context);
 });
 
-function call(type, payload = {}, progress) {
+// A reply that never comes (Noyau restarting, a page replaced under it) must end in an error the page can retry.
+export const READ_MS = 30_000;
+export const WRITE_MS = 150_000;
+export const TIMEOUT_TEXT = "Noyau did not answer. Try again in a moment.";
+const LIMITS = { "noyau:context": READ_MS, "noyau:item": READ_MS, "noyau:core": READ_MS };
+
+// Without a limit: what waits for the user (a file to send or save, a page to open).
+function call(type, payload = {}, progress, limit = LIMITS[type] ?? null) {
   const id = `m${++counter}`;
   return new Promise((resolve, reject) => {
-    pending.set(id, { resolve, reject, progress });
+    const timer = limit && setTimeout(() => { if (pending.delete(id)) reject(Object.assign(new Error(TIMEOUT_TEXT), { status: 504 })); }, limit);
+    const done = (settle) => (value) => { clearTimeout(timer); settle(value); };
+    pending.set(id, { resolve: done(resolve), reject: done(reject), progress });
     window.parent.postMessage({ ...payload, type, id }, "*");
   });
 }
@@ -32,7 +41,7 @@ export function applyContext(context) {
   root.dataset.theme = context.theme === "light" ? "light" : "dark";
 }
 
-const send = (method) => (path, body) => call("noyau:request", { path, method, ...(method === "GET" ? {} : { body }) });
+const send = (method) => (path, body) => call("noyau:request", { path, method, ...(method === "GET" ? {} : { body }) }, undefined, method === "GET" ? READ_MS : WRITE_MS);
 
 export const noyau = {
   context: () => call("noyau:context"),

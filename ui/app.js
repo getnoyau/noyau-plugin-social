@@ -14839,10 +14839,21 @@ Rules:
     else if (data?.type === "noyau:item") openers.forEach((open) => open());
     else if (data?.type === "noyau:context" && data.context) applyContext(data.context);
   });
-  function call(type, payload = {}, progress) {
+  var READ_MS = 3e4;
+  var WRITE_MS = 15e4;
+  var TIMEOUT_TEXT = "Noyau did not answer. Try again in a moment.";
+  var LIMITS = { "noyau:context": READ_MS, "noyau:item": READ_MS, "noyau:core": READ_MS };
+  function call(type, payload = {}, progress, limit = LIMITS[type] ?? null) {
     const id = `m${++counter}`;
     return new Promise((resolve, reject) => {
-      pending.set(id, { resolve, reject, progress });
+      const timer = limit && setTimeout(() => {
+        if (pending.delete(id)) reject(Object.assign(new Error(TIMEOUT_TEXT), { status: 504 }));
+      }, limit);
+      const done = (settle) => (value) => {
+        clearTimeout(timer);
+        settle(value);
+      };
+      pending.set(id, { resolve: done(resolve), reject: done(reject), progress });
       window.parent.postMessage({ ...payload, type, id }, "*");
     });
   }
@@ -14851,7 +14862,7 @@ Rules:
     for (const [name, value] of Object.entries(context.tokens || {})) root.style.setProperty(name, value);
     root.dataset.theme = context.theme === "light" ? "light" : "dark";
   }
-  var send = (method) => (path, body) => call("noyau:request", { path, method, ...method === "GET" ? {} : { body } });
+  var send = (method) => (path, body) => call("noyau:request", { path, method, ...method === "GET" ? {} : { body } }, void 0, method === "GET" ? READ_MS : WRITE_MS);
   var noyau = {
     context: () => call("noyau:context"),
     projects: async () => (await call("noyau:core", { op: "projects.list" })).projects,
@@ -16182,14 +16193,14 @@ Rules:
   var import_react12 = __toESM(require_react(), 1);
 
   // ui-src/post-rules.js
-  var LIMITS = { instagram: 2200, tiktok: 2200, x: 280, youtube: 5e3, facebook: 63206, linkedin: 3e3, threads: 500, telegram: 4096 };
+  var LIMITS2 = { instagram: 2200, tiktok: 2200, x: 280, youtube: 5e3, facebook: 63206, linkedin: 3e3, threads: 500, telegram: 4096 };
   var TELEGRAM_CAPTION = 1024;
   var light = (code) => code <= 4351 || code >= 8192 && code <= 8205 || code >= 8208 && code <= 8223 || code >= 8242 && code <= 8247;
   function textLength(network, text) {
     if (network !== "x") return [...text].length;
     return [...text.replace(/https?:\/\/\S+/g, "x".repeat(23))].reduce((sum, letter) => sum + (light(letter.codePointAt(0)) ? 1 : 2), 0);
   }
-  var textLimit = (network, hasMedia) => network === "telegram" && hasMedia ? TELEGRAM_CAPTION : LIMITS[network];
+  var textLimit = (network, hasMedia) => network === "telegram" && hasMedia ? TELEGRAM_CAPTION : LIMITS2[network];
   var TYPES = { mp4: "video", mov: "video", webm: "video", m4v: "video", avi: "video", gif: "gif", pdf: "document" };
   function mediaType(url) {
     try {
@@ -16204,7 +16215,7 @@ Rules:
   var import_react11 = __toESM(require_react(), 1);
   var BATCH = 6;
   var SIDE2 = 480;
-  var READ_MS = 8e3;
+  var READ_MS2 = 8e3;
   var cache = /* @__PURE__ */ new Map();
   function useThumbs(project, ids) {
     const [, redraw] = (0, import_react11.useState)(0);
@@ -16230,7 +16241,7 @@ Rules:
     if (id && dataUrl) cache.set(id, dataUrl);
   };
   var event = (node, good) => new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error("timeout")), READ_MS);
+    const timer = setTimeout(() => reject(new Error("timeout")), READ_MS2);
     node.addEventListener(good, () => {
       clearTimeout(timer);
       resolve();
