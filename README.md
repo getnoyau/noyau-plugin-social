@@ -144,7 +144,6 @@ npx playwright test --config .plugin-social/e2e/playwright.config.mjs
 | `server.js`, `lib/` | Routes and the daily task, run in Noyau's isolated process. |
 | `ui-src/` | React source of the page. `ui/` is its readable build. |
 | `test/`, `e2e/` | Unit and browser tests. |
-| `vendor/plugin-sdk/` | Copy of `@getnoyau/plugin-sdk` 0.5.0, until that version is on npm. |
 
 ## Licence
 
