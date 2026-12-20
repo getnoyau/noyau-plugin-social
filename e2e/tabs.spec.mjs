@@ -34,6 +34,8 @@ async function control(page) {
     if (state.mode === "down") return route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "The server is away." }) });
     return route.continue().catch(() => {});
   });
+  // Resolves once no request has come for half a second: what the page was already asking is counted before.
+  state.settled = async () => { for (let last = -1; last !== state.asked;) { last = state.asked; await new Promise((resolve) => { setTimeout(resolve, 500); }); } };
   state.set = (mode) => { state.mode = mode; if (mode !== "held") for (const go of state.waiting.splice(0)) go(); };
   return state;
 }
@@ -149,6 +151,7 @@ test("leaving Social for another page of Noyau and coming back keeps it open", a
   await expect(frame.getByRole("button", { name: "Refresh" })).toBeEnabled({ timeout: 20_000 });
   await document.evaluate(() => { window.same = true; window.scrollTo(0, 240); });
   await watch(document);
+  await server.settled();
   const asked = server.asked;
   const menu = page.locator("aside, nav").filter({ has: page.getByRole("button", { name: "Social", exact: true }) }).first();
   await menu.getByRole("button", { name: "Tasks", exact: true }).click();
@@ -228,6 +231,8 @@ test("a first request that never answers ends in Try again, which brings the pag
   await expect(frame.getByRole("alert")).toContainText("Noyau did not answer.", { timeout: 45_000 });
   stalled = false;
   await frame.getByRole("button", { name: "Try again" }).click();
-  await expect(frame.getByRole("region", { name: "All networks, totals" })).toBeVisible({ timeout: 20_000 });
+  // The project shown is the last one chosen, by an earlier test or not: the page is back, without its error.
+  await expect(frame.getByRole("tablist", { name: "Social" })).toBeVisible({ timeout: 20_000 });
+  await expect(frame.getByRole("alert")).toHaveCount(0);
   await context.close();
 });
