@@ -77,7 +77,7 @@ function Proposals({ project, onAdded, onClose }) {
     catch (failure) { setAddError(failure.message); setSaving(false); }
   };
   return <section className="panel" aria-label="Accounts found">
-    <header className="panel-head"><div><h2>Accounts found</h2><p>Profile links in the project's folder and accounts of your connected services. Choose the ones that belong to this project.</p></div></header>
+    <header className="panel-head"><div><h2>Accounts found</h2><p>Profile links in the project's folder, accounts listed by its agents and accounts of your connected services. Choose the ones that belong to this project.</p></div></header>
     {error && <div className="panel-body"><Banner action={<Button busy={busy || saving} onClick={() => (addError ? add() : load())}>Try again</Button>}>{error}</Banner></div>}
     {found?.errors.map((message) => <div key={message} className="panel-body"><Banner tone="warning">{message}</Banner></div>)}
     {!found && !error && <div className="rows" aria-busy="true" aria-label="Searching">{[0, 1, 2].map((index) => <div key={index} className="row"><Skeleton width="45%" /></div>)}</div>}
@@ -85,7 +85,7 @@ function Proposals({ project, onAdded, onClose }) {
     {found && found.proposals.length > 0 && <div className="rows">{found.proposals.map((item) => <label key={keyOf(item)} className="row row--choice">
       <input type="checkbox" checked={chosen.has(keyOf(item))} onChange={() => toggle(keyOf(item))} />
       <NetworkIcon network={item.network} />
-      <span className="row-text"><strong>{at(item.handle)}</strong><span>{[item.label, item.files ? `found in ${item.file}${item.files > 1 ? ` and ${plural(item.files - 1, "other file")}` : ""}` : null, ...item.services.map(({ name, group }) => `in ${name}${group ? `, ${group}` : ""}`)].filter(Boolean).join(" · ")}</span></span>
+      <span className="row-text"><strong>{at(item.handle)}</strong><span>{[item.label, item.files ? `found in ${item.file}${item.files > 1 ? ` and ${plural(item.files - 1, "other file")}` : ""}` : null, item.agents ? "from your agents" : null, ...item.services.map(({ name, group }) => `in ${name}${group ? `, ${group}` : ""}`)].filter(Boolean).join(" · ")}</span></span>
     </label>)}</div>}
     {found?.truncated && <p className="panel-body note">The folder is large: only part of it was searched.</p>}
     <footer className="strip strip--actions"><Button onClick={onClose}>Close</Button>{found?.proposals.length > 0 && <Button kind="primary" busy={saving} disabled={!chosen.size} onClick={add}>{chosen.size ? `Add ${plural(chosen.size, "account")}` : "Add accounts"}</Button>}</footer>
@@ -121,12 +121,12 @@ function ServiceNotice({ accounts, onOpen, onTell }) {
   </Banner>;
 }
 
-export function Accounts({ project, networks, sync, agents, refreshed, onChanged, onOpen }) {
+export function Accounts({ project, networks, sync, agents, fromAgents, refreshed, onChanged, onOpen }) {
   const { data: accounts, error, busy, load, setData: setAccounts, setError } = usePage(`accounts/${project}`, readAccounts(project), { again: `${refreshed}/${sync?.running ? "running" : sync?.finishedAt}` });
   const services = usePage("connections", readServices).data || [];
   const [open, setOpen] = useState(null);
   const [telling, setTelling] = useState(false);
-  // An empty project starts with the search: nothing is added before the user confirms.
+  // An empty project starts with the search: nothing found there is added before the user confirms.
   const offered = useRef(false);
   useEffect(() => {
     if (!accounts || offered.current) return;
@@ -144,7 +144,7 @@ export function Accounts({ project, networks, sync, agents, refreshed, onChanged
   return <div className="stack">
     <div className="section-head"><div><h2>Accounts</h2><p>Social accounts followed for this project.</p></div><div className="actions"><Button icon="search" onClick={() => setOpen("find")}>Find accounts</Button><Button kind={open ? "secondary" : "primary"} icon="plus" onClick={() => setOpen("add")}>Add account</Button></div></div>
     {error && <Banner action={<Button busy={busy} onClick={() => load()}>Try again</Button>}>{error}</Banner>}
-    {accounts?.length > 0 && <AgentsNotice agents={agents} />}
+    {accounts?.length > 0 && <AgentsNotice agents={agents} added={fromAgents} />}
     {accounts && <ServiceNotice accounts={accounts} onOpen={onOpen} onTell={telling ? null : () => setTelling(true)} />}
     {accounts?.length > 0 && telling && <AgentInstructions accounts={accounts} onClose={() => setTelling(false)} />}
     {open === "find" && <Proposals project={project} onAdded={saved} onClose={() => setOpen(null)} />}

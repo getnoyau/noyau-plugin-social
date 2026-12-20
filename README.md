@@ -6,7 +6,7 @@ Only the posts you schedule yourself are published. The plugin never likes, repl
 
 ## What it does
 
-- **Accounts per project**: Instagram, TikTok, X, YouTube, Facebook, LinkedIn, Threads and Telegram. The plugin looks for profile links in the project's folder and proposes them. You confirm what to follow.
+- **Accounts per project**: Instagram, TikTok, X, YouTube, Facebook, LinkedIn, Threads and Telegram. The plugin looks for profile links in the project's folder and proposes them. You confirm what to follow. Accounts that the project's agents [already list](#figures-from-your-agents) are followed from the first opening.
 - **Daily figures**: one snapshot per account and per day, with followers, posts, views or reach, likes, comments, shares and saves. Each figure keeps its source and the time it was read.
 - **Overview**: totals, one card per network, the change over 7 or 30 days, a network filter, charts over 7, 30 or 90 days, and a CSV export.
 - **Calendar**: week and month views with a coloured tag and a filter per network. Write a draft, schedule it, move it or cancel it until it is published. Posts created directly in the connected service are shown too.
@@ -24,7 +24,7 @@ Then open **Social** in the sidebar:
 
 1. Choose a project.
 2. In **Connections**, connect a service. [Zernio](https://zernio.com) reads the figures and publishes; [Buffer](#buffer) publishes and reads the results of its own posts; the [read-only services](#read-only-services) only read. For Zernio, paste an API key. Read access is enough for the figures. To schedule posts, the key also needs write access to posts.
-3. In **Accounts**, confirm the accounts found, or add one by hand. Accounts already in a project are linked to a connected service when the handle is the same; a link you chose, or **Not linked**, is never changed. When two connected services serve the same account, choose which one gives the figures and which one publishes.
+3. In **Accounts**, confirm the accounts found, or add one by hand. A project whose agents already list its accounts starts with them. Accounts already in a project are linked to a connected service when the handle is the same; a link you chose, or **Not linked**, is never changed. When two connected services serve the same account, choose which one gives the figures and which one publishes.
 
 The first figures arrive within a minute. Zernio also gives the last 90 days, so the changes show at once when it has them.
 
@@ -81,6 +81,10 @@ Each one takes a key you create yourself, in **Connections**. Accounts you alrea
 
 Agents or scripts that already collect figures can give them to Social, without any service. They write one JSON file in the project: `.noyau/plugins/noyau-social.json`, 2 MB at most. Social reads it at every update and on **Refresh**, and imports its whole history.
 
+- The first time a project that never had accounts is opened in Social, the accounts of the file that have figures are added and read at once, 50 at most. The page says that they come from the project's agents until you change them.
+- After that, nothing is added by itself, even if you removed every account. Accounts of the file that are not in the project are offered in **Accounts › Find accounts**, marked as coming from your agents; their figures are ignored until you add them.
+- The first opening after an update of the plugin reads the file again without waiting for the next run. Accounts already read that day are not asked again.
+
 When no source has the figures of an account, **Accounts › Have an agent collect them** gives this format as instructions to copy, with the accounts of the project.
 
 ```json
@@ -112,7 +116,7 @@ When no source has the figures of an account, **Accounts › Have an agent colle
 }
 ```
 
-- `network`: `instagram`, `tiktok`, `x`, `youtube`, `facebook`, `linkedin`, `threads` or `telegram`. `handle`: as in **Accounts**; upper and lower case do not matter. Accounts that are not in the project are ignored, never added.
+- `network`: `instagram`, `tiktok`, `x`, `youtube`, `facebook`, `linkedin`, `threads` or `telegram`. `handle`: as in **Accounts**; upper and lower case do not matter.
 - `days`: UTC dates. `followers` is the count on that day. `views`, `reach`, `likes`, `comments`, `shares` and `saves` are what the account gained that day, never running totals. All of them are optional: leave out what is not known, never write 0 instead.
 - A day written again replaces the earlier one. A day taken out of the file stays in the history. The last 400 days are kept.
 - `posts`, optional: the latest known figures of each post, for the audit. `at` is a date with its time, `media` is `video`, `carousel`, `image` or `text`, and `text` is the caption, used for hashtags and advice.

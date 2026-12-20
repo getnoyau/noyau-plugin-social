@@ -103,7 +103,7 @@ function App() {
     {tab === "brand" && <Brand key={project} project={project} refreshed={refreshed} />}
     {tab === "audit" && <Audit key={project} project={project} refreshed={refreshed} onOpen={open} />}
     {tab === "trends" && <Trends key={project} project={project} refreshed={refreshed} />}
-    {tab === "accounts" && <Accounts key={project} project={project} refreshed={refreshed} networks={networks} sync={data?.sync} agents={data?.agents} onChanged={() => load()} onOpen={open} />}
+    {tab === "accounts" && <Accounts key={project} project={project} refreshed={refreshed} networks={networks} sync={data?.sync} agents={data?.agents} fromAgents={data?.fromAgents} onChanged={() => load()} onOpen={open} />}
     {tab === "connections" && <Connections key={project} project={project} refreshed={refreshed} onChanged={() => load()} onOpen={open} />}
   </main>;
 }

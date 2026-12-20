@@ -75,7 +75,7 @@ export function Overview({ data, error, filters, onFilter, onRetry, onOpen, busy
     if (refreshing) return <><p className="note" role="status">Reading the first figures. This takes up to a minute.</p><Loading /></>;
     return <>
       {failed}
-      <AgentsNotice agents={data.agents} />
+      <AgentsNotice agents={data.agents} added={data.fromAgents} />
       {data.connected
         ? <Empty title="No data yet" action={<Button kind="primary" onClick={() => onOpen("accounts")}>Review accounts</Button>}>None of this project's accounts could be read. Link each one to its account in a connected service.</Empty>
         : <Empty title="No data yet" action={<Button kind="primary" onClick={() => onOpen("connections")}>Connect a service</Button>}>Connect a service to read followers and engagement of this project's accounts every day.</Empty>}
@@ -86,7 +86,7 @@ export function Overview({ data, error, filters, onFilter, onRetry, onOpen, busy
   const scope = data.network ? data.networks.find(({ id }) => id === data.network).label : "All networks";
   return <div className="stack">
     {failed}
-    <AgentsNotice agents={data.agents} />
+    <AgentsNotice agents={data.agents} added={data.fromAgents} />
     <div className="toolbar">
       <div className="chips" role="group" aria-label="Network">
         <button type="button" className="chip" aria-pressed={!data.network} onClick={() => onFilter({ network: null })}>All</button>

@@ -24,6 +24,8 @@ async function bench({ connect = true, state = {} } = {}) {
   const items = [{ network: "instagram", handle: "atlas.app", links: { zernio: "acc-instagram" } }, { network: "x", handle: "atlas_hq", links: { zernio: "acc-x" } }, { network: "telegram", handle: "atlas_news" }];
   const { accounts } = await call("POST", "/accounts", { body: { project, items } });
   const [instagram, x, telegram] = accounts.map(({ id }) => id);
+  // The first opening asks for a run of its own: opening.test.js.
+  await call("GET", "/accounts", { query: { project } });
   state.requests.length = 0;
   const body = (change) => ({ project, text: "Hello", accounts: [x], media: [], at: inMs(2 * DAY), timezone: "Europe/Paris", ...change });
   const create = async (change) => (await call("POST", "/posts", { body: body(change) })).post;

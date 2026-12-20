@@ -14739,10 +14739,14 @@
   // ui-src/agents-notice.jsx
   var import_jsx_runtime2 = __toESM(require_jsx_runtime(), 1);
   var DAY = 864e5;
-  function AgentsNotice({ agents }) {
-    if (!agents || !agents.error && !agents.old) return null;
+  function AgentsNotice({ agents, added }) {
+    const line2 = added ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "note", children: "These accounts come from the project's agents." }) : null;
+    if (!agents || !agents.error && !agents.old) return line2;
     const days = Math.floor((Date.now() - agents.updatedAt) / DAY);
-    return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Banner, { tone: "warning", children: agents.error || `The figures from your agents are ${plural(days, "day")} old. Ask them to update ${agents.file}.` });
+    return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
+      line2,
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Banner, { tone: "warning", children: agents.error || `The figures from your agents are ${plural(days, "day")} old. Ask them to update ${agents.file}.` })
+    ] });
   }
 
   // ui-src/agent-instructions.jsx
@@ -15182,7 +15186,7 @@ Rules:
     return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: "panel", "aria-label": "Accounts found", children: [
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("header", { className: "panel-head", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h2", { children: "Accounts found" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { children: "Profile links in the project's folder and accounts of your connected services. Choose the ones that belong to this project." })
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { children: "Profile links in the project's folder, accounts listed by its agents and accounts of your connected services. Choose the ones that belong to this project." })
       ] }) }),
       error && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "panel-body", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Banner, { action: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Button, { busy: busy || saving, onClick: () => addError ? add() : load(), children: "Try again" }), children: error }) }),
       found?.errors.map((message) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "panel-body", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Banner, { tone: "warning", children: message }) }, message)),
@@ -15193,7 +15197,7 @@ Rules:
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(NetworkIcon, { network: item.network }),
         /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "row-text", children: [
           /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("strong", { children: at(item.handle) }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: [item.label, item.files ? `found in ${item.file}${item.files > 1 ? ` and ${plural(item.files - 1, "other file")}` : ""}` : null, ...item.services.map(({ name, group }) => `in ${name}${group ? `, ${group}` : ""}`)].filter(Boolean).join(" \xB7 ") })
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: [item.label, item.files ? `found in ${item.file}${item.files > 1 ? ` and ${plural(item.files - 1, "other file")}` : ""}` : null, item.agents ? "from your agents" : null, ...item.services.map(({ name, group }) => `in ${name}${group ? `, ${group}` : ""}`)].filter(Boolean).join(" \xB7 ") })
         ] })
       ] }, keyOf(item))) }),
       found?.truncated && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "panel-body note", children: "The folder is large: only part of it was searched." }),
@@ -15239,7 +15243,7 @@ Rules:
       onTell && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Button, { onClick: onTell, children: "Have an agent collect them" })
     ] }), children: names.length ? `${new Intl.ListFormat("en").format(names)} ${names.length > 1 ? "give" : "gives"} follower counts only through a connected service. Connect one, or have an agent of the project collect the figures.` : uncounted.length === without.length ? `${new Intl.ListFormat("en").format(uncounted.map(({ handle, label }) => `${at(handle)} (${label})`))}: ${uncounted[0].status.note}. Connect another service for it, or have an agent of the project collect it.` : `No source has the figures of ${plural(without.length, "account")}. Connect another service, or have an agent of the project collect them.` });
   }
-  function Accounts({ project, networks, sync, agents, refreshed, onChanged, onOpen }) {
+  function Accounts({ project, networks, sync, agents, fromAgents, refreshed, onChanged, onOpen }) {
     const { data: accounts, error, busy, load, setData: setAccounts, setError } = usePage(`accounts/${project}`, readAccounts(project), { again: `${refreshed}/${sync?.running ? "running" : sync?.finishedAt}` });
     const services = usePage("connections", readServices).data || [];
     const [open, setOpen] = (0, import_react5.useState)(null);
@@ -15270,7 +15274,7 @@ Rules:
         ] })
       ] }),
       error && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Banner, { action: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Button, { busy, onClick: () => load(), children: "Try again" }), children: error }),
-      accounts?.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(AgentsNotice, { agents }),
+      accounts?.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(AgentsNotice, { agents, added: fromAgents }),
       accounts && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(ServiceNotice, { accounts, onOpen, onTell: telling ? null : () => setTelling(true) }),
       accounts?.length > 0 && telling && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(AgentInstructions, { accounts, onClose: () => setTelling(false) }),
       open === "find" && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Proposals, { project, onAdded: saved, onClose: () => setOpen(null) }),
@@ -16826,7 +16830,7 @@ Rules:
       ] });
       return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(import_jsx_runtime16.Fragment, { children: [
         failed,
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(AgentsNotice, { agents: data.agents }),
+        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(AgentsNotice, { agents: data.agents, added: data.fromAgents }),
         data.connected ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Empty, { title: "No data yet", action: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Button, { kind: "primary", onClick: () => onOpen("accounts"), children: "Review accounts" }), children: "None of this project's accounts could be read. Link each one to its account in a connected service." }) : /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Empty, { title: "No data yet", action: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Button, { kind: "primary", onClick: () => onOpen("connections"), children: "Connect a service" }), children: "Connect a service to read followers and engagement of this project's accounts every day." })
       ] });
     }
@@ -16835,7 +16839,7 @@ Rules:
     const scope = data.network ? data.networks.find(({ id }) => id === data.network).label : "All networks";
     return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "stack", children: [
       failed,
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(AgentsNotice, { agents: data.agents }),
+      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(AgentsNotice, { agents: data.agents, added: data.fromAgents }),
       /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "toolbar", children: [
         /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "chips", role: "group", "aria-label": "Network", children: [
           /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("button", { type: "button", className: "chip", "aria-pressed": !data.network, onClick: () => onFilter({ network: null }), children: "All" }),
@@ -17551,7 +17555,7 @@ Rules:
       tab === "brand" && /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Brand, { project, refreshed }, project),
       tab === "audit" && /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Audit, { project, refreshed, onOpen: open }, project),
       tab === "trends" && /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Trends, { project, refreshed }, project),
-      tab === "accounts" && /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Accounts, { project, refreshed, networks, sync: data?.sync, agents: data?.agents, onChanged: () => load(), onOpen: open }, project),
+      tab === "accounts" && /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Accounts, { project, refreshed, networks, sync: data?.sync, agents: data?.agents, fromAgents: data?.fromAgents, onChanged: () => load(), onOpen: open }, project),
       tab === "connections" && /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Connections, { project, refreshed, onChanged: () => load(), onOpen: open }, project)
     ] });
   }
