@@ -4,6 +4,7 @@ import { addAccounts, byNetwork, linkAccounts, listAccounts, proposals, removeAc
 import { readFile } from "./lib/agents.js";
 import { audit, auditJob, requestAudit } from "./lib/audit.js";
 import { addLogo, readBrand, saveBrand, scanBrand } from "./lib/brand.js";
+import { connect, disconnect, rename, use } from "./lib/connections.js";
 import { coverage } from "./lib/coverage.js";
 import { dashboard } from "./lib/dashboard.js";
 import { runInsights } from "./lib/insights.js";
@@ -12,7 +13,7 @@ import { NETWORKS, NETWORK_IDS } from "./lib/networks.js";
 import { openProject } from "./lib/opening.js";
 import { calendar, cancelPost, createPost, deletePost, getPost, movePost, schedulePost, syncCalendar, updatePost } from "./lib/posts.js";
 import { profile, profiles, syncProfile, thumbs } from "./lib/profile.js";
-import { connect, connections, disconnect } from "./lib/providers/index.js";
+import { services } from "./lib/services.js";
 import { readStatus, requestRun, runSnapshots } from "./lib/sync.js";
 import { addFollow, fillTrends, readNiche, refreshTrends, removeFollow, saveTopics, trends, trendsJob } from "./lib/trends.js";
 import { watchPosts } from "./lib/watch.js";
@@ -24,9 +25,10 @@ async function accountRows(ctx, project) {
   return byNetwork(accounts).map((account) => ({ ...account, label: NETWORKS[account.network].label, status: status.accounts[account.id] || null }));
 }
 
-// A service came or went: the accounts already followed are linked to it, then read again.
-async function servicesChanged(ctx, reply) {
-  await linkAccounts(ctx, reply.services.filter(({ connected }) => connected));
+// A connection came or went, or a project chose another: the accounts already followed are linked to it, then read again.
+async function servicesChanged(ctx, project) {
+  const reply = await services(ctx, project);
+  await linkAccounts(ctx, reply.services.filter(({ connected }) => connected).map(({ connection, accounts }) => ({ id: connection.id, accounts })));
   await requestRun(ctx);
   return reply;
 }
@@ -67,7 +69,7 @@ const routes = {
     await removeAccount(ctx, query.project, params.id);
     return { accounts: await accountRows(ctx, query.project) };
   },
-  "GET /proposals": ({ query }, ctx) => proposals(ctx, query.project, connections(ctx), readFile(ctx, query.project)),
+  "GET /proposals": ({ query }, ctx) => proposals(ctx, query.project, services(ctx, query.project), readFile(ctx, query.project)),
 
   "GET /calendar": ({ query }, ctx) => calendar(ctx, query),
   "POST /calendar/sync": ({ body }, ctx) => syncCalendar(ctx, body || {}),
@@ -107,9 +109,12 @@ const routes = {
   "DELETE /trends/follows/:id": ({ params, query }, ctx) => removeFollow(ctx, query.project, params.id),
 
   "GET /coverage": ({ query }, ctx) => coverage(ctx, query.project),
-  "GET /connections": (_request, ctx) => connections(ctx),
-  "PUT /connections/:id": async ({ params, body }, ctx) => servicesChanged(ctx, await connect(ctx, params.id, body?.key)),
-  "DELETE /connections/:id": async ({ params }, ctx) => servicesChanged(ctx, await disconnect(ctx, params.id)),
+  // `:id` is a service, whose first connection is meant, or one of its connections.
+  "GET /connections": ({ query }, ctx) => services(ctx, query.project),
+  "PUT /connections/:id": async ({ params, body }, ctx) => { await connect(ctx, params.id, body || {}); return servicesChanged(ctx, body.project); },
+  "PATCH /connections/:id": async ({ params, body }, ctx) => { await rename(ctx, params.id, body?.name); return services(ctx, body.project); },
+  "DELETE /connections/:id": async ({ params, query }, ctx) => { await disconnect(ctx, params.id); return servicesChanged(ctx, query.project); },
+  "PUT /connections/:id/use": async ({ params, body }, ctx) => { await use(ctx, params.id, body || {}); return servicesChanged(ctx, body.project); },
 };
 
 export default definePlugin({

@@ -115,7 +115,10 @@ export function store(url, headers, state, body) {
 }
 
 // Answers { status, body } for a request. `state` lets a test change the key, the accounts or force an error.
+// `state.others` holds other Zernio accounts, each behind its own key with its own accounts, posts and requests.
 export function answer(method, url, headers, state = {}, body = "") {
+  const other = state.others?.[String(headers.authorization).slice("Bearer ".length)];
+  if (other) return answer(method, url, { ...headers, authorization: `Bearer ${KEY}` }, other, body);
   state.requests?.push(`${method} ${url.pathname}`);
   if (url.hostname.endsWith(".r2.cloudflarestorage.com")) return store(url, headers, state, body);
   if (method !== "GET" && !/^\/v2\/(?:posts|media)/.test(url.pathname)) return reply(405, { error: { code: "method_not_allowed" } });

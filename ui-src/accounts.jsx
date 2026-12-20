@@ -14,6 +14,8 @@ const keyOf = ({ network, handle }) => `${network}/${handle}`;
 const BY_HANDLE = "handle";
 // Pages that only ask for accounts as long as there are none.
 const NEED_ACCOUNTS = ["dashboard", "calendar", "profiles", "audit"];
+// The link of an account names the connection this project uses, not only its service.
+const linkIn = (links, service) => links[service.connection?.id];
 const USES = { stats: "Figures from", publish: "Publish with" };
 
 function AccountForm({ project, account, networks, services, agents, onSaved, onCancel }) {
@@ -26,12 +28,12 @@ function AccountForm({ project, account, networks, services, agents, onSaved, on
   const usable = services.filter((service) => service.connected && service.networks.includes(network));
   const optionsOf = (service) => (service.byHandle ? [{ id: BY_HANDLE, handle: "" }] : service.accounts.filter((item) => item.network === network));
   const link = (service, id) => {
-    setLinks((before) => ({ ...before, [service.id]: id || null }));
+    setLinks((before) => ({ ...before, [service.connection.id]: id || null }));
     const chosen = optionsOf(service).find((item) => item.id === id);
     if (chosen?.handle && !handle.trim()) setHandle(chosen.handle);
   };
   // Asked only when two connected services can do the same work for this account.
-  const choices = Object.entries(USES).map(([use, label]) => ({ use, label, able: usable.filter(({ id, can }) => links[id] && can.includes(use)) })).filter(({ able }) => able.length > 1);
+  const choices = Object.entries(USES).map(([use, label]) => ({ use, label, able: usable.filter((service) => linkIn(links, service) && service.can.includes(use)) })).filter(({ able }) => able.length > 1);
   const save = async (event) => {
     event.preventDefault();
     setSaving(true);
@@ -45,7 +47,7 @@ function AccountForm({ project, account, networks, services, agents, onSaved, on
     <div className="form-grid">
       <Field label="Network">{(props) => <select {...props} value={network} onChange={(event) => { setNetwork(event.target.value); setLinks({}); setPrefer({}); }}>{networks.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}</select>}</Field>
       <Field label="Handle or profile link" error={error}>{(props) => <input {...props} type="text" value={handle} onChange={(event) => setHandle(event.target.value)} placeholder="@atlas" autoCapitalize="none" autoCorrect="off" spellCheck="false" />}</Field>
-      {usable.map((service) => { const options = optionsOf(service); return <Field key={service.id} label={`${service.name} account`} hint={options.length ? undefined : `No account of this network in ${service.name}`}>{(props) => <select {...props} value={links[service.id] || ""} onChange={(event) => link(service, event.target.value)} disabled={!options.length}><option value="">Not linked</option>{options.map((item) => <option key={item.id} value={item.id}>{item.handle ? at(item.handle) : "Linked by handle"}{item.group ? ` · ${item.group}` : ""}</option>)}</select>}</Field>; })}
+      {usable.map((service) => { const options = optionsOf(service); return <Field key={service.id} label={`${service.name} account`} hint={options.length ? undefined : `No account of this network in ${service.name}`}>{(props) => <select {...props} value={linkIn(links, service) || ""} onChange={(event) => link(service, event.target.value)} disabled={!options.length}><option value="">Not linked</option>{options.map((item) => <option key={item.id} value={item.id}>{item.handle ? at(item.handle) : "Linked by handle"}{item.group ? ` · ${item.group}` : ""}</option>)}</select>}</Field>; })}
       {choices.map(({ use, label, able }) => <Field key={use} label={label}>{(props) => <select {...props} value={able.some(({ id }) => id === prefer[use]) ? prefer[use] : able[0].id} onChange={(event) => setPrefer((before) => ({ ...before, [use]: event.target.value }))}>{able.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}</select>}</Field>)}
     </div>
     {account?.status?.source === "agents" && agents?.source && <p className="note">Figures written by {agents.source}.</p>}
@@ -94,9 +96,9 @@ function Proposals({ project, onAdded, onClose }) {
 function AccountRow({ account, services, onEdit, onRemove }) {
   const [asking, setAsking] = useState(false);
   const { status } = account;
-  const own = services.filter(({ id }) => account.links[id]);
-  const connected = own.filter((service) => service.connected);
-  const linked = connected.length ? `${connected.map(({ name, paid }) => `${name === account.label ? "Official API" : name}${paid ? ", billed per read" : ""}`).join(" and ")}${status?.partial ? ", some figures missing" : status?.code === "no-followers" ? ", no follower count" : ""}` : own.length ? `${own[0].name} not connected` : status?.source === "agents" ? "From your agents" : status?.note || "Public page";
+  const connected = services.filter((service) => service.connected && linkIn(account.links, service));
+  const gone = services.filter((service) => !service.connected && Object.keys(account.links).some((id) => id.split(".")[0] === service.id));
+  const linked = connected.length ? `${connected.map(({ name, paid }) => `${name === account.label ? "Official API" : name}${paid ? ", billed per read" : ""}`).join(" and ")}${status?.partial ? ", some figures missing" : status?.code === "no-followers" ? ", no follower count" : ""}` : gone.length ? `${gone[0].name} not connected` : status?.source === "agents" ? "From your agents" : status?.note || "Public page";
   return <li className="row">
     <NetworkIcon network={account.network} size={18} />
     <div className="row-text"><strong>{at(account.handle)}</strong><span>{account.label} · {linked}</span>{status?.error && <span className="row-error">{status.error}</span>}</div>
@@ -122,7 +124,7 @@ function ServiceNotice({ accounts, onOpen, onTell }) {
 
 export function Accounts({ project, networks, sync, agents, fromAgents, refreshed, onChanged, onOpen }) {
   const { data: accounts, error, busy, load, setData: setAccounts, setError } = usePage(`accounts/${project}`, readAccounts(project), { again: `${refreshed}/${sync?.running ? "running" : sync?.finishedAt}` });
-  const services = usePage("connections", readServices).data || [];
+  const services = usePage(`connections/${project}`, readServices(project)).data || [];
   const [open, setOpen] = useState(null);
   const [telling, setTelling] = useState(false);
   // An empty project starts with the search: nothing found there is added before the user confirms.

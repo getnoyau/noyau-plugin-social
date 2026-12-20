@@ -14,7 +14,7 @@ Only the posts you schedule yourself are published. The plugin never likes, repl
 - **Brand**: the art direction of the project: colours with their contrast ratios, fonts, logos and avatars, tone, writing rules and examples of posts to write or to avoid. The first opening fills it from the project's folder, its [brand documents](#brand-documents) first; you change everything afterwards.
 - **Audit**: your last 20 posts ranked by engagement, reach or time, the formats, times and hashtags that work, and at least 3 recommendations written by the AI of your Noyau account every week. Each one shows the figures behind it.
 - **Trends**: subjects and ways of posting, hashtags and sounds of the project's niche, read every day. The topics come from the [brand documents](#niche) or from you: up to 6, with up to 10 competitors or media to follow. Each trend shows its date and links to the posts it comes from.
-- **Connections**: the services that read figures and publish: [Zernio](https://zernio.com) for every network, [Buffer](#buffer) to publish and read the results of its posts, and [official read-only sources](#read-only-services) for Instagram, Facebook, YouTube and X. [Others can be added](#add-a-service).
+- **Connections**: the services that read figures and publish: [Zernio](https://zernio.com) for every network, [Buffer](#buffer) to publish and read the results of its posts, and [official read-only sources](#read-only-services) for Instagram, Facebook, YouTube and X. Each project has [its own keys, or shares those of another](#connections-per-project). [Others can be added](#add-a-service).
 
 ## Install
 
@@ -37,6 +37,19 @@ The first figures arrive within a minute. Zernio also gives the last 90 days, so
 | Public profile page | Accounts that are not linked: the follower count only, when the site shows it and its `robots.txt` allows reading. In practice, Telegram channels and groups, TikTok profiles and most YouTube channels. |
 
 Instagram, Facebook, Threads and LinkedIn do not allow their public pages to be read this way, and some YouTube channel pages are too large. Link those accounts to a connected service, or let your agents write their figures: **Accounts** gives ready-made instructions to copy for them. The plugin never signs in to a network and never works around a protection.
+
+## Connections per project
+
+A service can hold several connections, each with its own key and name. **Connections** shows what the chosen project uses:
+
+- **The first key** of a service serves every project that does not choose. Tick **Use this key for this project only** to keep it for one.
+- **Add a separate key** gives the project its own connection. **Use for this project** takes, in one click, the one of another project. **Stop using** leaves the project without one.
+- A project reads figures, posts and trends, and publishes, only through the connection it uses. Accounts are linked again by their handle when it changes.
+- A scheduled post stays with the connection that holds it, even after a change. It can still be moved or cancelled in the calendar.
+- **Disconnect** deletes the key, and names the other projects that lose it. They are never moved to another key.
+- A connection is named after its first account; you can rename it. Social keeps 20 keys at most.
+
+An agent that connects a service without naming a project sets the first key. The route `PUT /connections/<service>` also takes `project`: the key is then for that project alone.
 
 ## Buffer
 
@@ -72,7 +85,7 @@ Each one takes a key you create yourself, in **Connections**. Accounts you alrea
 | TwitterAPIs | API key of [twitterapis.com](https://twitterapis.com), which bills each read. | The same, without the number of posts. |
 
 - **Instagram tokens** last 60 days. Social renews them 10 days ahead and keeps the new one sealed. When a token has ended, the account says so.
-- **Billed reads**: an account is read once a day at most. **Refresh**, or the same account in another project, shows the last answer for 20 hours.
+- **Billed reads**: an account is read once a day at most. **Refresh**, or the same account in another project with the same key, shows the last answer for 20 hours.
 - **Figures of a day**: Facebook, YouTube, X and TwitterAPIs only give the running total of each post. Social compares two readings, so views, likes and comments start on the second day, and count on the day they were read. A post that is too old to be in the last ones read is no longer counted.
 - YouTube channels with an old `youtube.com/c/` address must be entered with their @handle. Hidden subscriber counts stay unknown.
 - When one figure cannot be read, the others are kept and the account says that some are missing.
