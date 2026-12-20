@@ -127,6 +127,8 @@ test("Zernio failures keep the saved figures and say what to do, without Zernio'
   const { state, call, connect } = bench();
   await connect();
   await call("POST", "/accounts", { body: { project, items: linked } });
+  // The first opening asks for a run of its own: opening.test.js.
+  await call("GET", "/dashboard", { query: { project } });
   state.status = 500;
   await call("POST", "/refresh");
   const board = await call("GET", "/dashboard", { query: { project } });

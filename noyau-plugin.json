@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "noyau-social",
   "name": "Social",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Followers, publishing calendar and profile preview for the social accounts of each project. Only publishes the posts you schedule.",
   "author": { "name": "Noyau" },
   "license": "MIT",
@@ -30,6 +30,8 @@
     "network:www.googleapis.com",
     "network:api.x.com",
     "network:api.twitterapis.com",
+    "network:api.buffer.com",
+    "network:uploads.buffer.com",
     "network:media.zernio.com",
     "network:*.r2.cloudflarestorage.com",
     "network:*.cdninstagram.com",
@@ -46,7 +48,8 @@
       { "id": "facebook", "title": "Facebook", "route": "PUT /connections/facebook", "field": "key" },
       { "id": "youtube", "title": "YouTube", "route": "PUT /connections/youtube", "field": "key" },
       { "id": "x", "title": "X", "route": "PUT /connections/x", "field": "key" },
-      { "id": "twitterapis", "title": "TwitterAPIs", "route": "PUT /connections/twitterapis", "field": "key" }
+      { "id": "twitterapis", "title": "TwitterAPIs", "route": "PUT /connections/twitterapis", "field": "key" },
+      { "id": "buffer", "title": "Buffer", "route": "PUT /connections/buffer", "field": "key" }
     ],
     "views": [
       { "id": "social", "title": "Social", "subtitle": "Followers, engagement and publishing", "icon": "app", "nav": "sidebar", "kind": "frame", "entry": "ui/index.html" }

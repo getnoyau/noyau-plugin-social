@@ -79,10 +79,11 @@ function App() {
   const ready = Boolean(projects);
   useEffect(() => { if (!ready) return undefined; opened.current(); return noyau.onItem(() => opened.current()); }, [ready]);
   const refresh = async () => {
-    setRefreshed((before) => before + 1);
     setAsking(true);
     setRefreshError("");
     try { await noyau.post("/refresh"); await load(); } catch (failure) { setRefreshError(failure.message); }
+    // Only now: a service that keeps its last answer reads again after a refresh was asked.
+    setRefreshed((before) => before + 1);
     setAsking(false);
   };
 
@@ -102,7 +103,7 @@ function App() {
     {tab === "brand" && <Brand key={project} project={project} refreshed={refreshed} />}
     {tab === "audit" && <Audit key={project} project={project} refreshed={refreshed} onOpen={open} />}
     {tab === "trends" && <Trends key={project} project={project} refreshed={refreshed} />}
-    {tab === "accounts" && <Accounts key={project} project={project} refreshed={refreshed} networks={networks} sync={data?.sync} agents={data?.agents} onChanged={() => load()} onOpen={open} />}
+    {tab === "accounts" && <Accounts key={project} project={project} refreshed={refreshed} networks={networks} sync={data?.sync} agents={data?.agents} fromAgents={data?.fromAgents} onChanged={() => load()} onOpen={open} />}
     {tab === "connections" && <Connections key={project} project={project} refreshed={refreshed} onChanged={() => load()} onOpen={open} />}
   </main>;
 }

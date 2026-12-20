@@ -1,12 +1,14 @@
 // Social: figures and publishing calendar of each project's social accounts.
 import { definePlugin } from "@getnoyau/plugin-sdk";
 import { addAccounts, linkAccounts, listAccounts, proposals, removeAccount, updateAccount } from "./lib/accounts.js";
+import { readFile } from "./lib/agents.js";
 import { audit, auditJob, requestAudit } from "./lib/audit.js";
 import { addLogo, readBrand, saveBrand, scanBrand } from "./lib/brand.js";
 import { dashboard } from "./lib/dashboard.js";
 import { runInsights } from "./lib/insights.js";
 import { addMedia } from "./lib/media.js";
 import { NETWORKS, NETWORK_IDS } from "./lib/networks.js";
+import { openProject } from "./lib/opening.js";
 import { calendar, cancelPost, createPost, deletePost, getPost, movePost, schedulePost, syncCalendar, updatePost } from "./lib/posts.js";
 import { profile, profiles, syncProfile, thumbs } from "./lib/profile.js";
 import { connect, connections, disconnect } from "./lib/providers/index.js";
@@ -37,11 +39,17 @@ const answer = (handler) => async (request, ctx) => {
   }
 };
 
+// Whichever page shows a project first opens it.
+const opening = (path, handler) => (path.startsWith("GET ") ? async (request, ctx) => {
+  if (request.query?.project) await openProject(ctx, request.query.project);
+  return handler(request, ctx);
+} : handler);
+
 const routes = {
   "GET /prefs": async (_request, ctx) => ({ project: (await ctx.storage.get(PREFS))?.project || null, networks: NETWORK_IDS.map((id) => ({ id, label: NETWORKS[id].label })) }),
   "PUT /prefs": async ({ body }, ctx) => { await ctx.storage.set(PREFS, { project: String(body?.project || "").slice(0, 80) }); return { ok: true }; },
   "GET /dashboard": ({ query }, ctx) => dashboard(ctx, query),
-  "POST /refresh": async (_request, ctx) => { await requestRun(ctx, { force: true }); return { ok: true }; },
+  "POST /refresh": async (_request, ctx) => { await ctx.storage.set("refreshed", { at: Date.now() }); await requestRun(ctx, { force: true }); return { ok: true }; },
 
   "GET /accounts": async ({ query }, ctx) => ({ accounts: await accountRows(ctx, query.project) }),
   "POST /accounts": async ({ body }, ctx) => {
@@ -58,7 +66,7 @@ const routes = {
     await removeAccount(ctx, query.project, params.id);
     return { accounts: await accountRows(ctx, query.project) };
   },
-  "GET /proposals": ({ query }, ctx) => proposals(ctx, query.project, connections(ctx)),
+  "GET /proposals": ({ query }, ctx) => proposals(ctx, query.project, connections(ctx), readFile(ctx, query.project)),
 
   "GET /calendar": ({ query }, ctx) => calendar(ctx, query),
   "POST /calendar/sync": ({ body }, ctx) => syncCalendar(ctx, body || {}),
@@ -97,6 +105,6 @@ const routes = {
 };
 
 export default definePlugin({
-  routes: Object.fromEntries(Object.entries(routes).map(([path, handler]) => [path, answer(handler)])),
+  routes: Object.fromEntries(Object.entries(routes).map(([path, handler]) => [path, answer(opening(path, handler))])),
   schedules: { snapshots: (ctx) => runSnapshots(ctx), posts: (ctx) => watchPosts(ctx), insights: (ctx) => runInsights(ctx, [auditJob, trendsJob]) },
 });
