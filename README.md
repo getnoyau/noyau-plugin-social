@@ -11,7 +11,7 @@ Only the posts you schedule yourself are published. The plugin never likes, repl
 - **Overview**: totals, one card per network, the change over 7 or 30 days, a network filter, charts over 7, 30 or 90 days, and a CSV export.
 - **Calendar**: week and month views with a coloured tag and a filter per network. Write a draft, schedule it, move it or cancel it until it is published. Posts created directly in the connected service are shown too.
 - **Preview**: your Instagram grid or TikTok profile as it is now, next to what it becomes with the planned posts. Drag a planned post to change its place, then save the new times to the calendar.
-- **Brand**: the art direction of the project: colours with their contrast ratios, fonts, logos and avatars, tone, writing rules and examples of posts to write or to avoid. The first opening fills it from the project's folder; you change everything afterwards. Reading the folder again only adds what is new.
+- **Brand**: the art direction of the project: colours with their contrast ratios, fonts, logos and avatars, tone, writing rules and examples of posts to write or to avoid. The first opening fills it from the project's folder, its [brand documents](#brand-documents) first; you change everything afterwards.
 - **Audit**: your last 20 posts ranked by engagement, reach or time, the formats, times and hashtags that work, and at least 3 recommendations written by the AI of your Noyau account every week. Each one shows the figures behind it.
 - **Trends**: subjects and ways of posting, hashtags and sounds of the project's niche, read every day. Choose up to 6 topics, and up to 10 competitors or media to follow. Each trend shows its date and links to the posts it comes from.
 - **Connections**: the services that read figures and publish: [Zernio](https://zernio.com) for every network, [Buffer](#buffer) to publish and read the results of its posts, and [official read-only sources](#read-only-services) for Instagram, Facebook, YouTube and X. [Others can be added](#add-a-service).
@@ -125,6 +125,45 @@ When no source has the figures of an account, **Accounts › Have an agent colle
 
 Write the file somewhere else first, then rename it into place, so that Social never reads half of it. After 3 days without a change, Social says that the figures are old.
 
+## Brand documents
+
+The **Brand** page is filled from the Markdown or text documents that describe the brand, such as `brand.md`, `brand-guide.md`, `style-guide.md` or `charte.md`, then from the project's style sheets. Headings, in English or French, say what each part is:
+
+```markdown
+# Atlas brand
+
+## Tone of voice
+Calm and direct.
+
+## Writing rules
+- One idea per post
+
+## Do
+- Show the product in the first second
+
+## Avoid
+- Promise what is not released
+
+## Fonts
+- **Space Grotesk** (500, 700): titles
+
+## Colours
+
+### Logo
+- Violet `#7c3aed`
+- `#e2be70`
+
+### Dark theme
+`#111315` `#f7f5f0`
+```
+
+- **Texts** follow the documents until you edit them. A text you changed or emptied is never touched again.
+- **Colours**: every `#RRGGBB` under a colours heading, 100 at most, grouped by sub-heading. The other words of the line are its name. A colour written in two groups is kept in the first one.
+- **Fonts**: `- **Family** (weights): use` under a fonts heading.
+- What you remove does not come back. What you add stays.
+- The folder is read again when you open the page, if the last reading is more than a day old or the plugin was updated. **Read again** does it at once.
+- Noyau gives Social 4 documents at most, with the first 12,000 characters of each.
+
 ## How the figures are computed
 
 - **Change in followers**: the latest snapshot against the one 7 or 30 days earlier. When that day is missing, the nearest earlier snapshot is used. Without one, no change is shown.
@@ -137,7 +176,7 @@ Write the file somewhere else first, then rename it into place, so that Social n
 - It reads the posts of the last 90 days from the connected service, once a day after you first open the page. Promoted posts are left out.
 - **Engagement**: likes, comments, shares and saves of a post, divided by its views, or by the people reached when the network gives no views. **vs usual** compares it with the median post of the same account, so that networks can be ranked together.
 - Posts less than two days old are ranked and marked as still growing, but do not count in the formats, times and hashtags. A group of fewer than 3 posts is marked as too small.
-- Recommendations need 5 posts with figures. The AI receives the figures above and the start of each post, plus the tone and rules of the Brand page. A recommendation that does not cite one of these figures is not shown.
+- Recommendations need 5 posts with figures. The AI receives the figures above and the start of each post, plus the tone, rules, examples and colours of the Brand page. A recommendation that does not cite one of these figures is not shown.
 
 ## Where the trends come from
 
