@@ -217,9 +217,10 @@ A service that publishes may also have:
 
 `links`, given to `upload`, holds the service's ids of the accounts the file is for.
 
-An error shown to the user has a `statusCode` and a `code`: `key`, `access`, `busy`, `down`, or `unsure` when a write may or may not have worked. Never include the service's own text: it can hold private details. Three more fields, all optional:
+An error shown to the user has a `statusCode` and a `code`: `key`, `access`, `busy`, `down`, or `unsure` when a write may or may not have worked. Never include the service's own text: it can hold private details. Four more fields, all optional:
 
 - `issues`, `[{ network, message }]`: why each network refused the post, when the service only checks it on arrival.
+- `reason`, on `unsure`: the error the service did give, shown before the advice to check the calendar.
 - `explained: true`, on `busy`: the message says what happened and is shown in the calendar.
 - `known`, on an error of `list`: the posts of its last answer, shown meanwhile.
 
