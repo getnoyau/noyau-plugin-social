@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { noyau, withQuery } from "./bridge.js";
 import { DateTime } from "./date-time.jsx";
 import { dayKey, longDay, proposedTime, timeOf } from "./dates.js";
-import { count } from "./format.js";
+import { at as named, count } from "./format.js";
 import { MediaFields, Picture, sendFiles } from "./media-fields.jsx";
 import { NetworkMark, NetworkTag } from "./network-tag.jsx";
 import { STATUS, textLength, textLimit } from "./post-rules.js";
@@ -11,7 +11,8 @@ import { useThumbs } from "./thumbs.js";
 import { Banner, Button, Field } from "./ui.jsx";
 
 const OPTIONS = { tiktok: "inbox", title: "", visibility: "public" };
-const at = (handle) => (handle ? (handle.includes("/") ? handle.replace(/^.*\//, "") : `@${handle}`) : "");
+const at = (handle) => (handle ? named(handle) : "");
+const KINDS = { video: "Video", carousel: "Carousel", image: "Image" };
 const FIELDS = ["accounts", "text", "media", "at", "consent"];
 
 function Dialog({ label, onClose, children }) {
@@ -152,9 +153,10 @@ function Details({ project, post, onCopy, onSaved, onClose }) {
     <div className="dialog-body">
       {error && <Banner>{error}</Banner>}
       {post.note && <Banner tone="warning">{post.note}</Banner>}
-      {post.external && <p className="note">Created in {post.service}. Change or cancel it there.</p>}
+      {post.agents ? <p className="note">{post.status === "automatic" ? `${post.automation ? `Published by “${post.automation}”, an automation` : "Published by an automation"} of this project. Change or stop it there.` : "Read from the file of this project's agents."}</p> : post.external && <p className="note">Created in {post.service}. Change or cancel it there.</p>}
       <p className="note">{longDay(dayKey(time))} at {timeOf(time)}</p>
       {post.text && <p className="post-body">{post.text}</p>}
+      {post.agents && KINDS[post.format] && <p className="note">{KINDS[post.format]}</p>}
       {post.media.length > 0 && <ul className="files">{post.media.map(({ url, name, type, thumb }) => <li key={url}><Picture src={thumbs.get(thumb)} kind={type} /><button type="button" className="link" onClick={() => open(url)}>{name || fileName(url)}</button></li>)}</ul>}
       <ul className="results" aria-label="Networks">{post.targets.map((target, index) => <li key={index}>
         <NetworkTag network={target.network}>{target.label}</NetworkTag><span className="result-text"><span>{at(target.handle)}</span>{target.status && <span className={target.status === "failed" ? "field-error" : "note"}>{RESULT[target.status] || ""}{target.error ? `: ${target.error}` : ""}</span>}</span>
@@ -163,7 +165,7 @@ function Details({ project, post, onCopy, onSaved, onClose }) {
     </div>
     <footer className="dialog-foot">{asking
       ? <><p>Delete this post from the calendar?</p><Button onClick={() => setAsking(false)}>Keep it</Button><Button kind="danger" busy={busy} onClick={remove}>Delete</Button></>
-      : <>{removable && <Button kind="ghost" icon="trash" label="Delete from the calendar" onClick={() => setAsking(true)} />}<span className="spacer" /><Button onClick={() => onCopy(post)}>Copy to a new post</Button></>}</footer>
+      : <>{removable && <Button kind="ghost" icon="trash" label="Delete from the calendar" onClick={() => setAsking(true)} />}<span className="spacer" />{post.link && <Button onClick={() => open(post.link)}>Open link</Button>}<Button onClick={() => onCopy(post)}>Copy to a new post</Button></>}</footer>
   </Dialog>;
 }
 

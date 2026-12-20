@@ -247,6 +247,15 @@ a.outside:hover > span {
   display: grid;
   gap: var(--s2);
 }
+.niche-from {
+  display: grid;
+  gap: var(--s2);
+}
+.niche-from ul {
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
 .chips--wrap {
   flex-wrap: wrap;
 }
@@ -1255,6 +1264,31 @@ input[type=checkbox] {
   letter-spacing: -.02em;
   font-variant-numeric: tabular-nums;
 }
+.card-accounts {
+  display: grid;
+  gap: 4px;
+  padding: 0 var(--s4) var(--s3);
+  font-size: var(--xs);
+  color: var(--muted);
+}
+.card-accounts li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s3);
+  min-width: 0;
+}
+.card-accounts span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.card-accounts strong {
+  flex: none;
+  color: var(--ink);
+  font-weight: var(--medium);
+  font-variant-numeric: tabular-nums;
+}
 .card-share {
   display: grid;
   gap: 6px;
@@ -1348,6 +1382,9 @@ input[type=checkbox] {
   stroke: var(--surface);
   stroke-width: 2;
 }
+.chart-note {
+  margin-top: var(--s2);
+}
 .chart-tip {
   position: absolute;
   top: 4px;
@@ -1436,6 +1473,11 @@ td:first-child {
 }
 .row-text .row-error {
   color: var(--bad);
+}
+.row-date {
+  flex: none;
+  text-align: right;
+  font-size: var(--xs);
 }
 .row-actions {
   display: flex;

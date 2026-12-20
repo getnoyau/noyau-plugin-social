@@ -2,8 +2,9 @@
 import { useEffect, useState } from "react";
 import { noyau, withQuery } from "./bridge.js";
 import { dateOf, dayKey, daysOf, longDay, move, timeOf, titleOf, weekday, windowOf } from "./dates.js";
-import { plural } from "./format.js";
+import { at, plural } from "./format.js";
 import { useChoice, usePage } from "./kept.js";
+import { NetworkFilter, severalOf } from "./network-filter.jsx";
 import { NetworkMark } from "./network-tag.jsx";
 import { PostEditor } from "./post-editor.jsx";
 import { STATUS } from "./post-rules.js";
@@ -13,7 +14,7 @@ const MODES = [{ value: "week", label: "Week" }, { value: "month", label: "Month
 const CELL_POSTS = 3;
 const SYNC_MS = 60_000;
 const NARROW = "(max-width: 759px)";
-const STATUS_ICON = { published: "check", failed: "alert", cancelled: "close", draft: "edit", publishing: "refresh", approval: "clock" };
+const STATUS_ICON = { published: "check", failed: "alert", cancelled: "close", draft: "edit", publishing: "refresh", approval: "clock", automatic: "auto" };
 
 function useNarrow() {
   const [narrow, setNarrow] = useState(() => matchMedia(NARROW).matches);
@@ -27,24 +28,27 @@ function useNarrow() {
 }
 
 const networksOf = (post) => [...new Map(post.targets.map((target) => [target.network, target.label])).entries()].map(([id, label]) => ({ id, label }));
-const summaryOf = (post) => post.text.replace(/\s+/g, " ").trim() || plural(post.media.length, "file");
+const summaryOf = (post) => post.text.replace(/\s+/g, " ").trim() || (post.media.length ? plural(post.media.length, "file") : "Post without text");
 const stateOf = (post) => (post.unsure ? "Not confirmed" : STATUS[post.status]);
 
-function PostButton({ post, detailed = false, onOpen }) {
+// `several`: the networks whose accounts have to be told apart.
+function PostButton({ post, several, detailed = false, onOpen }) {
   const networks = networksOf(post);
   const time = post.at ? timeOf(new Date(post.at)) : null;
+  const handles = post.targets.filter(({ network, handle }) => handle && several.has(network)).map(({ handle }) => at(handle)).join(", ");
   const icon = post.unsure ? "alert" : STATUS_ICON[post.status];
   return <button type="button" className={`post${detailed ? " post--detailed" : ""}`} data-status={post.unsure ? "unsure" : post.status} data-network={networks[0]?.id}
-    aria-label={[time, summaryOf(post), networks.map(({ label }) => label).join(" and "), stateOf(post)].filter(Boolean).join(", ")} onClick={() => onOpen(post)}>
+    aria-label={[time, summaryOf(post), networks.map(({ label }) => label).join(" and "), handles, stateOf(post)].filter(Boolean).join(", ")} onClick={() => onOpen(post)}>
     <span className="post-head">{networks.length ? networks.map(({ id }) => <NetworkMark key={id} network={id} />) : <span className="mark" />}{time && <time>{time}</time>}{icon && <span className="post-state"><Icon name={icon} size={12} /></span>}</span>
     <span className="post-text">{summaryOf(post)}</span>
+    {detailed && handles && <span className="post-status">{handles}</span>}
     {detailed && (post.status !== "scheduled" || post.unsure) && <span className="post-status">{stateOf(post)}</span>}
   </button>;
 }
 
 const AddButton = ({ day, onAdd }) => <Button kind="ghost" icon="plus" label={`New post on ${longDay(day)}`} onClick={() => onAdd(day)} />;
 
-function MonthGrid({ days, anchor, today, byDay, onOpen, onAdd, onWeek }) {
+function MonthGrid({ days, anchor, today, byDay, several, onOpen, onAdd, onWeek }) {
   return <div className="month">
     <div className="month-head" aria-hidden="true">{days.slice(0, 7).map((day) => <span key={day}>{weekday(day)}</span>)}</div>
     <ul className="month-days">{days.map((day) => {
@@ -52,22 +56,22 @@ function MonthGrid({ days, anchor, today, byDay, onOpen, onAdd, onWeek }) {
       const shown = posts.length > CELL_POSTS ? posts.slice(0, CELL_POSTS - 1) : posts;
       return <li key={day} className="cell" aria-label={longDay(day)} data-outside={day.slice(0, 7) !== anchor.slice(0, 7) || undefined} data-today={day === today || undefined}>
         <div className="cell-head"><span className="cell-day">{dateOf(day).getDate()}</span>{day >= today && <AddButton day={day} onAdd={onAdd} />}</div>
-        {shown.map((post) => <PostButton key={post.id} post={post} onOpen={onOpen} />)}
+        {shown.map((post) => <PostButton key={post.id} post={post} several={several} onOpen={onOpen} />)}
         {posts.length > shown.length && <button type="button" className="more" onClick={() => onWeek(day)}>{posts.length - shown.length} more</button>}
       </li>;
     })}</ul>
   </div>;
 }
 
-function WeekGrid({ days, today, byDay, onOpen, onAdd }) {
+function WeekGrid({ days, today, byDay, several, onOpen, onAdd }) {
   return <ul className="week">{days.map((day) => <li key={day} className="week-day" aria-label={longDay(day)} data-today={day === today || undefined}>
     <div className="cell-head"><span className="week-name">{weekday(day)}</span><span className="cell-day">{dateOf(day).getDate()}</span>{day >= today && <AddButton day={day} onAdd={onAdd} />}</div>
-    {(byDay.get(day) || []).map((post) => <PostButton key={post.id} post={post} detailed onOpen={onOpen} />)}
+    {(byDay.get(day) || []).map((post) => <PostButton key={post.id} post={post} several={several} detailed onOpen={onOpen} />)}
   </li>)}</ul>;
 }
 
 // On a phone the month shows marks only; the posts of the chosen day are listed below.
-function PhoneMonth({ days, anchor, today, byDay, selected, onSelect, onOpen, onAdd }) {
+function PhoneMonth({ days, anchor, today, byDay, several, selected, onSelect, onOpen, onAdd }) {
   const posts = byDay.get(selected) || [];
   return <>
     <div className="month month--phone">
@@ -81,13 +85,13 @@ function PhoneMonth({ days, anchor, today, byDay, selected, onSelect, onOpen, on
         </button>;
       })}</div>
     </div>
-    <DayList day={selected} today={today} posts={posts} onOpen={onOpen} onAdd={onAdd} />
+    <DayList day={selected} today={today} posts={posts} several={several} onOpen={onOpen} onAdd={onAdd} />
   </>;
 }
 
-const DayList = ({ day, today, posts, onOpen, onAdd }) => <section className="day" aria-label={longDay(day)} data-today={day === today || undefined}>
+const DayList = ({ day, today, posts, several, onOpen, onAdd }) => <section className="day" aria-label={longDay(day)} data-today={day === today || undefined}>
   <header className="day-head"><h3>{longDay(day)}</h3>{day >= today && <AddButton day={day} onAdd={onAdd} />}</header>
-  {posts.length ? posts.map((post) => <PostButton key={post.id} post={post} detailed onOpen={onOpen} />) : <p className="note">No posts</p>}
+  {posts.length ? posts.map((post) => <PostButton key={post.id} post={post} several={several} detailed onOpen={onOpen} />) : <p className="note">No posts</p>}
 </section>;
 
 const PhoneWeek = ({ days, byDay, ...props }) => <div className="agenda">{days.map((day) => <DayList key={day} day={day} posts={byDay.get(day) || []} {...props} />)}</div>;
@@ -111,7 +115,7 @@ export function Calendar({ project, refreshed, item, onOpen }) {
   // The saved calendar first, with the outside posts already known, then the states read again from the services.
   const { data, error, busy: syncing, load } = usePage(`calendar/${project}/${from}/${to}`, async (show, { quick = true } = {}) => {
     const query = { project, from, to };
-    if (quick) { const saved = await noyau.get(withQuery("/calendar", query)); show((before) => ({ ...saved, posts: [...saved.posts, ...(before?.posts.filter(({ external }) => external) || [])] })); }
+    if (quick) { const saved = await noyau.get(withQuery("/calendar", query)); show((before) => ({ ...saved, posts: before ? [...saved.posts.filter(({ external }) => !external), ...before.posts.filter(({ external }) => external)] : saved.posts }));  }
     const { error: late, ...fresh } = await noyau.post("/calendar/sync", query);
     show(fresh);
     return late;
@@ -143,24 +147,23 @@ export function Calendar({ project, refreshed, item, onOpen }) {
   if (!data) return failed || <div className="stack" aria-busy="true" aria-label="Reading the calendar"><Skeleton width="50%" height={32} /><Skeleton height={420} /></div>;
   if (!data.accounts.length && !data.posts.length && !data.undated.length) return <>{failed}<Empty title="No accounts yet" action={<Button kind="primary" onClick={() => onOpen("accounts")}>Add accounts</Button>}>Add this project's social accounts to plan posts for them.</Empty></>;
   const all = [...data.posts, ...data.undated];
-  const networks = [...new Map([...data.accounts.map((account) => [account.network, account.label]), ...all.flatMap((post) => post.targets.map((target) => [target.network, target.label]))]).entries()];
-  const active = networks.some(([id]) => id === network) ? network : null;
-  const matches = (post) => !active || post.targets.some((target) => target.network === active);
+  const networks = [...new Map([...data.accounts.map((account) => [account.network, account.label]), ...all.flatMap((post) => post.targets.map((target) => [target.network, target.label]))]).entries()].map(([id, label]) => ({ id, label }));
+  const active = [...networks, ...data.accounts].some(({ id }) => id === network) ? network : null;
+  const one = data.accounts.find(({ id }) => id === active);
+  const matches = (post) => !active || post.targets.some((target) => (one ? target.id === one.id || (target.network === one.network && target.handle?.toLowerCase() === one.handle.toLowerCase()) : target.network === active));
   const byDay = new Map();
   for (const post of data.posts.filter(matches)) { const day = dayKey(new Date(post.at)); byDay.set(day, [...(byDay.get(day) || []), post]); }
   const undated = data.undated.filter(matches);
   const count = data.posts.filter((post) => matches(post) && (mode === "week" || dayKey(new Date(post.at)).slice(0, 7) === anchor.slice(0, 7))).length;
-  const common = { days, anchor, today, byDay, onOpen: (post) => setEditing({ post }), onAdd: add };
+  const several = severalOf(data.accounts);
+  const common = { days, anchor, today, byDay, several, onOpen: (post) => setEditing({ post }), onAdd: add };
 
   return <div className="stack">
     {missing && <Banner action={<Button onClick={() => setMissing("")}>Close</Button>}>{missing}</Banner>}
     {failed}
     {!data.connected && <Banner tone="warning" action={<Button onClick={() => onOpen("connections")}>Connect a service</Button>}>You can write drafts now. Connect a service to schedule them.</Banner>}
     <div className="toolbar">
-      <div className="chips" role="group" aria-label="Network">
-        <button type="button" className="chip" aria-pressed={!active} onClick={() => setNetwork(null)}>All</button>
-        {networks.map(([id, label]) => <button key={id} type="button" className="chip chip--network" data-network={id} aria-pressed={active === id} onClick={() => setNetwork(active === id ? null : id)}><NetworkMark network={id} />{label}</button>)}
-      </div>
+      <NetworkFilter tagged networks={networks} accounts={data.accounts} value={active} onChange={(id) => setNetwork(active === id ? null : id)} />
       <Segmented label="View" options={MODES} value={mode} onChange={(value) => { setMode(value); put(selected, selected); }} />
     </div>
     <section className="panel" aria-label="Calendar">
@@ -175,7 +178,7 @@ export function Calendar({ project, refreshed, item, onOpen }) {
     </section>
     {undated.length > 0 && <section className="panel" aria-label="Drafts without a date">
       <header className="panel-head"><h2>Drafts without a date</h2></header>
-      <div className="undated">{undated.map((post) => <PostButton key={post.id} post={post} detailed onOpen={(item) => setEditing({ post: item })} />)}</div>
+      <div className="undated">{undated.map((post) => <PostButton key={post.id} post={post} several={several} detailed onOpen={(item) => setEditing({ post: item })} />)}</div>
     </section>}
     {editing && <PostEditor project={project} accounts={data.accounts} connected={data.connected} uploads={data.uploads} post={editing.post} day={editing.day} copy={editing.copy} onCopy={(post) => setEditing({ copy: post, day: today })} onSaved={saved} onChanged={() => load()} onClose={() => setEditing(null)} />}
   </div>;

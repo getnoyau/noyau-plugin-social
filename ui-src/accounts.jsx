@@ -3,12 +3,11 @@ import { AgentsNotice } from "./agents-notice.jsx";
 import { AgentInstructions } from "./agent-instructions.jsx";
 import { noyau, withQuery } from "./bridge.js";
 import { readAccounts, readServices } from "./connections.jsx";
-import { ago, plural } from "./format.js";
+import { ago, at, plural } from "./format.js";
 import { forget, usePage } from "./kept.js";
 import { NetworkIcon } from "./network-icon.jsx";
 import { Banner, Button, Empty, Field, Skeleton } from "./ui.jsx";
 
-const at = (handle) => (handle.includes("/") ? handle : `@${handle}`);
 const keyOf = ({ network, handle }) => `${network}/${handle}`;
 
 // The link to a service that knows accounts by their handle alone, as in lib/providers.

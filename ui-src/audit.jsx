@@ -1,9 +1,10 @@
 // Performance audit: the last posts ranked, what works, and the advice written from these figures.
 import { useEffect, useState } from "react";
 import { noyau } from "./bridge.js";
-import { ago, count, percent, plural } from "./format.js";
+import { ago, at, count, percent, plural } from "./format.js";
 import { Outside, Preparing, useInsight, ZONE } from "./insight.jsx";
 import { useChoice } from "./kept.js";
+import { NetworkFilter, severalOf } from "./network-filter.jsx";
 import { NetworkIcon } from "./network-icon.jsx";
 import { Banner, Button, Empty, Icon, Segmented } from "./ui.jsx";
 
@@ -39,7 +40,7 @@ function Advice({ data, onWrite }) {
 // A post without a caption is named by what is known of it.
 const named = (post, label, day) => post.text || `${label} ${post.format === "text" ? "post" : FORMATS[post.format].toLowerCase()} of ${day.format(new Date(post.at))}`;
 
-function Ranking({ posts, total, zone, networks }) {
+function Ranking({ posts, total, zone, networks, several }) {
   const moment = moments(zone);
   const day = new Intl.DateTimeFormat("en", { timeZone: zone, day: "numeric", month: "short" });
   const labelOf = (network) => networks.find(({ id }) => id === network)?.label || "";
@@ -54,7 +55,7 @@ function Ranking({ posts, total, zone, networks }) {
     <ol className="ranking">{ranked.map((post, index) => <li key={post.id}>
       <span className="ranking-place">{index + 1}</span>
       <NetworkIcon network={post.network} size={16} />
-      <div className="ranking-text"><Outside url={post.url}>{named(post, labelOf(post.network), day)}</Outside><span>{moment.format(new Date(post.at))} · {FORMATS[post.format]}{post.fresh ? " · still growing" : ""}</span></div>
+      <div className="ranking-text"><Outside url={post.url}>{named(post, labelOf(post.network), day)}</Outside><span>{several.has(post.network) ? `${at(post.handle)} · ` : ""}{moment.format(new Date(post.at))} · {FORMATS[post.format]}{post.fresh ? " · still growing" : ""}</span></div>
       <dl className="ranking-figures">
         <div><dt>Reach</dt><dd>{post.audience === null ? "—" : count(post.audience)}</dd></div>
         <div><dt>Engagement</dt><dd>{post.rate === null ? "—" : percent(post.rate)}</dd></div>
@@ -105,14 +106,11 @@ export function Audit({ project, refreshed, onOpen }) {
   if (!data.readAt) return problem ? <Banner action={<Button onClick={() => start(false)}>Try again</Button>}>{problem}</Banner> : <Preparing>Reading the posts of the last {data.days} days. This takes up to a minute.</Preparing>;
   return <div className="stack">
     {problem && <Banner action={<Button onClick={() => start(false)}>Try again</Button>}>{problem}</Banner>}
-    {data.networks.length > 1 && <div className="chips" role="group" aria-label="Network">
-      <button type="button" className="chip" aria-pressed={!data.network} onClick={() => setNetwork(null)}>All</button>
-      {data.networks.map(({ id, label }) => <button key={id} type="button" className="chip" aria-pressed={data.network === id} onClick={() => setNetwork(id)}><NetworkIcon network={id} size={14} />{label}</button>)}
-    </div>}
+    {(data.networks.length > 1 || severalOf(data.choices).size > 0) && <NetworkFilter networks={data.networks} accounts={data.choices} value={data.network} onChange={setNetwork} />}
     {data.skipped.length > 0 && <section className="panel" aria-label="Accounts left out"><ul className="rows">{data.skipped.map(({ label, reason }) => <li key={label} className="row"><Icon name="alert" /><div className="row-text"><strong>{label}</strong><span>{reason}</span></div></li>)}</ul></section>}
     {data.total ? <>
       <Advice data={data} onWrite={() => start(true)} />
-      <Ranking networks={data.networks} key={data.network} posts={data.posts} total={data.total} zone={data.zone} />
+      <Ranking networks={data.networks} several={severalOf(data.choices)} key={data.network} posts={data.posts} total={data.total} zone={data.zone} />
       <Slots slots={data.slots} zone={data.zone} />
       <Groups title="Formats" note={`What ${plural(data.counted, "post")} of the last ${data.days} days show.`} items={data.formats} name={({ format }) => FORMATS[format]} empty="No figures yet." />
       <Groups title="Hashtags" note="Hashtags used at least twice." items={data.tags} name={({ tag }) => tag} empty="No hashtag was used twice in this period." />

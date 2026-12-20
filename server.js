@@ -1,9 +1,10 @@
 // Social: figures and publishing calendar of each project's social accounts.
 import { definePlugin } from "@getnoyau/plugin-sdk";
-import { addAccounts, linkAccounts, listAccounts, proposals, removeAccount, updateAccount } from "./lib/accounts.js";
+import { addAccounts, byNetwork, linkAccounts, listAccounts, proposals, removeAccount, updateAccount } from "./lib/accounts.js";
 import { readFile } from "./lib/agents.js";
 import { audit, auditJob, requestAudit } from "./lib/audit.js";
 import { addLogo, readBrand, saveBrand, scanBrand } from "./lib/brand.js";
+import { coverage } from "./lib/coverage.js";
 import { dashboard } from "./lib/dashboard.js";
 import { runInsights } from "./lib/insights.js";
 import { addMedia } from "./lib/media.js";
@@ -13,14 +14,14 @@ import { calendar, cancelPost, createPost, deletePost, getPost, movePost, schedu
 import { profile, profiles, syncProfile, thumbs } from "./lib/profile.js";
 import { connect, connections, disconnect } from "./lib/providers/index.js";
 import { readStatus, requestRun, runSnapshots } from "./lib/sync.js";
-import { addFollow, refreshTrends, removeFollow, saveTopics, trends, trendsJob } from "./lib/trends.js";
+import { addFollow, fillTrends, readNiche, refreshTrends, removeFollow, saveTopics, trends, trendsJob } from "./lib/trends.js";
 import { watchPosts } from "./lib/watch.js";
 
 const PREFS = "prefs";
 
 async function accountRows(ctx, project) {
   const [accounts, status] = await Promise.all([listAccounts(ctx, project), readStatus(ctx)]);
-  return accounts.map((account) => ({ ...account, label: NETWORKS[account.network].label, status: status.accounts[account.id] || null }));
+  return byNetwork(accounts).map((account) => ({ ...account, label: NETWORKS[account.network].label, status: status.accounts[account.id] || null }));
 }
 
 // A service came or went: the accounts already followed are linked to it, then read again.
@@ -86,7 +87,12 @@ const routes = {
   "POST /profile/sync": ({ body }, ctx) => syncProfile(ctx, body || {}),
 
   "GET /brand": async ({ query }, ctx) => ({ brand: await readBrand(ctx, query.project) }),
-  "POST /brand/read": ({ body }, ctx) => scanBrand(ctx, body?.project),
+  "POST /brand/read": async ({ body }, ctx) => {
+    const reply = await scanBrand(ctx, body?.project);
+    // Trends opened once follow the same documents; the others wait for their first opening.
+    await fillTrends(ctx, body.project, reply.brand.documents, { started: true });
+    return reply;
+  },
   "PATCH /brand": ({ body }, ctx) => saveBrand(ctx, body?.project, body || {}),
   "POST /brand/logos": ({ body }, ctx) => addLogo(ctx, body?.project, body || {}),
 
@@ -95,10 +101,12 @@ const routes = {
 
   "GET /trends": ({ query }, ctx) => trends(ctx, query.project),
   "PUT /trends": ({ body }, ctx) => saveTopics(ctx, body || {}),
+  "POST /trends/document": ({ body }, ctx) => readNiche(ctx, body || {}),
   "POST /trends/read": ({ body }, ctx) => refreshTrends(ctx, body || {}),
   "POST /trends/follows": ({ body }, ctx) => addFollow(ctx, body || {}),
   "DELETE /trends/follows/:id": ({ params, query }, ctx) => removeFollow(ctx, query.project, params.id),
 
+  "GET /coverage": ({ query }, ctx) => coverage(ctx, query.project),
   "GET /connections": (_request, ctx) => connections(ctx),
   "PUT /connections/:id": async ({ params, body }, ctx) => servicesChanged(ctx, await connect(ctx, params.id, body?.key)),
   "DELETE /connections/:id": async ({ params }, ctx) => servicesChanged(ctx, await disconnect(ctx, params.id)),

@@ -15,4 +15,4 @@ export function mediaType(url) {
   try { return TYPES[new URL(url).pathname.split(".").at(-1).toLowerCase()] || "image"; } catch { return "image"; }
 }
 
-export const STATUS = { draft: "Draft", scheduled: "Scheduled", approval: "Waiting for approval", publishing: "Publishing", published: "Published", failed: "Failed", cancelled: "Cancelled" };
+export const STATUS = { draft: "Draft", scheduled: "Scheduled", approval: "Waiting for approval", publishing: "Publishing", published: "Published", failed: "Failed", cancelled: "Cancelled", automatic: "Automatic" };
