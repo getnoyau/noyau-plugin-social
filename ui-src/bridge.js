@@ -32,8 +32,7 @@ export function applyContext(context) {
   root.dataset.theme = context.theme === "light" ? "light" : "dark";
 }
 
-// Noyau refuses a JSON body that is null: an action without data sends an empty object.
-const send = (method) => (path, body) => call("noyau:request", { path, method, ...(method === "GET" ? {} : { body: body ?? {} }) });
+const send = (method) => (path, body) => call("noyau:request", { path, method, ...(method === "GET" ? {} : { body }) });
 
 export const noyau = {
   context: () => call("noyau:context"),

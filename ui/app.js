@@ -14651,7 +14651,7 @@
     for (const [name, value] of Object.entries(context.tokens || {})) root.style.setProperty(name, value);
     root.dataset.theme = context.theme === "light" ? "light" : "dark";
   }
-  var send = (method) => (path, body) => call("noyau:request", { path, method, ...method === "GET" ? {} : { body: body ?? {} } });
+  var send = (method) => (path, body) => call("noyau:request", { path, method, ...method === "GET" ? {} : { body } });
   var noyau = {
     context: () => call("noyau:context"),
     projects: async () => (await call("noyau:core", { op: "projects.list" })).projects,
