@@ -11,6 +11,7 @@ export const ACCOUNTS = [
 // Instagram gains 10 followers a day (1000 → 1300); X loses 5 a day and started at 650 (→ 500).
 export function rowsFor(accountId, now, { days = 31, missing = [] } = {}) {
   const account = ACCOUNTS.find(({ id }) => id === accountId);
+  if (!account) return [];
   return Array.from({ length: days }, (_, index) => {
     const back = days - 1 - index;
     const instagram = accountId === "acc-instagram";
@@ -78,10 +79,44 @@ function posts(method, path, query, headers, state, body) {
   return refuse(405, "method_not_allowed");
 }
 
+// Media uploads: one request up to 4.48 MB, or a file stored first at `uploadUrl`. `state.uploads` holds what arrived.
+function uploads(method, path, headers, state, body) {
+  state.uploads ||= [];
+  const done = /^\/media\/uploads\/([\w-]+)\/complete$/.exec(path)?.[1];
+  const entry = (name, more) => ({ id: `up-${state.uploads.length + 1}`, url: `${state.media || "https://media.zernio.com/temp"}/${state.uploads.length + 1}_${name}`, ...more });
+  if (done) {
+    const item = state.uploads.find(({ id }) => id === done);
+    if (!item?.bytes) return refuse(404, "media_not_found");
+    item.completed = true;
+    return reply(200, { id: item.id, url: item.url, status: "completed" });
+  }
+  if (method !== "POST" || !headers["idempotency-key"]) return refuse(400, "missing_required_field");
+  if (headers["content-type"] === "application/json") {
+    const { filename, contentType, size } = JSON.parse(body);
+    const item = entry(filename, { contentType, size, completed: false });
+    state.uploads.push(item);
+    return reply(201, { id: item.id, uploadUrl: `${state.storage || "https://store.r2.cloudflarestorage.com"}/${item.id}?X-Amz-Signature=abc123`, url: item.url, expiresIn: 3600 });
+  }
+  if (body.length > 4_480_000) return refuse(413, "payload_too_large");
+  if (state.corrupt) return refuse(400, "media_empty_or_corrupt");
+  const item = entry(decodeURIComponent(headers["x-filename"]), { bytes: body.length, completed: true, direct: true });
+  state.uploads.push(item);
+  return reply(201, { id: item.id, url: item.url, status: "completed" });
+}
+
+// The storage Zernio gives for large files: no API key there, only the signed address.
+export function store(url, headers, state, body) {
+  const item = state.uploads?.find(({ id }) => url.pathname.endsWith(`/${id}`));
+  if (!item || headers.authorization || headers["content-type"] !== item.contentType || body.length !== item.size) return reply(403, {});
+  item.bytes = body.length;
+  return reply(200, {});
+}
+
 // Answers { status, body } for a request. `state` lets a test change the key, the accounts or force an error.
 export function answer(method, url, headers, state = {}, body = "") {
   state.requests?.push(`${method} ${url.pathname}`);
-  if (method !== "GET" && !url.pathname.startsWith("/v2/posts")) return reply(405, { error: { code: "method_not_allowed" } });
+  if (url.hostname.endsWith(".r2.cloudflarestorage.com")) return store(url, headers, state, body);
+  if (method !== "GET" && !/^\/v2\/(?:posts|media)/.test(url.pathname)) return reply(405, { error: { code: "method_not_allowed" } });
   if (state.status) return reply(state.status, { error: { code: "forced", message: "internal detail" } });
   if (headers.authorization !== `Bearer ${KEY}`) return reply(401, { error: { code: "unauthorized", message: "Invalid API key" } });
   const path = url.pathname.replace(/^\/v2/, "");
@@ -95,6 +130,14 @@ export function answer(method, url, headers, state = {}, body = "") {
   if (path.startsWith("/posts")) {
     const result = posts(method, path, query, headers, state, body ? JSON.parse(body) : null);
     return Array.isArray(result) ? page(result) : result;
+  }
+  if (path.startsWith("/media/uploads")) return uploads(method, path, headers, state, body);
+  const [, account, posted] = /^\/accounts\/([\w-]+)(\/posts)?$/.exec(path) || [];
+  if (account) {
+    const found = (state.accounts || ACCOUNTS).find(({ id }) => id === account);
+    if (!found) return refuse(404, "account_not_found");
+    if (posted && state.noPosts) return refuse(403, "insufficient_permissions");
+    return posted ? page(state.feed?.[account] || []) : reply(200, found);
   }
   if (path === "/profiles") return page([{ id: "profile-1", name: "Atlas", isDefault: true }]);
   if (path === "/accounts") return page(state.accounts || ACCOUNTS);
@@ -110,6 +153,6 @@ export function answer(method, url, headers, state = {}, body = "") {
 }
 
 export const fakeFetch = (state = {}) => async (url, init = {}) => {
-  const { status, body } = answer(init.method || "GET", new URL(url), init.headers || {}, state, init.body);
+  const { status, body } = answer(init.method || "GET", new URL(url), init.headers || {}, state, init.file ? { length: state.files.find(({ id }) => id === init.file).size } : init.body);
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 };

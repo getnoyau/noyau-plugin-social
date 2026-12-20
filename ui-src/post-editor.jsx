@@ -1,10 +1,13 @@
 // One post: written and planned here while it can change, read-only once it has left.
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { noyau, withQuery } from "./bridge.js";
+import { DateTime } from "./date-time.jsx";
 import { dayKey, longDay, proposedTime, timeOf } from "./dates.js";
 import { count } from "./format.js";
+import { MediaFields, Picture, sendFiles } from "./media-fields.jsx";
 import { NetworkMark, NetworkTag } from "./network-tag.jsx";
-import { mediaType, STATUS, textLength, textLimit } from "./post-rules.js";
+import { STATUS, textLength, textLimit } from "./post-rules.js";
+import { useThumbs } from "./thumbs.js";
 import { Banner, Button, Field } from "./ui.jsx";
 
 const OPTIONS = { tiktok: "inbox", title: "", visibility: "public" };
@@ -19,27 +22,12 @@ function Dialog({ label, onClose, children }) {
 
 const DialogHead = ({ title, post, onClose }) => <header className="dialog-head"><h2>{title}</h2>{post && <span className="state" data-status={post.status}>{STATUS[post.status]}</span>}<Button kind="ghost" icon="close" label="Close" onClick={onClose} /></header>;
 
-function MediaFields({ media, onChange, error }) {
-  const id = useId();
-  const set = (index, change) => onChange(media.map((item, place) => (place === index ? { ...item, ...change } : item)));
-  return <div className="field">
-    <span className="field-label" id={id}>Files</span>
-    {media.map((item, index) => <div key={index} className="media-row" role="group" aria-label={`File ${index + 1}`}>
-      <input type="text" inputMode="url" aria-label="Link to the file" aria-invalid={error ? true : undefined} placeholder="https://example.com/image.jpg" value={item.url} onChange={(event) => set(index, { url: event.target.value, type: mediaType(event.target.value) })} />
-      <select aria-label="Type" value={item.type} onChange={(event) => set(index, { type: event.target.value })}><option value="image">Image</option><option value="video">Video</option><option value="gif">GIF</option><option value="document">Document</option></select>
-      <Button kind="ghost" icon="trash" label={`Remove file ${index + 1}`} onClick={() => onChange(media.filter((_, place) => place !== index))} />
-    </div>)}
-    <div><Button icon="plus" onClick={() => onChange([...media, { type: "image", url: "" }])}>{media.length ? "Add another file" : "Add a file by link"}</Button></div>
-    {error ? <p className="field-error">{error}</p> : media.length > 0 && <p className="field-hint">Public links that start with https://. The networks download the files when the post goes out.</p>}
-  </div>;
-}
-
 function Counters({ networks, text, hasMedia }) {
   if (!text) return null;
   return <p className="counters">{networks.map(([id, label]) => { const [used, limit] = [textLength(id, text), textLimit(id, hasMedia)]; return <span key={id} className={used > limit ? "over" : undefined}>{label} {count(used)} / {count(limit)}</span>; })}</p>;
 }
 
-function Editor({ project, accounts, connected, post, copy, day, onSaved, onChanged, onClose }) {
+function Editor({ project, accounts, connected, uploads, post, copy, day, onSaved, onChanged, onClose }) {
   const source = post || copy;
   const [id, setId] = useState(post?.id || null);
   const start = useRef(null);
@@ -55,14 +43,19 @@ function Editor({ project, accounts, connected, post, copy, day, onSaved, onChan
   const [failure, setFailure] = useState(null);
   const [issues, setIssues] = useState([]);
   const [asking, setAsking] = useState("");
+  const [sending, setSending] = useState([]);
+  const dropped = useRef(new Set());
+  const uploading = sending.some(({ error }) => !error);
   const set = (change) => { setForm((before) => ({ ...before, ...change })); setFailure(null); setIssues([]); setAsking(""); };
   const planned = post?.status === "scheduled";
   // An account removed from the project stays on the posts that already had it, until the user takes it off.
   const listed = [...accounts, ...(post?.targets || []).filter((target) => target.id && !accounts.some((account) => account.id === target.id))];
   const networks = [...new Map(listed.filter((account) => form.chosen.includes(account.id)).map((account) => [account.network, account.label])).entries()];
   const has = (network) => networks.some(([item]) => item === network);
-  const dirty = JSON.stringify(form) !== JSON.stringify(start.current);
+  const dirty = uploading || JSON.stringify(form) !== JSON.stringify(start.current);
   const close = () => (dirty && !busy ? setAsking("discard") : onClose());
+  const pick = (files) => sendFiles(files, { update: setSending, add: (item) => setForm((before) => ({ ...before, media: [...before.media, item] })), dropped: dropped.current, target: { project, accounts: form.chosen } });
+  const drop = (key) => { dropped.current.add(key); setSending((before) => before.filter((item) => item.key !== key)); };
   const toggle = (account) => set({ chosen: form.chosen.includes(account) ? form.chosen.filter((item) => item !== account) : [...form.chosen, account] });
 
   const run = async (name, work) => {
@@ -91,7 +84,7 @@ function Editor({ project, accounts, connected, post, copy, day, onSaved, onChan
   const cancel = () => run("cancel", async () => { onSaved((await noyau.post(`/posts/${id}/cancel`, { project })).post); });
   const remove = () => run("delete", async () => { await noyau.delete(withQuery(`/posts/${id}`, { project })); onSaved(null); });
   // The bridge gives the message only: the field it belongs to is read from its subject.
-  const fieldOf = ({ message }) => (/account first|one account|to its Zernio/.test(message) ? "accounts" : /date|time at least/.test(message) ? "at" : /link|type of each|files/i.test(message) ? "media" : /agree/.test(message) ? "consent" : "");
+  const fieldOf = ({ message }) => (/one account|to its account in|different services/.test(message) ? "accounts" : /date|time at least/.test(message) ? "at" : /link|type of each|can hold/i.test(message) ? "media" : /agree/.test(message) ? "consent" : "");
   const errorAt = (field) => (failure && fieldOf(failure) === field ? failure.message : undefined);
   const general = failure && !FIELDS.includes(fieldOf(failure)) ? failure.message : "";
 
@@ -100,15 +93,15 @@ function Editor({ project, accounts, connected, post, copy, day, onSaved, onChan
     <div className="dialog-body">
       {general && <Banner>{general}</Banner>}
       {issues.length > 0 && <Banner><strong>{planned ? "Not changed." : "Saved as a draft, not scheduled."}</strong>{issues.map(({ label, message }, index) => <span key={index}>{label ? `${label}: ` : ""}{message}</span>)}</Banner>}
-      {post?.unsure && !failure && <Banner tone="warning">Zernio has not confirmed this post yet. It may already be scheduled.</Banner>}
+      {post?.unsure && !failure && <Banner tone="warning">{post.service || "The service"} has not confirmed this post yet. It may already be scheduled.</Banner>}
       <div className="field" role="group" aria-label="Accounts">
         <span className="field-label">Accounts</span>
         <div className="choices">{listed.map((account) => <button key={account.id} type="button" className="chip chip--network" data-network={account.network} aria-pressed={form.chosen.includes(account.id)} aria-label={`${at(account.handle)} on ${account.label}`} onClick={() => toggle(account.id)}><NetworkMark network={account.network} />{at(account.handle)}</button>)}</div>
-        {errorAt("accounts") ? <p className="field-error">{errorAt("accounts")}</p> : connected && listed.some((account) => form.chosen.includes(account.id) && !account.linked) && <p className="field-hint">Link the account to Zernio in Accounts before you schedule.</p>}
+        {errorAt("accounts") ? <p className="field-error">{errorAt("accounts")}</p> : connected && listed.some((account) => form.chosen.includes(account.id) && !account.linked) && <p className="field-hint">Link the account to a connected service in Accounts before you schedule.</p>}
       </div>
       <Field label="Text">{(props) => <textarea {...props} rows={4} value={form.text} onChange={(event) => set({ text: event.target.value })} />}</Field>
-      <Counters networks={networks} text={form.text} hasMedia={form.media.length > 0} />
-      <MediaFields media={form.media} onChange={(media) => set({ media })} error={errorAt("media")} />
+      <Counters networks={networks} text={form.text} hasMedia={form.media.length > 0 || sending.length > 0} />
+      <MediaFields project={project} media={form.media} sending={sending} uploads={uploads} error={errorAt("media")} onChange={(media) => set({ media })} onPick={pick} onDrop={drop} />
       {has("youtube") && <div className="form-pair">
         <Field label="YouTube title" hint="The first line of the text if left empty">{(props) => <input {...props} type="text" maxLength={100} value={form.options.title} onChange={(event) => set({ options: { ...form.options, title: event.target.value } })} />}</Field>
         <Field label="YouTube visibility">{(props) => <select {...props} value={form.options.visibility} onChange={(event) => set({ options: { ...form.options, visibility: event.target.value } })}><option value="public">Public</option><option value="unlisted">Unlisted</option><option value="private">Private</option></select>}</Field>
@@ -118,10 +111,7 @@ function Editor({ project, accounts, connected, post, copy, day, onSaved, onChan
         {form.options.tiktok !== "inbox" && <label className="check"><input type="checkbox" checked={form.consent} onChange={(event) => set({ consent: event.target.checked })} /><span>I have checked this post and agree to publish it on TikTok</span></label>}
         {errorAt("consent") && <p className="field-error">{errorAt("consent")}</p>}
       </div>}
-      <div className="form-pair">
-        <Field label="Date" error={errorAt("at")} hint={Intl.DateTimeFormat().resolvedOptions().timeZone.replace(/_/g, " ")}>{(props) => <input {...props} type="date" value={form.date} onChange={(event) => set({ date: event.target.value })} />}</Field>
-        <Field label="Time">{(props) => <input {...props} type="time" value={form.time} disabled={!form.date} onChange={(event) => set({ time: event.target.value })} />}</Field>
-      </div>
+      <DateTime date={form.date} time={form.time} error={errorAt("at")} onChange={set} />
     </div>
     <footer className="dialog-foot">
       {asking === "discard" && <><p>Discard your changes?</p><Button onClick={() => setAsking("")}>Keep editing</Button><Button kind="danger" onClick={onClose}>Discard</Button></>}
@@ -132,8 +122,8 @@ function Editor({ project, accounts, connected, post, copy, day, onSaved, onChan
         {!planned && post && <Button kind="ghost" icon="trash" label="Delete draft" disabled={Boolean(busy)} onClick={() => setAsking("delete")} />}
         <span className="spacer" />
         {planned
-          ? <Button kind="primary" busy={busy === "save"} disabled={!dirty} onClick={save}>Save changes</Button>
-          : <><Button kind={connected ? "secondary" : "primary"} busy={busy === "save"} disabled={Boolean(busy)} onClick={save}>Save draft</Button>{connected && <Button kind="primary" busy={busy === "schedule"} disabled={Boolean(busy)} onClick={schedule}>Schedule</Button>}</>}
+          ? <Button kind="primary" busy={busy === "save"} disabled={!dirty || uploading} onClick={save}>Save changes</Button>
+          : <><Button kind={connected ? "secondary" : "primary"} busy={busy === "save"} disabled={Boolean(busy) || uploading} onClick={save}>Save draft</Button>{connected && <Button kind="primary" busy={busy === "schedule"} disabled={Boolean(busy) || uploading} onClick={schedule}>Schedule</Button>}</>}
       </>}
     </footer>
   </Dialog>;
@@ -149,6 +139,7 @@ function Details({ project, post, onCopy, onSaved, onClose }) {
   const [error, setError] = useState("");
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
+  const thumbs = useThumbs(project, post.media.map(({ thumb }) => thumb));
   const removable = !post.external && ["cancelled", "failed"].includes(post.status) && !post.targets.some(({ status }) => status === "published");
   const remove = async () => {
     setBusy(true);
@@ -161,10 +152,10 @@ function Details({ project, post, onCopy, onSaved, onClose }) {
     <div className="dialog-body">
       {error && <Banner>{error}</Banner>}
       {post.note && <Banner tone="warning">{post.note}</Banner>}
-      {post.external && <p className="note">Created in Zernio. Change or cancel it there.</p>}
+      {post.external && <p className="note">Created in {post.service}. Change or cancel it there.</p>}
       <p className="note">{longDay(dayKey(time))} at {timeOf(time)}</p>
       {post.text && <p className="post-body">{post.text}</p>}
-      {post.media.length > 0 && <ul className="files">{post.media.map(({ url }) => <li key={url}><button type="button" className="link" onClick={() => open(url)}>{fileName(url)}</button></li>)}</ul>}
+      {post.media.length > 0 && <ul className="files">{post.media.map(({ url, name, type, thumb }) => <li key={url}><Picture src={thumbs.get(thumb)} kind={type} /><button type="button" className="link" onClick={() => open(url)}>{name || fileName(url)}</button></li>)}</ul>}
       <ul className="results" aria-label="Networks">{post.targets.map((target, index) => <li key={index}>
         <NetworkTag network={target.network}>{target.label}</NetworkTag><span className="result-text"><span>{at(target.handle)}</span>{target.status && <span className={target.status === "failed" ? "field-error" : "note"}>{RESULT[target.status] || ""}{target.error ? `: ${target.error}` : ""}</span>}</span>
         {target.url && <Button kind="ghost" onClick={() => open(target.url)}>View post</Button>}

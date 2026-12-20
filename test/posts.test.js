@@ -20,8 +20,8 @@ async function bench({ connect = true, state = {} } = {}) {
     const { status, body } = await app.route(method, path, options);
     return status === 200 ? body : { status, ...body };
   };
-  if (connect) await call("PUT", "/zernio", { body: { key: KEY } });
-  const items = [{ network: "instagram", handle: "atlas.app", zernioId: "acc-instagram" }, { network: "x", handle: "atlas_hq", zernioId: "acc-x" }, { network: "telegram", handle: "atlas_news" }];
+  if (connect) await call("PUT", "/connections/zernio", { body: { key: KEY } });
+  const items = [{ network: "instagram", handle: "atlas.app", links: { zernio: "acc-instagram" } }, { network: "x", handle: "atlas_hq", links: { zernio: "acc-x" } }, { network: "telegram", handle: "atlas_news" }];
   const { accounts } = await call("POST", "/accounts", { body: { project, items } });
   const [instagram, x, telegram] = accounts.map(({ id }) => id);
   state.requests.length = 0;
@@ -39,7 +39,7 @@ test("a draft stays in Noyau: created, edited and deleted without a request to Z
   const post = await create({ at: null, text: " Idea\r\nsecond line " });
   assert.deepEqual([post.status, post.text, post.at], ["draft", " Idea\nsecond line", null]);
   const edited = await call("PATCH", `/posts/${post.id}`, { body: body({ accounts: [x, instagram, "unknown"], media: [image] }) });
-  assert.deepEqual(edited.post.targets.map(({ network, handle, linked }) => [network, handle, linked]), [["x", "atlas_hq", true], ["instagram", "atlas.app", true]]);
+  assert.deepEqual(edited.post.targets.map(({ network, handle, }) => [network, handle]), [["x", "atlas_hq"], ["instagram", "atlas.app"]]);
   const board = await call("GET", "/calendar", { query: { project, ...period } });
   assert.deepEqual([board.posts.length, board.undated.length, board.connected], [1, 0, true]);
   assert.deepEqual(await call("DELETE", `/posts/${post.id}`, { query: { project } }), { ok: true });
@@ -94,7 +94,7 @@ test("what is missing is said before anything is sent", async () => {
   assert.equal((await call("POST", "/posts", { body: body({ media: [{ type: "image", url: "http://example.com/a.jpg" }] }) })).code, "media");
   assert.deepEqual(state.requests, []);
   const without = await bench({ connect: false });
-  assert.equal((await without.schedule((await without.create()).id)).code, "zernio-missing");
+  assert.equal((await without.schedule((await without.create()).id)).code, "not-connected");
 });
 
 test("a network's refusal is shown with its reason and the draft is kept", async () => {
@@ -174,7 +174,7 @@ test("a post published in the meantime cannot be cancelled; a Zernio failure kee
 test("TikTok: the inbox unless the user agrees to publish directly", async () => {
   const state = { accounts: [{ id: "acc-tiktok", platform: "tiktok", profileId: "profile-1", username: "atlas", status: "connected" }] };
   const { call, create, schedule } = await bench({ state });
-  const { accounts } = await call("POST", "/accounts", { body: { project, items: [{ network: "tiktok", handle: "atlas", zernioId: "acc-tiktok" }] } });
+  const { accounts } = await call("POST", "/accounts", { body: { project, items: [{ network: "tiktok", handle: "atlas", links: { zernio: "acc-tiktok" } }] } });
   const tiktok = accounts.find(({ network }) => network === "tiktok").id;
   const video = { type: "video", url: "https://cdn.example.com/a.mp4" };
   await schedule((await create({ accounts: [tiktok], media: [video] })).id);

@@ -2,12 +2,12 @@
   "manifestVersion": 1,
   "id": "noyau-social",
   "name": "Social",
-  "version": "0.2.0",
-  "description": "Followers, engagement and a publishing calendar for the social accounts of each project. Only publishes the posts you schedule.",
+  "version": "0.3.0",
+  "description": "Followers, publishing calendar and profile preview for the social accounts of each project. Only publishes the posts you schedule.",
   "author": { "name": "Noyau" },
   "license": "MIT",
   "homepage": "https://github.com/getnoyau/noyau-plugin-social",
-  "noyau": ">=0.336.0",
+  "noyau": ">=0.339.0",
   "availability": "members",
   "icon": "icon.svg",
   "categories": ["communication"],
@@ -18,7 +18,17 @@
     "schedules",
     "storage:large",
     "web:read",
-    "network:api.zernio.com"
+    "files:device",
+    "media:thumbnail",
+    "notifications",
+    "network:api.zernio.com",
+    "network:media.zernio.com",
+    "network:*.r2.cloudflarestorage.com",
+    "network:*.cdninstagram.com",
+    "network:*.fbcdn.net",
+    "network:*.tiktokcdn.com",
+    "network:*.tiktokcdn-us.com",
+    "network:*.tiktokcdn-eu.com"
   ],
   "server": "server.js",
   "contributes": {
@@ -26,7 +36,8 @@
       { "id": "social", "title": "Social", "subtitle": "Followers, engagement and publishing", "icon": "app", "nav": "sidebar", "kind": "frame", "entry": "ui/index.html" }
     ],
     "schedules": [
-      { "id": "snapshots", "title": "Daily figures", "every": "6h", "scope": "account" }
+      { "id": "snapshots", "title": "Daily figures", "every": "6h", "scope": "account" },
+      { "id": "posts", "title": "Results of scheduled posts", "every": "15m", "scope": "account" }
     ]
   }
 }

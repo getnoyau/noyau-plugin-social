@@ -13,6 +13,7 @@ export function axisPercent(value, step) {
   const digits = [0, 1].find((places) => Math.abs(step * 100 - Number((step * 100).toFixed(places))) < 1e-6) ?? 2;
   return percent(value, digits);
 }
+export const fileSize = (bytes) => (!bytes ? "" : bytes < 1_000_000 ? `${Math.max(1, Math.round(bytes / 1000))} kB` : `${(bytes / 1_000_000).toFixed(bytes < 10_000_000 ? 1 : 0)} MB`);
 export const percent = (value, digits = 1) => `${(value * 100).toFixed(digits)}%`;
 export const signed = (text, value) => `${value > 0 ? "+" : value < 0 ? "−" : ""}${text}`;
 export const shortDate = (date) => day.format(new Date(date));

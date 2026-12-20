@@ -3,12 +3,13 @@ import { createRoot } from "react-dom/client";
 import { Accounts } from "./accounts.jsx";
 import { applyContext, noyau, withQuery } from "./bridge.js";
 import { Calendar } from "./calendar.jsx";
+import { Connections } from "./connections.jsx";
 import { Overview } from "./overview.jsx";
+import { ProfilePreview } from "./profile.jsx";
 import { Banner, Button, Empty, Skeleton } from "./ui.jsx";
-import { ZernioSettings } from "./zernio.jsx";
 import "./styles.css";
 
-const TABS = [["overview", "Overview"], ["calendar", "Calendar"], ["accounts", "Accounts"], ["zernio", "Zernio"]];
+const TABS = [["overview", "Overview"], ["calendar", "Calendar"], ["preview", "Preview"], ["accounts", "Accounts"], ["connections", "Connections"]];
 const POLL_MS = 1500;
 
 function Tabs({ value, onChange }) {
@@ -19,7 +20,9 @@ function Tabs({ value, onChange }) {
     onChange(TABS[index][0]);
     event.currentTarget.children[index].focus();
   };
-  return <div className="tabs" role="tablist" aria-label="Social" onKeyDown={move}>{TABS.map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={id === value} tabIndex={id === value ? 0 : -1} onClick={() => onChange(id)}>{label}</button>)}</div>;
+  const bar = useRef(null);
+  useEffect(() => { bar.current.querySelector("[aria-selected=true]").scrollIntoView({ block: "nearest", inline: "nearest" }); }, [value]);
+  return <div ref={bar} className="tabs" role="tablist" aria-label="Social" onKeyDown={move}>{TABS.map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={id === value} tabIndex={id === value ? 0 : -1} onClick={() => onChange(id)}>{label}</button>)}</div>;
 }
 
 function App() {
@@ -31,6 +34,7 @@ function App() {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [startError, setStartError] = useState("");
+  const [item, setItem] = useState(null);
   const [refreshed, setRefreshed] = useState(0);
   const asked = useRef(0);
 
@@ -62,6 +66,17 @@ function App() {
   }, [running, load, data]);
 
   const choose = (id) => { asked.current += 1; setProject(id); setData(null); setError(""); setFilters((before) => ({ ...before, network: null })); noyau.put("/prefs", { project: id }).catch(() => {}); };
+  // A notification about a post names its project and the post.
+  const opened = useRef(null);
+  opened.current = async () => {
+    const [target, id] = String((await noyau.item().catch(() => null)) || "").split("/");
+    if (!id || !projects.some((entry) => entry.id === target)) return;
+    if (target !== project) choose(target);
+    setTab("calendar");
+    setItem({ id, project: target });
+  };
+  const ready = Boolean(projects);
+  useEffect(() => { if (!ready) return undefined; opened.current(); return noyau.onItem(() => opened.current()); }, [ready]);
   const refresh = () => { setRefreshed((before) => before + 1); noyau.post("/refresh").then(load, (failure) => setError(failure.message)); };
 
   if (startError) return <main className="page"><Banner action={<Button onClick={start}>Try again</Button>}>{startError}</Banner></main>;
@@ -72,11 +87,12 @@ function App() {
       <label className="project"><span className="caption">Project</span><select aria-label="Project" value={project} onChange={(event) => choose(event.target.value)}>{projects.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}</select></label>
       <Button icon="refresh" busy={running} onClick={refresh}>Refresh</Button>
     </header>
-    <Tabs value={tab} onChange={setTab} />
+    <Tabs value={tab} onChange={(next) => { setItem(null); setTab(next); }} />
     {tab === "overview" && <Overview data={data} error={error} filters={filters} refreshing={running} onRetry={load} onOpen={setTab} onFilter={(change) => setFilters((before) => ({ ...before, ...change }))} />}
-    {tab === "calendar" && <Calendar key={project} project={project} refreshed={refreshed} onOpen={setTab} />}
+    {tab === "calendar" && <Calendar key={project} project={project} refreshed={refreshed} item={item?.project === project ? item : null} onOpen={setTab} />}
+    {tab === "preview" && <ProfilePreview key={project} project={project} refreshed={refreshed} onOpen={setTab} />}
     {tab === "accounts" && <Accounts key={project} project={project} networks={networks} sync={data?.sync} onChanged={load} />}
-    {tab === "zernio" && <ZernioSettings onChanged={load} onOpen={setTab} />}
+    {tab === "connections" && <Connections key={project} project={project} onChanged={load} onOpen={setTab} />}
   </main>;
 }
 
