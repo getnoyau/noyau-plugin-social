@@ -10,7 +10,7 @@ import { PostEditor } from "./post-editor.jsx";
 import { STATUS } from "./post-rules.js";
 import { Banner, Button, Empty, Icon, Segmented, Skeleton } from "./ui.jsx";
 
-const MODES = [{ value: "week", label: "Week" }, { value: "month", label: "Month" }];
+const MODES = [{ value: "week", label: "Week" }, { value: "month", label: "Month" }, { value: "list", label: "List" }];
 const CELL_POSTS = 3;
 const SYNC_MS = 60_000;
 const NARROW = "(max-width: 759px)";
@@ -94,6 +94,13 @@ const DayList = ({ day, today, posts, several, onOpen, onAdd }) => <section clas
   {posts.length ? posts.map((post) => <PostButton key={post.id} post={post} several={several} detailed onOpen={onOpen} />) : <p className="note">No posts</p>}
 </section>;
 
+// The days of the month that have posts, one after the other.
+function MonthList({ days, byDay, anchor, ...props }) {
+  const busy = days.filter((day) => byDay.get(day)?.length);
+  return busy.length ? <div className="agenda">{busy.map((day) => <DayList key={day} day={day} posts={byDay.get(day)} {...props} />)}</div>
+    : <p className="panel-body note">Nothing planned in {titleOf("list", anchor, days)}. Use the arrows to see another month.</p>;
+}
+
 const PhoneWeek = ({ days, byDay, ...props }) => <div className="agenda">{days.map((day) => <DayList key={day} day={day} posts={byDay.get(day) || []} {...props} />)}</div>;
 
 export function Calendar({ project, refreshed, item, onOpen }) {
@@ -155,6 +162,7 @@ export function Calendar({ project, refreshed, item, onOpen }) {
   for (const post of data.posts.filter(matches)) { const day = dayKey(new Date(post.at)); byDay.set(day, [...(byDay.get(day) || []), post]); }
   const undated = data.undated.filter(matches);
   const count = data.posts.filter((post) => matches(post) && (mode === "week" || dayKey(new Date(post.at)).slice(0, 7) === anchor.slice(0, 7))).length;
+  const unit = mode === "week" ? "week" : "month";
   const several = severalOf(data.accounts);
   const common = { days, anchor, today, byDay, several, onOpen: (post) => setEditing({ post }), onAdd: add };
 
@@ -169,10 +177,10 @@ export function Calendar({ project, refreshed, item, onOpen }) {
     <section className="panel" aria-label="Calendar">
       <header className="calendar-head">
         <h2 aria-live="polite">{titleOf(mode, anchor, days)}</h2>
-        <div className="calendar-nav"><Button kind="ghost" icon="left" label={`Previous ${mode}`} onClick={() => step(-1)} /><Button onClick={() => go(today)}>Today</Button><Button kind="ghost" icon="right" label={`Next ${mode}`} onClick={() => step(1)} /></div>
+        <div className="calendar-nav"><Button kind="ghost" icon="left" label={`Previous ${unit}`} onClick={() => step(-1)} /><Button onClick={() => go(today)}>Today</Button><Button kind="ghost" icon="right" label={`Next ${unit}`} onClick={() => step(1)} /></div>
         <Button kind="primary" icon="plus" onClick={() => add(selected >= today ? selected : today)}>New post</Button>
       </header>
-      {mode === "month" ? (narrow ? <PhoneMonth {...common} selected={selected} onSelect={setSelected} /> : <MonthGrid {...common} onWeek={(day) => { setMode("week"); go(day); }} />)
+      {mode === "list" ? <MonthList {...common} /> : mode === "month" ? (narrow ? <PhoneMonth {...common} selected={selected} onSelect={setSelected} /> : <MonthGrid {...common} onWeek={(day) => { setMode("week"); go(day); }} />)
         : narrow ? <PhoneWeek {...common} /> : <WeekGrid {...common} />}
       <footer className="strip"><span>{plural(count, "post")}</span><span>{syncing ? "Updating…" : data.connected && !error ? "Up to date" : ""}</span></footer>
     </section>
