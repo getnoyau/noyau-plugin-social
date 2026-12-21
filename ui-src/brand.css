@@ -36,6 +36,8 @@
 .logos-body { display: grid; gap: var(--s3); }
 .logos { display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: var(--s3); }
 .logos li { display: grid; gap: 2px; min-width: 0; font-size: var(--xs); }
+.logo-foot { display: flex; align-items: center; gap: var(--s1); min-width: 0; }
+.logo-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
 .logos strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--medium); }
 .logo-size { color: var(--muted); font-variant-numeric: tabular-nums; }
 /* Fixed backdrops: a logo must be judged on both, whatever the theme of Noyau. */

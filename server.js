@@ -3,7 +3,7 @@ import { definePlugin } from "@getnoyau/plugin-sdk";
 import { addAccounts, byNetwork, linkAccounts, listAccounts, proposals, removeAccount, updateAccount } from "./lib/accounts.js";
 import { readFile } from "./lib/agents.js";
 import { audit, auditJob, requestAudit } from "./lib/audit.js";
-import { addLogo, readBrand, saveBrand, scanBrand } from "./lib/brand.js";
+import { addLogo, logoFile, readBrand, saveBrand, scanBrand } from "./lib/brand.js";
 import { connect, disconnect, rename, use } from "./lib/connections.js";
 import { coverage } from "./lib/coverage.js";
 import { dashboard } from "./lib/dashboard.js";
@@ -97,6 +97,7 @@ const routes = {
   },
   "PATCH /brand": ({ body }, ctx) => saveBrand(ctx, body?.project, body || {}),
   "POST /brand/logos": ({ body }, ctx) => addLogo(ctx, body?.project, body || {}),
+  "GET /brand/logo-file": ({ query }, ctx) => logoFile(ctx, query.project, query.id),
 
   "GET /audit": ({ query }, ctx) => audit(ctx, query),
   "POST /audit": ({ body }, ctx) => requestAudit(ctx, body || {}),

@@ -118,8 +118,18 @@ function Fonts({ fonts, onSave }) {
 function Logos({ project, logos, onSave, onBrand }) {
   const [backdrop, setBackdrop] = useState("dark");
   const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState("");
   const [error, setError] = useState("");
   const picker = useRef(null);
+  const download = async (logo) => {
+    setSaving(logo.id);
+    setError("");
+    try {
+      const file = await noyau.get(withQuery("/brand/logo-file", { project, id: logo.id }));
+      await noyau.download(file.data, file.name, file.type);
+    } catch (failure) { setError(failure.message); }
+    setSaving("");
+  };
   const add = async (event) => {
     const file = event.target.files[0];
     event.target.value = "";
@@ -132,12 +142,14 @@ function Logos({ project, logos, onSave, onBrand }) {
     } catch (failure) { setError(failure.message); }
     setBusy(false);
   };
-  return <Section title="Logos and avatars" note="Small copies to choose from. The originals stay in the project." editLabel="Edit logos" values={logos} onSave={(next, opened) => onSave({ logos: next.map(({ id, name }) => ({ id, name })), seen: opened.map(({ id }) => id) })}
+  return <Section title="Logos and avatars" note="Small copies to choose from. Download saves the original file from the project." editLabel="Edit logos" values={logos} onSave={(next, opened) => onSave({ logos: next.map(({ id, name }) => ({ id, name })), seen: opened.map(({ id }) => id) })}
     actions={<><input ref={picker} type="file" hidden accept="image/png,image/jpeg,image/webp,image/svg+xml" aria-label="Logo file" onChange={add} /><Button icon="plus" busy={busy} onClick={() => picker.current.click()}>Add</Button></>}
     view={<div className="panel-body logos-body">
       {error && <Banner>{error}</Banner>}
       {logos.length ? <><div className="toolbar"><Segmented label="Background" options={BACKDROPS} value={backdrop} onChange={setBackdrop} /></div>
-        <ul className="logos">{logos.map((logo) => <li key={logo.id}><span className="logo-image" data-backdrop={backdrop}><img src={logo.data} alt={logo.name} /></span><strong title={logo.file || undefined}>{logo.name}</strong><span className="logo-size">{logo.width} × {logo.height}</span></li>)}</ul></>
+        <ul className="logos">{logos.map((logo) => <li key={logo.id}><span className="logo-image" data-backdrop={backdrop}><img src={logo.data} alt={logo.name} /></span>
+          <div className="logo-foot"><div className="logo-text"><strong title={logo.file || undefined}>{logo.name}</strong><span className="logo-size">{logo.width} × {logo.height}</span></div><Button icon="download" label={`Download ${logo.name}`} busy={saving === logo.id} onClick={() => download(logo)} /></div>
+        </li>)}</ul></>
         : <p className="note">No logo was found in this project's folder. Add an image of yours.</p>}
     </div>}
     form={(items, change) => <EditRows items={items} onChange={change} name={({ name }, index) => name || `logo ${index + 1}`}>{(item, patch, index) => <div className="edit-logo"><span className="logo-image" data-backdrop={backdrop}><img src={item.data} alt="" /></span><input type="text" aria-label={`Name of logo ${index + 1}`} value={item.name} maxLength={80} onChange={(event) => patch({ name: event.target.value })} /></div>}</EditRows>} />;

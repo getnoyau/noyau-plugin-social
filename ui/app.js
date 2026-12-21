@@ -15945,8 +15945,20 @@ Rules:
   function Logos({ project, logos, onSave, onBrand }) {
     const [backdrop, setBackdrop] = (0, import_react9.useState)("dark");
     const [busy, setBusy] = (0, import_react9.useState)(false);
+    const [saving, setSaving] = (0, import_react9.useState)("");
     const [error, setError] = (0, import_react9.useState)("");
     const picker = (0, import_react9.useRef)(null);
+    const download = async (logo) => {
+      setSaving(logo.id);
+      setError("");
+      try {
+        const file = await noyau.get(withQuery("/brand/logo-file", { project, id: logo.id }));
+        await noyau.download(file.data, file.name, file.type);
+      } catch (failure) {
+        setError(failure.message);
+      }
+      setSaving("");
+    };
     const add = async (event2) => {
       const file = event2.target.files[0];
       event2.target.value = "";
@@ -15967,7 +15979,7 @@ Rules:
       Section,
       {
         title: "Logos and avatars",
-        note: "Small copies to choose from. The originals stay in the project.",
+        note: "Small copies to choose from. Download saves the original file from the project.",
         editLabel: "Edit logos",
         values: logos,
         onSave: (next, opened) => onSave({ logos: next.map(({ id, name }) => ({ id, name })), seen: opened.map(({ id }) => id) }),
@@ -15981,11 +15993,16 @@ Rules:
             /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "toolbar", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Segmented, { label: "Background", options: BACKDROPS, value: backdrop, onChange: setBackdrop }) }),
             /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("ul", { className: "logos", children: logos.map((logo) => /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("li", { children: [
               /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "logo-image", "data-backdrop": backdrop, children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("img", { src: logo.data, alt: logo.name }) }),
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("strong", { title: logo.file || void 0, children: logo.name }),
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("span", { className: "logo-size", children: [
-                logo.width,
-                " \xD7 ",
-                logo.height
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "logo-foot", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "logo-text", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("strong", { title: logo.file || void 0, children: logo.name }),
+                  /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("span", { className: "logo-size", children: [
+                    logo.width,
+                    " \xD7 ",
+                    logo.height
+                  ] })
+                ] }),
+                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Button, { icon: "download", label: `Download ${logo.name}`, busy: saving === logo.id, onClick: () => download(logo) })
               ] })
             ] }, logo.id)) })
           ] }) : /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "note", children: "No logo was found in this project's folder. Add an image of yours." })
