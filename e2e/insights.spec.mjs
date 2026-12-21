@@ -58,6 +58,7 @@ test("audit: asks for accounts, then ranks the last posts and gives at least 3 p
 test("trends: topics and a followed account give at least 10 dated and sourced trends", async () => {
   const context = await social.open();
   const { frame, errors } = await social.openTab(context, "Trends");
+  await part(frame, "Topics to follow").getByRole("button", { name: "Add topics" }).click();
   const niche = frame.getByRole("form", { name: "Topics of this project" });
   await niche.getByRole("button", { name: "Save and read" }).click();
   await expect(niche).toContainText("Enter at least one topic.");
@@ -90,7 +91,7 @@ test("trends: topics and a followed account give at least 10 dated and sourced t
 
   // Without the AI, the last trends stay with their date, and the reason is given.
   social.ai.state.refuse = true;
-  await part(frame, "Niche").getByRole("button", { name: "Read now" }).click();
+  await part(frame, "Topics to follow").getByRole("button", { name: "Read now" }).click();
   await expect(frame.getByRole("alert")).toContainText("These trends are from", { timeout: 30_000 });
   social.ai.state.refuse = false;
   await frame.getByRole("button", { name: "Try again" }).click();

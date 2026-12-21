@@ -41,8 +41,8 @@ test("trends: filled from the brand document on the first opening, without a cli
   const context = await social.open();
   const { frame, errors } = await social.openTab(context, "Trends");
   await expect(part(frame, "Trends")).toBeVisible({ timeout: 30_000 });
-  await expect(part(frame, "Niche")).toContainText("Piano");
-  await expect(part(frame, "Niche")).toContainText("Sheet music");
+  await expect(part(frame, "Topics to follow")).toContainText("Piano");
+  await expect(part(frame, "Topics to follow")).toContainText("Sheet music");
   await expect(frame.getByText("Topics from docs/brand.md. Your changes are kept.")).toBeVisible();
   await expect(part(frame, "Accounts you follow").getByRole("listitem").filter({ hasText: "from docs/brand.md" })).toHaveCount(2);
   expect(social.ai.state.calls).toBe(1);
@@ -51,13 +51,13 @@ test("trends: filled from the brand document on the first opening, without a cli
   await frame.getByRole("button", { name: "Edit topics" }).click();
   await frame.getByRole("textbox", { name: "Topics" }).fill("Piano");
   await frame.getByRole("button", { name: "Save and read" }).click();
-  await expect(part(frame, "Niche")).not.toContainText("Sheet music");
+  await expect(part(frame, "Topics to follow")).not.toContainText("Sheet music");
   await frame.getByRole("tab", { name: "Brand" }).click();
   await frame.getByRole("button", { name: "Read again" }).click();
   await expect(frame.getByText("Nothing new in the project.")).toBeVisible();
   await frame.getByRole("tab", { name: "Trends" }).click();
-  await expect(part(frame, "Niche")).toContainText("Piano");
-  await expect(part(frame, "Niche")).not.toContainText("Sheet music");
+  await expect(part(frame, "Topics to follow")).toContainText("Piano");
+  await expect(part(frame, "Topics to follow")).not.toContainText("Sheet music");
   expect(errors).toEqual([]);
   await context.close();
 });

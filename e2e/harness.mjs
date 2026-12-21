@@ -4,7 +4,7 @@ import http from "node:http";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect } from "@playwright/test";
-import { aiAnswer } from "../test/fake-insights.js";
+import { aiAnswer, scoutAnswer } from "../test/fake-insights.js";
 import { KEY } from "../test/fake-zernio.js";
 import { startFakeZernio } from "./zernio-server.mjs";
 
@@ -44,14 +44,21 @@ async function fakeWeb(plugin) {
 
 // The AI of the server, made up too. `state.refuse` makes it fail.
 async function startFakeAi() {
-  const state = { calls: 0, refuse: false };
+  const state = { calls: 0, refuse: false, scout: [], scoutHold: null };
   const server = http.createServer(async (request, response) => {
     const chunks = [];
     for await (const chunk of request) chunks.push(chunk);
     const { messages = [] } = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
     const system = messages.find(({ role }) => role === "system")?.content || "";
     const prompt = messages.findLast(({ role }) => role === "user")?.content || "";
-    if (!/"recommendations"|"trends"/.test(`${system}${prompt}`) || state.refuse) { response.writeHead(503).end("{}"); return; }
+    if (state.refuse) { response.writeHead(503).end("{}"); return; }
+    if (/research what works right now|say what a project is about/.test(system)) {
+      state.scout.push({ web: request.headers["x-llm-tools"] === "web", only: request.headers["x-llm-only"] || null, system: system.slice(0, 60) });
+      const answer = state.scoutHold && system.includes("research what works right now") ? await state.scoutHold : null;
+      response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ choices: [{ message: { role: "assistant", content: JSON.stringify(answer || scoutAnswer({ system, prompt })) } }] }));
+      return;
+    }
+    if (!/"recommendations"|"trends"/.test(`${system}${prompt}`)) { response.writeHead(503).end("{}"); return; }
     state.calls += 1;
     let answer;
     if (RECORDED && `${system}${prompt}`.includes('"trends"')) {
@@ -73,10 +80,11 @@ export async function pickProject(frame, name) {
 }
 
 // One server with the plugin on and a project whose folder holds `files`.
-export async function startSocial(browser, { files, rootPath, claudeScript = "#!/bin/sh\nexit 0\n" }) {
+// SOCIAL_REAL_WEB=1 reads real public pages and SOCIAL_AI_URL names a real model proxy: for a real run, never in the suites.
+export async function startSocial(browser, { files, rootPath, name = "Atlas", claudeScript = "#!/bin/sh\nexit 0\n" }) {
   const [zernio, ai] = await Promise.all([startFakeZernio(), startFakeAi()]);
-  await fakeWeb(zernio.plugin);
-  const noyau = await startIsolatedNoyau({ claudeScript, env: { NODE_EXTRA_CA_CERTS: zernio.cert, NOYAU_LLM_PROXY_URL: ai.url } });
+  if (!process.env.SOCIAL_REAL_WEB) await fakeWeb(zernio.plugin);
+  const noyau = await startIsolatedNoyau({ claudeScript, env: { NODE_EXTRA_CA_CERTS: zernio.cert, NOYAU_LLM_PROXY_URL: process.env.SOCIAL_AI_URL || ai.url } });
   const stop = async () => { await noyau.stop(); await Promise.all([zernio.stop(), ai.stop()]); };
   const open = async ({ width = 1280, theme = "noyau" } = {}) => {
     const context = await browser.newContext({ viewport: { width, height: width < 600 ? 844 : 900 }, hasTouch: width < 600 });
@@ -96,14 +104,14 @@ export async function startSocial(browser, { files, rootPath, claudeScript = "#!
     const element = page.locator("iframe.nyplug-frame");
     await expect(element).toBeVisible();
     const frame = page.frameLocator("iframe.nyplug-frame");
-    await pickProject(frame, "Atlas");
+    await pickProject(frame, name);
     await frame.getByRole("tab", { name: tab }).click();
     return { page, frame, errors, document: await (await element.elementHandle()).contentFrame() };
   };
-  const folder = rootPath || path.join(noyau.directory, "atlas");
+  const folder = rootPath || path.join(noyau.directory, name.toLowerCase());
   for (const [name, text] of Object.entries(files || {})) { await fs.mkdir(path.dirname(path.join(folder, name)), { recursive: true }); await fs.writeFile(path.join(folder, name), text); }
   const context = await open();
-  const { project } = await noyau.api(context, "POST", "/api/projects", { name: "Atlas", rootPath: folder });
+  const { project } = await noyau.api(context, "POST", "/api/projects", { name, rootPath: folder });
   const { preview } = await noyau.api(context, "POST", "/api/plugins/install/preview", { kind: "folder", path: zernio.plugin });
   await noyau.api(context, "POST", "/api/plugins/install/confirm", { token: preview.token, acceptedPermissions: PERMISSIONS.map((permission) => (permission === "network:api.zernio.com" ? "network:127.0.0.1" : permission)) });
   await noyau.api(context, "PATCH", "/api/plugins/social-copy", { enabled: true, availability: "members" });

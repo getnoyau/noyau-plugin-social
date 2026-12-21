@@ -46,6 +46,7 @@ export function publicPage(address, now = Date.now()) {
     const tag = url.pathname.split("/").at(-1);
     return json(SUBJECTS.map((subject, index) => ({ account: { acct: `learner${index}` }, content: `<p>Thinking about ${subject} <a href="#">#<span>nocturne</span></a></p>`, created_at: at(index), url: `https://mastodon.social/@learner${index}/${tag}${index}`, sensitive: index === 4, language: "en", media_attachments: [], tags: [{ name: "Nocturne" }], favourites_count: 5, reblogs_count: 1, replies_count: 0 })));
   }
+  if (url.hostname === "trends.example") return { status: 200, contentType: "text/html", text: `<h1>${url.pathname}</h1><p>Published ${new Date(now - 3 * DAY).toISOString().slice(0, 10)}</p>` };
   if (url.hostname === "lemmy.world") return { status: 503, contentType: "text/html", text: "down" };
   if (url.href === "https://t.me/atlas_fr") return { status: 200, contentType: "text/html", text: '<div class="tgme_page_extra">1 204 subscribers</div>' };
   if (url.hostname === "t.me") return { status: 200, contentType: "text/html", text: `<div class="tgme_widget_message_wrap"><div data-post="pianonews/12"><a class="tgme_widget_message_photo_wrap"></a><div class="tgme_widget_message_text js-message_text" dir="auto"><b>Winter</b> pieces &amp; scores<br/>are out</div><span class="tgme_widget_message_views">1.2K</span><time datetime="${at(1)}" class="time">10:00</time></div></div>` };
@@ -71,4 +72,26 @@ export function aiAnswer({ system, prompt }) {
     { kind: "topic", title: "Nocturne week", what: "Many posts share a nocturne.", idea: "Share yours.", items: about("#nocturne").slice(0, 6) },
     { kind: "topic", title: "Winter programme", what: "Programmes for the season.", idea: "List three pieces.", items: [...about("winter"), ...about("Winter")] },
   ] };
+}
+
+// The channel trends: the niche of the project, then one answer per network. Each finding names the sources a web search would give.
+export function scoutAnswer({ system, prompt }, now = Date.now()) {
+  if (system.includes("say what a project is about")) return { niche: "Planning tools for small product teams, with short tips and behind-the-scenes posts.", audience: "Founders and product managers", language: "en" };
+  const data = JSON.parse(prompt.slice(prompt.indexOf("{")));
+  const day = (days) => new Date(now - days * DAY).toISOString().slice(0, 10);
+  const source = (slug, days = 3) => ({ url: `https://trends.example/${slug}`, title: `Report: ${slug.replace(/-/g, " ")}`, date: day(days), source: "Trends Example" });
+  if (data.network === "X") return { readable: false, note: "X does not let its posts be read without signing in.", general: [], niche: [] };
+  const name = data.network.split(" ")[0];
+  return {
+    readable: true, note: "",
+    general: [
+      { title: `Stickman animations on ${name}`, format: "Short animated video", why: "Simple drawn characters explain one idea in seconds and are shared widely.", links: [source(`${name.toLowerCase()}-stickman`), { url: `https://www.instagram.com/reel/stick${name}/`, title: "Example reel", date: day(2), source: "@stickstudio" }], idea: "Animate a stickman planning a release week in 15 seconds." },
+      { title: "The 'expectation vs reality' meme", format: "Two-panel meme", why: "A familiar template makes a work truth funny at once.", links: [source(`${name.toLowerCase()}-meme`, 10)], idea: "Expectation: the plan. Reality: the board on Friday." },
+      { title: "Made-up format", format: "None", why: "No source exists for this one at all.", links: [{ url: "https://nowhere.example/invented", title: "Invented", date: day(1), source: "Nowhere" }], idea: "Never shown." },
+      { title: "Too old to count", format: "Old", why: "Its only source is two years old.", links: [source("old-format", 700)], idea: "Never shown." },
+    ],
+    niche: [
+      { title: "Founders sharing their weekly board", format: "Screenshot carousel", why: "Product teams like seeing a real plan, flaws included.", links: [source(`${name.toLowerCase()}-boards`, 5), source(`${name.toLowerCase()}-boards-2`, 6)], idea: "Post this week's board in three slides with one lesson each." },
+    ],
+  };
 }

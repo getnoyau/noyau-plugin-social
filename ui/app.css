@@ -303,7 +303,85 @@ a.outside:hover > span {
 .sources > li > span[data-error] {
   color: var(--bad);
 }
+.scout-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--s4);
+}
+.scout-niche {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--s3);
+  min-width: 0;
+}
+.scout-niche-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.scout-auto {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+}
+.scout-auto .check {
+  min-height: 28px;
+}
+.scout-progress {
+  display: grid;
+  gap: var(--s2);
+}
+.scout-states {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.scout-states li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 32px;
+  padding: 0 var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--pill);
+  font-size: var(--sm);
+}
+.scout-group {
+  padding: var(--s3) var(--s4) var(--s2);
+  border-top: 1px solid var(--hairline);
+  font-size: var(--sm);
+  font-weight: var(--medium);
+  color: var(--muted);
+}
+.scout-group + .trends > .trend:first-child {
+  border-top: 0;
+  padding-top: var(--s2);
+}
+.scout-idea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2) var(--s4);
+}
+.scout-idea .trend-idea {
+  flex: 1 1 320px;
+}
+.scout-idea > .state {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.note[data-error] {
+  color: var(--bad);
+}
 @media (max-width: 599px) {
+  .scout-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .panel--inline > .panel-head {
     flex-direction: row;
   }
