@@ -84,7 +84,7 @@ test("connections: accounts read by the agents or from their public page, with t
 test("planned posts of the file: what is wrong is left out, the rest stays", async () => {
   const good = { network: "x", handle: "@Atlas_HQ", at: "2026-03-02T10:00:00+02:00", title: "Weekly   recap", media: "image", automation: "Recaps", url: "https://atlas.example/recap" };
   const now = Date.parse("2026-03-01T00:00:00Z");
-  const bad = [null, 3, {}, { ...good, network: "myspace" }, { ...good, title: " " }, { ...good, at: "2026-03-02T10:00:00" }, { ...good, at: "2026-02-28T10:00:00Z" }, { ...good, at: "2026-04-15T10:00:00Z" }, { ...good, at: "soon" }];
+  const bad = [null, 3, {}, { ...good, network: "myspace" }, { ...good, title: " " }, { ...good, at: "2026-03-02T10:00:00" }, { ...good, at: "2026-02-28T10:00:00Z" }, { ...good, at: "2027-03-15T10:00:00Z" }, { ...good, at: "soon" }];
   const parse = async (planned) => (await readFile({ noyau: { projects: { data: async () => ({ data: file({ planned }), updatedAt: "2026-03-01T00:00:00Z" }) } } }, project, now)).planned;
   assert.deepEqual(await parse([...bad, { ...good, url: "javascript:alert(1)", media: "hologram", at: "2026-03-02T10:00:00+0200" }, good]), [
     { network: "x", handle: "Atlas_HQ", at: "2026-03-02T08:00:00.000Z", title: "Weekly recap", format: null, automation: "Recaps", url: null },
