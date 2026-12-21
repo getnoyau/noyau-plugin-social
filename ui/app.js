@@ -15542,7 +15542,7 @@ Rules:
     return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "chips chips--wrap metric-picker", role: "group", "aria-label": label, children: options.map(([id, text]) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { type: "button", className: "chip", "aria-pressed": value === id, onClick: () => onChange(id), children: text }, id)) });
   }
 
-  // ui-src/metrics.js
+  // lib/metrics.js
   var METRICS = [
     ["followers", "Followers"],
     ["views", "Views"],
@@ -16860,6 +16860,10 @@ Rules:
     const go = (day2) => put(day2, day2);
     (0, import_react14.useEffect)(() => {
       if (!item) return;
+      if (item.date) {
+        go(item.date);
+        return;
+      }
       noyau.get(withQuery(`/posts/${item.id}`, { project })).then(({ post }) => {
         if (post.at) go(dayKey(new Date(post.at)));
         setEditing({ post });
@@ -16936,6 +16940,33 @@ Rules:
       ] }),
       editing && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(PostEditor, { project, accounts: data.accounts, connected: data.connected, uploads: data.uploads, post: editing.post, day: editing.day, copy: editing.copy, onCopy: (post) => setEditing({ copy: post, day: today }), onSaved: saved, onChanged: () => load(), onClose: () => setEditing(null) })
     ] });
+  }
+
+  // ui-src/link.js
+  var TAB_IDS = ["overview", "calendar", "preview", "brand", "audit", "trends", "accounts", "connections"];
+  var ALIASES = { impressions: "views", twitter: "x" };
+  var DATE = /^\d{4}-\d{2}-\d{2}$/;
+  function linkOf(item, { projects = [], networks = [] } = {}) {
+    const params = item && typeof item === "object" && item.params && typeof item.params === "object" ? item.params : null;
+    if (!params) return null;
+    const word = (value) => {
+      const text = String(value ?? "").trim().toLowerCase();
+      return ALIASES[text] || text;
+    };
+    const metric = METRICS.some(([id]) => id === word(params.metric)) ? word(params.metric) : null;
+    const days = Number(params.days);
+    const network = networks.find(({ id, label }) => id === word(params.network) || label.toLowerCase() === word(params.network))?.id || null;
+    const date = DATE.test(params.date || "") ? params.date : null;
+    const tab = TAB_IDS.includes(word(params.tab)) ? word(params.tab) : date ? "calendar" : "overview";
+    return {
+      tab,
+      metric,
+      network,
+      date,
+      project: projects.some(({ id }) => id === params.project) ? params.project : null,
+      // "The last 7 days": compared with 7 days before, on a chart of 7 days.
+      ...Number.isInteger(days) && days > 0 ? { compare: days <= 7 ? 7 : 30, range: days <= 7 ? 7 : days <= 30 ? 30 : 90 } : {}
+    };
   }
 
   // ui-src/overview.jsx
@@ -17222,10 +17253,17 @@ Rules:
     if (name === "engagement") return { title: `Engagement rate, last ${range} days`, props: { measure: "engagement", label: "Engagement rate", fromZero: true, formatAxis: axisPercent, formatValue: (value) => percent(value), note: () => "over 7 days" } };
     return { title: `${label} per day, last ${range} days`, props: { measure: name, label, whole: true, fromZero: true, formatAxis: axisCount, formatValue: (value) => `${count(value)} ${label.toLowerCase()}` } };
   }
-  function Overview({ data, error, filters, onFilter, onRetry, onOpen, busy, refreshing }) {
+  function Overview({ data, error, filters, onFilter, onRetry, onOpen, busy, refreshing, linked }) {
     const [chosen, setMetric] = useChoice("overview/metric", "followers");
     const [wanted, setSort] = useChoice("overview/sort", "followers");
     const [reversed, setReversed] = useChoice("overview/reversed", false);
+    (0, import_react16.useEffect)(() => {
+      if (linked) {
+        setMetric(linked.metric);
+        setSort(linked.metric);
+        setReversed(false);
+      }
+    }, [linked, setMetric, setSort, setReversed]);
     if (!data) return error ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Banner, { action: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Button, { busy, onClick: onRetry, children: "Try again" }), children: error }) : /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Loading, {});
     const failed = (error || data.sync.error) && /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Banner, { action: error ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Button, { busy, onClick: onRetry, children: "Try again" }) : null, children: error || data.sync.error });
     if (!data.accounts) return /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(import_jsx_runtime19.Fragment, { children: [
@@ -17933,9 +17971,21 @@ Rules:
       noyau.put("/prefs", { project: id }).catch(() => {
       });
     };
+    const [linked, setLinked] = (0, import_react19.useState)(null);
     const opened = (0, import_react19.useRef)(null);
     opened.current = async () => {
-      const [target, id] = String(await noyau.item().catch(() => null) || "").split("/");
+      const asked = await noyau.item().catch(() => null);
+      const link = linkOf(asked, { projects, networks });
+      if (link) {
+        const target2 = link.project || project;
+        if (target2 !== project) choose(target2);
+        setFilters((before) => ({ ...before, network: link.network, ...link.compare ? { compare: link.compare, range: link.range } : {} }));
+        setItem(link.date ? { date: link.date, project: target2 } : null);
+        setLinked(link.metric ? { metric: link.metric, at: Date.now() } : null);
+        open(link.tab);
+        return;
+      }
+      const [target, id] = String(asked || "").split("/");
       if (!id || !projects.some((entry) => entry.id === target)) return;
       if (target !== project) choose(target);
       open("calendar");
@@ -17978,7 +18028,7 @@ Rules:
         open(next);
       } }),
       refreshError && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Banner, { action: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Button, { busy: asking, onClick: refresh, children: "Try again" }), children: refreshError }),
-      tab === "overview" && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Overview, { data, error: refreshError ? "" : error, busy, filters, refreshing: running, onRetry: () => load(), onOpen: open, onFilter: (change) => setFilters((before) => ({ ...before, ...change })) }),
+      tab === "overview" && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Overview, { linked, data, error: refreshError ? "" : error, busy, filters, refreshing: running, onRetry: () => load(), onOpen: open, onFilter: (change) => setFilters((before) => ({ ...before, ...change })) }),
       tab === "calendar" && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Calendar, { project, refreshed, item: item?.project === project ? item : null, onOpen: open }, project),
       tab === "preview" && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(ProfilePreview, { project, refreshed, onOpen: open }, project),
       tab === "brand" && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Brand, { project, refreshed }, project),

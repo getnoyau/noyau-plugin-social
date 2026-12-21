@@ -4,13 +4,17 @@
   "name": "Social",
   "version": "0.3.14",
   "description": "Followers, publishing calendar and profile preview for the social accounts of each project. Only publishes the posts you schedule.",
-  "author": { "name": "Noyau" },
+  "author": {
+    "name": "Noyau"
+  },
   "license": "MIT",
   "homepage": "https://github.com/getnoyau/noyau-plugin-social",
   "noyau": ">=0.347.0",
   "availability": "members",
   "icon": "icon.svg",
-  "categories": ["communication"],
+  "categories": [
+    "communication"
+  ],
   "permissions": [
     "projects:read",
     "projects:links",
@@ -24,6 +28,7 @@
     "files:device",
     "media:thumbnail",
     "notifications",
+    "voice:read",
     "network:api.zernio.com",
     "network:graph.instagram.com",
     "network:graph.facebook.com",
@@ -43,21 +48,198 @@
   "server": "server.js",
   "contributes": {
     "connections": [
-      { "id": "zernio", "title": "Zernio", "route": "PUT /connections/zernio", "field": "key" },
-      { "id": "instagram", "title": "Instagram", "route": "PUT /connections/instagram", "field": "key" },
-      { "id": "facebook", "title": "Facebook", "route": "PUT /connections/facebook", "field": "key" },
-      { "id": "youtube", "title": "YouTube", "route": "PUT /connections/youtube", "field": "key" },
-      { "id": "x", "title": "X", "route": "PUT /connections/x", "field": "key" },
-      { "id": "twitterapis", "title": "TwitterAPIs", "route": "PUT /connections/twitterapis", "field": "key" },
-      { "id": "buffer", "title": "Buffer", "route": "PUT /connections/buffer", "field": "key" }
+      {
+        "id": "zernio",
+        "title": "Zernio",
+        "route": "PUT /connections/zernio",
+        "field": "key"
+      },
+      {
+        "id": "instagram",
+        "title": "Instagram",
+        "route": "PUT /connections/instagram",
+        "field": "key"
+      },
+      {
+        "id": "facebook",
+        "title": "Facebook",
+        "route": "PUT /connections/facebook",
+        "field": "key"
+      },
+      {
+        "id": "youtube",
+        "title": "YouTube",
+        "route": "PUT /connections/youtube",
+        "field": "key"
+      },
+      {
+        "id": "x",
+        "title": "X",
+        "route": "PUT /connections/x",
+        "field": "key"
+      },
+      {
+        "id": "twitterapis",
+        "title": "TwitterAPIs",
+        "route": "PUT /connections/twitterapis",
+        "field": "key"
+      },
+      {
+        "id": "buffer",
+        "title": "Buffer",
+        "route": "PUT /connections/buffer",
+        "field": "key"
+      }
     ],
     "views": [
-      { "id": "social", "title": "Social", "subtitle": "Followers, engagement and publishing", "icon": "app", "nav": "sidebar", "kind": "frame", "entry": "ui/index.html" }
+      {
+        "id": "social",
+        "title": "Social",
+        "subtitle": "Followers, engagement and publishing",
+        "icon": "app",
+        "nav": "sidebar",
+        "kind": "frame",
+        "entry": "ui/index.html"
+      }
     ],
     "schedules": [
-      { "id": "snapshots", "title": "Daily figures", "every": "6h", "scope": "account" },
-      { "id": "posts", "title": "Results of scheduled posts", "every": "15m", "scope": "account" },
-      { "id": "insights", "title": "Audit and trends", "every": "6h", "scope": "account" }
-    ]
+      {
+        "id": "snapshots",
+        "title": "Daily figures",
+        "every": "6h",
+        "scope": "account"
+      },
+      {
+        "id": "posts",
+        "title": "Results of scheduled posts",
+        "every": "15m",
+        "scope": "account"
+      },
+      {
+        "id": "insights",
+        "title": "Audit and trends",
+        "every": "6h",
+        "scope": "account"
+      }
+    ],
+    "voice": {
+      "links": [
+        {
+          "id": "figures",
+          "view": "social",
+          "title": "Social figures of a project",
+          "aliases": [
+            "followers",
+            "statistics",
+            "stats",
+            "impressions",
+            "views",
+            "engagement",
+            "social overview"
+          ],
+          "params": {
+            "project": "project?",
+            "metric": [
+              "followers",
+              "views",
+              "impressions",
+              "reach",
+              "likes",
+              "comments",
+              "shares",
+              "saves",
+              "engagement"
+            ],
+            "range": "range?",
+            "network": "text?"
+          }
+        },
+        {
+          "id": "calendar",
+          "view": "social",
+          "title": "Social publishing calendar",
+          "aliases": [
+            "planned posts",
+            "scheduled posts",
+            "post calendar",
+            "editorial calendar"
+          ],
+          "params": {
+            "project": "project?",
+            "date": "date?"
+          }
+        },
+        {
+          "id": "tab",
+          "view": "social",
+          "title": "A page of Social",
+          "aliases": [
+            "social",
+            "social networks",
+            "profile preview",
+            "brand",
+            "audit",
+            "trends",
+            "social accounts",
+            "social connections"
+          ],
+          "params": {
+            "tab": [
+              "overview",
+              "calendar",
+              "preview",
+              "brand",
+              "audit",
+              "trends",
+              "accounts",
+              "connections"
+            ],
+            "project": "project?"
+          }
+        }
+      ],
+      "queries": [
+        {
+          "id": "figures",
+          "route": "GET /voice/figures",
+          "description": "Social media figures of one project over a period: the metric's total (followers on the last day; views, reach, likes, comments, shares or saves summed; engagement per account), its change against the period before, and each account. For followers, impressions or engagement questions.",
+          "params": {
+            "project": "project",
+            "metric": [
+              "followers",
+              "views",
+              "impressions",
+              "reach",
+              "likes",
+              "comments",
+              "shares",
+              "saves",
+              "engagement"
+            ],
+            "range": "range?"
+          },
+          "returns": "{ metric, label, from, to, days, value, previous, delta, pct, accounts: [{ network, handle, value, previous, delta, pct }], without }"
+        },
+        {
+          "id": "planned",
+          "route": "GET /voice/planned",
+          "description": "Social posts planned in a period (drafts with a date, scheduled posts, and posts the project's automations will publish), in one project or in every project when none is named. Call it for what is planned, scheduled or coming on social networks on a date.",
+          "params": {
+            "project": "project?",
+            "range": "range?"
+          },
+          "returns": "{ from, to, count, posts: [{ project, at, status, source, text, accounts }] } (60 posts at most)"
+        },
+        {
+          "id": "accounts",
+          "route": "GET /voice/accounts",
+          "description": "The social accounts a project follows in Social, with their latest follower count and the day it was read. Call it to know which networks or handles a project has.",
+          "params": {
+            "project": "project"
+          },
+          "returns": "{ accounts: [{ network, handle, followers, on, read }] }"
+        }
+      ]
+    }
   }
 }

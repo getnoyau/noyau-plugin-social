@@ -136,6 +136,7 @@ export function Calendar({ project, refreshed, item, onOpen }) {
   // A post opened from a notification.
   useEffect(() => {
     if (!item) return;
+    if (item.date) { go(item.date); return; }
     noyau.get(withQuery(`/posts/${item.id}`, { project })).then(({ post }) => { if (post.at) go(dayKey(new Date(post.at))); setEditing({ post }); }, (failure) => setMissing(failure.message));
   }, [item, project]);
   const step = (by) => go(move(mode, anchor, by));
