@@ -33,7 +33,7 @@ test("audit: asks for accounts, then ranks the last posts and gives at least 3 p
   expect(best).toEqual([...best].sort((a, b) => b - a));
   await ranking.getByRole("button", { name: "Highest first" }).click();
   expect(await rates()).toEqual([...best].sort((a, b) => a - b));
-  await ranking.getByLabel("Sort by").selectOption("reach");
+  await ranking.getByRole("group", { name: "Sort by" }).getByRole("button", { name: "Reach" }).click();
   await expect(ranking.getByRole("button", { name: "Highest first" })).toBeVisible();
 
   const advice = part(frame, "What to do next");

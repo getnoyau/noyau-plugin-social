@@ -51,7 +51,7 @@ button, input, select { font: inherit; color: inherit; }
 .project-mark img { width: 100%; height: 100%; object-fit: cover; }
 .project-mark--initial::before { content: attr(data-initial); }
 .project-mark--initial { background: color-mix(in srgb, var(--accent) 18%, var(--surface)); color: var(--ink); font-weight: var(--medium); line-height: 1; }
-.tabs { display: flex; gap: var(--s5); overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--hairline); }
+.tabs { display: flex; flex-wrap: wrap; column-gap: var(--s5); border-bottom: 1px solid var(--hairline); }
 .tabs button { flex: none; height: 40px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-weight: var(--medium); cursor: pointer; transition: color var(--motion); }
 .tabs button:focus-visible { outline-offset: -2px; }
 .tabs button:hover { color: var(--ink); }
@@ -88,7 +88,8 @@ input[type="checkbox"] { width: 18px; height: 18px; margin: 0; flex: none; accen
 .segmented button { flex: 1; height: 100%; padding: 0 var(--s3); border: 0; border-radius: calc(var(--radius-md) - 2px); background: transparent; color: var(--muted); font-size: var(--xs); font-weight: var(--medium); white-space: nowrap; cursor: pointer; }
 .segmented button[aria-checked="true"] { background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink); }
 .toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-width: 0; }
-.chips { display: flex; gap: var(--s2); min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 3px; margin: -3px; }
+/* Rows wrap: a name is never cut under the controls beside it. */
+.chips { display: flex; flex-wrap: wrap; gap: var(--s2); min-width: 0; }
 .chip { display: inline-flex; align-items: center; gap: 6px; flex: none; height: var(--control); padding: 0 var(--s3); border: 1px solid var(--input-line); border-radius: var(--pill); background: transparent; color: var(--muted); font-size: var(--xs); font-weight: var(--medium); cursor: pointer; }
 .chip:hover { color: var(--ink); }
 .chip[aria-pressed="true"] { border-color: color-mix(in srgb, var(--ink) 45%, transparent); background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink); }
@@ -436,7 +437,7 @@ progress::-moz-progress-bar { background: var(--accent); }
 .save-bar p span { color: var(--muted); }
 @media (max-width: 899px) { .profiles { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 599px) {
-  .tabs { gap: var(--s4); scroll-padding-inline: var(--s4); margin-inline: calc(var(--s4) * -1); padding-inline: var(--s4); }
+  .tabs { column-gap: var(--s4); }
   .save-bar { flex-wrap: wrap; }
   .save-bar p { flex-basis: 100%; }
   .save-bar .btn { flex: 1; }

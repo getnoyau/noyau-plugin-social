@@ -87,10 +87,13 @@ a.outside:hover > span {
 }
 .ranking-tools {
   display: flex;
-  align-items: center;
+  align-items: start;
   justify-content: space-between;
   gap: var(--s3);
   padding: 0 var(--s4) var(--s4);
+}
+.ranking-tools .metric-picker {
+  flex: 1;
 }
 .ranking > li {
   display: grid;
@@ -115,23 +118,6 @@ a.outside:hover > span {
 .ranking-text > span {
   color: var(--muted);
   font-size: var(--xs);
-}
-.sort {
-  display: flex;
-  align-items: center;
-  gap: var(--s2);
-  min-width: 0;
-  font-size: var(--sm);
-  color: var(--muted);
-}
-.sort > span {
-  flex: none;
-}
-.sort select {
-  width: auto;
-  min-width: 0;
-  max-width: 220px;
-  color: var(--ink);
 }
 .ranking-figures {
   display: grid;
@@ -341,12 +327,8 @@ a.outside:hover > span {
   .ranking-tools {
     flex-wrap: wrap;
   }
-  .ranking-tools .sort {
+  .ranking-tools .metric-picker {
     flex: 1 1 100%;
-  }
-  .ranking-tools .sort select {
-    flex: 1;
-    max-width: none;
   }
   .ranking-tools > .btn {
     flex: 1;
@@ -983,9 +965,8 @@ select {
 }
 .tabs {
   display: flex;
-  gap: var(--s5);
-  overflow-x: auto;
-  scrollbar-width: none;
+  flex-wrap: wrap;
+  column-gap: var(--s5);
   border-bottom: 1px solid var(--hairline);
 }
 .tabs button {
@@ -1172,12 +1153,9 @@ input[type=checkbox] {
 }
 .chips {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--s2);
   min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding: 3px;
-  margin: -3px;
 }
 .chip {
   display: inline-flex;
@@ -2903,10 +2881,7 @@ progress::-moz-progress-bar {
 }
 @media (max-width: 599px) {
   .tabs {
-    gap: var(--s4);
-    scroll-padding-inline: var(--s4);
-    margin-inline: calc(var(--s4) * -1);
-    padding-inline: var(--s4);
+    column-gap: var(--s4);
   }
   .save-bar {
     flex-wrap: wrap;

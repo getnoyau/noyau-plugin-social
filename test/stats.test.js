@@ -86,3 +86,16 @@ test("period: every figure a source gave, summed over the days, and null when no
   const page = periodOf(account([[0, { followers: 50 }]], "web").days, { today, range: 7 });
   assert.deepEqual([page.followers, page.change, page.views, page.engagement, page.sources], [50, null, null, null, ["web"]]);
 });
+
+test("flows: each daily figure over the compared days, its change against the days before, and per day in the chart", () => {
+  // The last figures are of yesterday: the week ends there, not on a day nobody has read yet.
+  const busy = account([[9, { views: 100, likes: 4 }], [8, { views: 100 }], [2, { views: 300, likes: 6 }], [1, { views: 200 }]]);
+  const fresh = account([[1, { views: 50 }]]);
+  const { flows } = summary([busy, fresh], { today, compare: 7 });
+  assert.deepEqual(flows.views, { value: 550, since: addDays(today, -8), until: addDays(today, -1), delta: { value: 300, percent: 1.5 } }, "the new account counts in the total, not in the change");
+  assert.deepEqual([flows.likes.value, flows.likes.delta], [6, { value: 2, percent: 0.5 }]);
+  assert.equal(flows.reach, null, "a figure no account gives is not offered");
+  assert.deepEqual(summary([account([[0, { followers: 10 }]])], { today, compare: 7 }).flows.views, null);
+  const points = series([busy, fresh], { today, range: 3 });
+  assert.deepEqual(points.map(({ views, likes }) => [views, likes]), [[300, 6], [250, null], [null, null]]);
+});

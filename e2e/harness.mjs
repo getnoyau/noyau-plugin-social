@@ -10,7 +10,15 @@ import { startFakeZernio } from "./zernio-server.mjs";
 
 const load = (file) => import(pathToFileURL(path.join(process.env.NOYAU_DIR || process.cwd(), "e2e", file)).href);
 const { startIsolatedNoyau } = await load("isolated-noyau.mjs");
-export const { auditUi } = await load("ui-audit.mjs");
+const { auditUi: coreAudit } = await load("ui-audit.mjs");
+// Noyau's audit trusts any row that scrolls; a row whose scrollbar is hidden still cuts what it holds.
+export async function auditUi(document, options) {
+  const cut = await document.evaluate(() => [...document.querySelectorAll("*")].filter((node) => {
+    const style = getComputedStyle(node);
+    return ["auto", "scroll"].includes(style.overflowX) && style.scrollbarWidth === "none" && node.scrollWidth > node.clientWidth + 1;
+  }).map((node) => `row cut: ${node.className || node.tagName} (${node.scrollWidth} px in ${node.clientWidth} px)`));
+  return [...cut, ...(await coreAudit(document, options))];
+}
 const SHOTS = process.env.SOCIAL_SHOTS;
 const { permissions: PERMISSIONS } = JSON.parse(await fs.readFile(new URL("../noyau-plugin.json", import.meta.url)));
 export const LOOKS = [1280, 390].flatMap((width) => ["noyau", "light"].map((theme) => ({ width, theme, name: `${width === 1280 ? "desktop" : "phone"}-${theme === "light" ? "light" : "dark"}` })));
