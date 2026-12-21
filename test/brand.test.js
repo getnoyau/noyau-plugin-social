@@ -3,7 +3,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import { testPlugin } from "@getnoyau/plugin-sdk";
 import plugin from "../server.js";
-import { readBrand, saveBrand, scanBrand } from "../lib/brand.js";
+import { addLogo, logoFile, readBrand, saveBrand, scanBrand } from "../lib/brand.js";
 import { colorsFrom, fontsFrom, writingFrom } from "../lib/brand-documents.js";
 import { contrast, grade, inkOn, ratioText } from "../ui-src/contrast.js";
 
@@ -236,4 +236,21 @@ test("contrast: WCAG ratios, rounded down", () => {
   assert.equal(ratioText(contrast("#777777", "#ffffff")), "4.4");
   assert.deepEqual([21, 4.5, 3, 2.9].map(grade), ["AAA", "AA", "Large", "Low"]);
   assert.deepEqual([inkOn("#e2be70"), inkOn("#111111")], ["#000000", "#ffffff"]);
+});
+
+test("brand: a logo downloads as its original from the project, one added here as its kept copy", async () => {
+  const { ctx, scan } = shelf();
+  const asked = [];
+  const ORIGINAL = "data:image/svg+xml;base64,PHN2Zy8+";
+  ctx.noyau.projects.brandFile = async (input) => { asked.push(input); if (input.file !== "public/logo.svg") throw new Error("This image is not one of the project's brand images."); return { file: input.file, name: "logo.svg", type: "image/svg+xml", size: 6, data: ORIGINAL }; };
+  const { brand } = await scan();
+  assert.deepEqual(await logoFile(ctx, project, brand.logos[0].id), { name: "logo.svg", type: "image/svg+xml", data: ORIGINAL, original: true });
+  assert.deepEqual(asked, [{ projectId: project, file: "public/logo.svg" }]);
+  const added = await addLogo(ctx, project, { name: "Avatar round.jpeg", data: "data:image/png;base64,iVBORw0K", width: 400, height: 400 });
+  const own = added.brand.logos.at(-1);
+  assert.deepEqual(await logoFile(ctx, project, own.id), { name: "Avatar round.png", type: "image/png", data: "data:image/png;base64,iVBORw0K", original: false });
+  assert.equal(asked.length, 1, "a logo added here never asks the project");
+  ctx.noyau.projects.brandFile = async () => { throw new Error("moved"); };
+  await assert.rejects(logoFile(ctx, project, brand.logos[0].id), { statusCode: 404, message: /Read the project again/ });
+  await assert.rejects(logoFile(ctx, project, "nope"), { statusCode: 404, message: "This logo is no longer on the page." });
 });

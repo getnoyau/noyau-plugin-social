@@ -125,6 +125,26 @@ test("brand: a guide changed since yesterday is read behind the page, without un
   await context.close();
 });
 
+test("brand: each logo downloads as its original file, one added here as its copy", async () => {
+  test.skip(Boolean(process.env.BRAND_PROJECT), "needs the sample folder");
+  const context = await social.open();
+  const { page, frame, errors } = await social.openTab(context, "Brand");
+  const logos = frame.getByRole("region", { name: "Logos and avatars" });
+  const save = async (name) => {
+    const [file] = await Promise.all([page.waitForEvent("download"), logos.getByRole("button", { name: `Download ${name}` }).click()]);
+    return { name: file.suggestedFilename(), bytes: await fs.readFile(await file.path()) };
+  };
+  const original = await save("logo.svg");
+  expect([original.name, original.bytes.toString()]).toEqual(["logo.svg", FILES["public/logo.svg"]]);
+  const own = await save("avatar.png");
+  expect([own.name, own.bytes.subarray(1, 4).toString()]).toEqual(["avatar.png", "PNG"]);
+  await fs.rm(path.join(social.noyau.directory, "atlas/public/logo-dark.svg"));
+  await logos.getByRole("button", { name: "Download logo-dark.svg" }).click();
+  await expect(logos.getByRole("alert")).toContainText("Read the project again");
+  expect(errors).toEqual([]);
+  await context.close();
+});
+
 for (const look of LOOKS) {
   test(`brand: nothing clipped or misaligned, ${look.name}`, async () => {
     const context = await social.open(look);
