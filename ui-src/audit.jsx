@@ -5,7 +5,7 @@ import { ago, at, count, percent, plural } from "./format.js";
 import { Outside, Preparing, useInsight, ZONE } from "./insight.jsx";
 import { useChoice } from "./kept.js";
 import { MetricPicker } from "./metric-picker.jsx";
-import { metricLabel } from "./metrics.js";
+import { metricLabel } from "../lib/metrics.js";
 import { NetworkFilter, severalOf } from "./network-filter.jsx";
 import { NetworkIcon } from "./network-icon.jsx";
 import { Banner, Button, Empty, Icon } from "./ui.jsx";

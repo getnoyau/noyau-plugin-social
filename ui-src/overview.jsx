@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useChoice } from "./kept.js";
 import { AgentsNotice } from "./agents-notice.jsx";
 import { noyau } from "./bridge.js";
@@ -7,7 +7,7 @@ import { ago, at, axisCount, axisPercent, count, followersChange, list, percent,
 import { NetworkFilter } from "./network-filter.jsx";
 import { NetworkIcon } from "./network-icon.jsx";
 import { MetricPicker } from "./metric-picker.jsx";
-import { FLOWS, METRICS, metricLabel } from "./metrics.js";
+import { FLOWS, METRICS, metricLabel } from "../lib/metrics.js";
 import { Banner, Button, Delta, Empty, Icon, Segmented, Skeleton, TickBar } from "./ui.jsx";
 
 const ROWS = 8;
@@ -145,10 +145,12 @@ function chartOf(name, label, range) {
   return { title: `${label} per day, last ${range} days`, props: { measure: name, label, whole: true, fromZero: true, formatAxis: axisCount, formatValue: (value) => `${count(value)} ${label.toLowerCase()}` } };
 }
 
-export function Overview({ data, error, filters, onFilter, onRetry, onOpen, busy, refreshing }) {
+export function Overview({ data, error, filters, onFilter, onRetry, onOpen, busy, refreshing, linked }) {
   const [chosen, setMetric] = useChoice("overview/metric", "followers");
   const [wanted, setSort] = useChoice("overview/sort", "followers");
   const [reversed, setReversed] = useChoice("overview/reversed", false);
+  // A link of the voice assistant chooses the metric, as a press on the picker would.
+  useEffect(() => { if (linked) { setMetric(linked.metric); setSort(linked.metric); setReversed(false); } }, [linked, setMetric, setSort, setReversed]);
   if (!data) return error ? <Banner action={<Button busy={busy} onClick={onRetry}>Try again</Button>}>{error}</Banner> : <Loading />;
   const failed = (error || data.sync.error) && <Banner action={error ? <Button busy={busy} onClick={onRetry}>Try again</Button> : null}>{error || data.sync.error}</Banner>;
   if (!data.accounts) return <>{error && failed}<Empty title="No data yet" action={<Button kind="primary" onClick={() => onOpen("accounts")}>Add accounts</Button>}>Add this project's social accounts to follow their audience here.</Empty></>;

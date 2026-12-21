@@ -7,6 +7,7 @@ import { applyContext, noyau, withQuery } from "./bridge.js";
 import { Calendar } from "./calendar.jsx";
 import { Connections } from "./connections.jsx";
 import { usePage } from "./kept.js";
+import { linkOf } from "./link.js";
 import { Overview } from "./overview.jsx";
 import { ProjectPicker } from "./project-picker.jsx";
 import { ProfilePreview } from "./profile.jsx";
@@ -68,10 +69,22 @@ function App() {
   useLayoutEffect(() => { window.scrollTo(0, places.current.get(page) || 0); }, [page]);
   const open = (next) => { leave(); setTab(next); if (next === "overview") load(); };
   const choose = (id) => { leave(); setProject(id); setFilters((before) => ({ ...before, network: null })); noyau.put("/prefs", { project: id }).catch(() => {}); };
-  // A notification about a post names its project and the post.
+  const [linked, setLinked] = useState(null);
+  // A notification about a post names its project and the post. A link of the voice assistant names a tab and its filters.
   const opened = useRef(null);
   opened.current = async () => {
-    const [target, id] = String((await noyau.item().catch(() => null)) || "").split("/");
+    const asked = await noyau.item().catch(() => null);
+    const link = linkOf(asked, { projects, networks });
+    if (link) {
+      const target = link.project || project;
+      if (target !== project) choose(target);
+      setFilters((before) => ({ ...before, network: link.network, ...(link.compare ? { compare: link.compare, range: link.range } : {}) }));
+      setItem(link.date ? { date: link.date, project: target } : null);
+      setLinked(link.metric ? { metric: link.metric, at: Date.now() } : null);
+      open(link.tab);
+      return;
+    }
+    const [target, id] = String(asked || "").split("/");
     if (!id || !projects.some((entry) => entry.id === target)) return;
     if (target !== project) choose(target);
     open("calendar");
@@ -98,7 +111,7 @@ function App() {
     </header>
     <Tabs value={tab} onChange={(next) => { setItem(null); open(next); }} />
     {refreshError && <Banner action={<Button busy={asking} onClick={refresh}>Try again</Button>}>{refreshError}</Banner>}
-    {tab === "overview" && <Overview data={data} error={refreshError ? "" : error} busy={busy} filters={filters} refreshing={running} onRetry={() => load()} onOpen={open} onFilter={(change) => setFilters((before) => ({ ...before, ...change }))} />}
+    {tab === "overview" && <Overview linked={linked} data={data} error={refreshError ? "" : error} busy={busy} filters={filters} refreshing={running} onRetry={() => load()} onOpen={open} onFilter={(change) => setFilters((before) => ({ ...before, ...change }))} />}
     {tab === "calendar" && <Calendar key={project} project={project} refreshed={refreshed} item={item?.project === project ? item : null} onOpen={open} />}
     {tab === "preview" && <ProfilePreview key={project} project={project} refreshed={refreshed} onOpen={open} />}
     {tab === "brand" && <Brand key={project} project={project} refreshed={refreshed} />}

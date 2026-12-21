@@ -16,6 +16,7 @@ import { profile, profiles, syncProfile, thumbs } from "./lib/profile.js";
 import { services } from "./lib/services.js";
 import { readStatus, requestRun, runSnapshots } from "./lib/sync.js";
 import { addFollow, fillTrends, readNiche, refreshTrends, removeFollow, saveTopics, trends, trendsJob } from "./lib/trends.js";
+import { voiceAccounts, voiceFigures, voicePlanned } from "./lib/voice.js";
 import { watchPosts } from "./lib/watch.js";
 
 const PREFS = "prefs";
@@ -52,6 +53,9 @@ const routes = {
   "GET /prefs": async (_request, ctx) => ({ project: (await ctx.storage.get(PREFS))?.project || null, networks: NETWORK_IDS.map((id) => ({ id, label: NETWORKS[id].label })) }),
   "PUT /prefs": async ({ body }, ctx) => { await ctx.storage.set(PREFS, { project: String(body?.project || "").slice(0, 80) }); return { ok: true }; },
   "GET /dashboard": ({ query }, ctx) => dashboard(ctx, query),
+  "GET /voice/figures": ({ query }, ctx) => voiceFigures(ctx, query),
+  "GET /voice/planned": ({ query }, ctx) => voicePlanned(ctx, query),
+  "GET /voice/accounts": ({ query }, ctx) => voiceAccounts(ctx, query),
   "POST /refresh": async (_request, ctx) => { await ctx.storage.set("refreshed", { at: Date.now() }); await requestRun(ctx, { force: true }); return { ok: true }; },
 
   "GET /accounts": async ({ query }, ctx) => ({ accounts: await accountRows(ctx, query.project) }),
