@@ -175,3 +175,11 @@ test("planned posts of the file show at any date within a year, once each howeve
   assert.deepEqual((await shown(36)).map(({ id }) => id), first.map(({ id }) => id), "reading the file again gives the same post");
   assert.deepEqual(await shown(400), [], "past a year, nothing");
 });
+
+test("a LinkedIn profile with accents is added, kept in one form, and not added twice", async () => {
+  const { add, rows } = bench();
+  const reply = await add([{ network: "linkedin", handle: "in/léo-mesbah" }]);
+  assert.equal(reply.error, undefined, JSON.stringify(reply));
+  await add([{ network: "linkedin", handle: "https://www.linkedin.com/in/l%C3%A9o-mesbah/" }]);
+  assert.deepEqual((await rows()).map(({ network, handle }) => [network, handle]), [["linkedin", "in/léo-mesbah"]]);
+});
