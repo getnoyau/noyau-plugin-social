@@ -14878,6 +14878,8 @@ Rules:
     upload: (file, progress) => call("noyau:upload", { file }, progress),
     // What a notification asked this page to show, once. null most of the time.
     item: () => call("noyau:item"),
+    // Tells Noyau which voice link this page followed and what it shows now: only then does the assistant say it is open.
+    opened: (link, showing) => call("noyau:opened", { link, showing }, void 0, READ_MS),
     onItem: (open) => {
       openers.add(open);
       return () => openers.delete(open);
@@ -16944,6 +16946,7 @@ Rules:
 
   // ui-src/link.js
   var TAB_IDS = ["overview", "calendar", "preview", "brand", "audit", "trends", "accounts", "connections"];
+  var LINK_TABS = { calendar: "calendar", figures: "overview" };
   var ALIASES = { impressions: "views", twitter: "x" };
   var DATE = /^\d{4}-\d{2}-\d{2}$/;
   function linkOf(item, { projects = [], networks = [] } = {}) {
@@ -16957,8 +16960,9 @@ Rules:
     const days = Number(params.days);
     const network = networks.find(({ id, label }) => id === word(params.network) || label.toLowerCase() === word(params.network))?.id || null;
     const date = DATE.test(params.date || "") ? params.date : null;
-    const tab = TAB_IDS.includes(word(params.tab)) ? word(params.tab) : date ? "calendar" : "overview";
+    const tab = TAB_IDS.includes(word(params.tab)) ? word(params.tab) : LINK_TABS[item.link] || (date ? "calendar" : "overview");
     return {
+      ...typeof item.link === "string" ? { link: item.link } : {},
       tab,
       metric,
       network,
@@ -18165,6 +18169,14 @@ Rules:
       });
     };
     const [linked, setLinked] = (0, import_react20.useState)(null);
+    const [followed, setFollowed] = (0, import_react20.useState)(null);
+    (0, import_react20.useEffect)(() => {
+      if (followed?.tab === tab) {
+        noyau.opened(followed.link, TABS.find(([id]) => id === tab)[1]).catch(() => {
+        });
+        setFollowed(null);
+      }
+    }, [followed, tab]);
     const opened = (0, import_react20.useRef)(null);
     opened.current = async () => {
       const asked = await noyau.item().catch(() => null);
@@ -18176,6 +18188,7 @@ Rules:
         setItem(link.date ? { date: link.date, project: target2 } : null);
         setLinked(link.metric ? { metric: link.metric, at: Date.now() } : null);
         open(link.tab);
+        if (link.link) setFollowed({ link: link.link, tab: link.tab });
         return;
       }
       const [target, id] = String(asked || "").split("/");

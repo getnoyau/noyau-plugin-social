@@ -82,6 +82,10 @@ test("a voice link opens a tab with its filters; anything unknown is left out", 
   assert.deepEqual(linkOf({ params: { project, metric: "Impressions", from: "2026-03-01", to: "2026-03-08", days: 7, network: "Twitter" } }, known), { tab: "overview", metric: "views", network: "x", date: null, project, compare: 7, range: 7 });
   assert.deepEqual(linkOf({ params: { tab: "calendar", date: "2026-10-28", project: "project-zzz-000000" } }, known), { tab: "calendar", metric: null, network: null, date: "2026-10-28", project: null });
   assert.deepEqual(linkOf({ params: { days: 90, metric: "hearts", tab: "settings" } }, known), { tab: "overview", metric: null, network: null, date: null, project: null, compare: 30, range: 90 });
+  // The link id alone is enough to know the page: "open the calendar" comes without any param.
+  assert.deepEqual(linkOf({ link: "calendar", params: {} }, known), { link: "calendar", tab: "calendar", metric: null, network: null, date: null, project: null });
+  assert.equal(linkOf({ link: "figures", params: { project } }, known).tab, "overview");
+  assert.equal(linkOf({ link: "tab", params: { tab: "brand" } }, known).tab, "brand");
   assert.equal(linkOf(`${project}/post-1`, known), null, "a notification's item is not a link");
   assert.equal(linkOf(null, known), null);
 });
