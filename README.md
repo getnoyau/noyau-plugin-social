@@ -13,7 +13,7 @@ Only the posts you schedule yourself are published. The plugin never likes, repl
 - **Preview**: your Instagram grid or TikTok profile as it is now, next to what it becomes with the planned posts. Drag a planned post to change its place, then save the new times to the calendar.
 - **Brand**: the art direction of the project: colours with their contrast ratios, fonts, logos and avatars, tone, writing rules and examples of posts to write or to avoid. The first opening fills it from the project's folder, its [brand documents](#brand-documents) first; you change everything afterwards.
 - **Audit**: your last 20 posts ranked by engagement, reach or time, the formats, times and hashtags that work, and at least 3 recommendations written by the AI of your Noyau account every week. Each one shows the figures behind it.
-- **Trends**: subjects and ways of posting, hashtags and sounds of the project's niche, read every day. The topics come from the [brand documents](#niche) or from you: up to 6, with up to 10 competitors or media to follow. Each trend shows its date and links to the posts it comes from.
+- **Trends**: with nothing to set up, **Analyze trends** finds what works now on each network the project posts on: formats of the whole network (an animation style, a meme template, a sound, a hook) and what works in its niche, each with why, dated sources and one post idea that **Add to calendar** turns into a draft. It runs again every week unless switched off. Below, optional topics to follow: subjects and ways of posting, hashtags and sounds of the project's niche, read every day. The topics come from the [brand documents](#niche) or from you: up to 6, with up to 10 competitors or media to follow. Each trend shows its date and links to the posts it comes from.
 - **Connections**: the services that read figures and publish: [Zernio](https://zernio.com) for every network, [Buffer](#buffer) to publish and read the results of its posts, and [official read-only sources](#read-only-services) for Instagram, Facebook, YouTube and X. Each project has [its own keys, or shares those of another](#connections-per-project). [Others can be added](#add-a-service).
 
 ## Install
@@ -229,6 +229,15 @@ Follow: t.me/pianonews, @rival.bsky.social, magazine.example
 
 ## Where the trends come from
 
+### Channel trends
+
+1. **Niche**: the AI reads the project's brand documents, the site they name, its accounts and their recent posts, and writes one sentence. You can correct it; yours is kept until you clear it.
+2. **Each network** the project has accounts on: the AI searches public pages (articles, public trend reports, public posts) with Noyau's web search, never signed in, for sources of the last 120 days. It gives up to 3 formats of the whole network and up to 3 of the niche.
+3. **Checked here**: every source is read again by this plugin. A finding is kept only with at least one source that answers and shows a date; a post on the network itself, which its site does not let robots read, is kept as an example next to it and marked as not read. A network that cannot be read publicly says so on its card.
+4. **Kept**: findings stay with their date. A network that fails keeps what the last search found.
+
+### Topics to follow
+
 | Source | Used for |
 |---|---|
 | Bluesky, Mastodon and Lemmy | Public posts of the last 7 days about your topics. |
@@ -258,7 +267,8 @@ Instagram, TikTok, X and YouTube do not let their public pages be read, so a com
 |---|---|
 | `projects:read` | List your projects. |
 | `projects:links` | Find profile links in a project's folder. The plugin receives the links, not the files. |
-| `ai:complete` | Write the recommendations of the audit and group the posts of the trends. Noyau's administrator can turn it off. |
+| `ai:complete` | Write the recommendations of the audit, group the posts of the trends and find the project's niche. Noyau's administrator can turn it off. |
+| `ai:web` | Let the AI search public web pages for the channel trends, with no other tool and no sign-in. |
 | `projects:brand` | Fill the Brand page with the colours, fonts, logos and brand documents of a project. The plugin receives the result, not the files. |
 | `projects:data` | Read the file your agents write for Social in a project. |
 | `secrets:account` | Keep the keys of your services sealed. They are never sent back to the page. |

@@ -86,13 +86,14 @@ function Channel({ channel, project, onAdded }) {
 
 export function ChannelTrends({ project, refreshed }) {
   const { data, error, busy: loading, load, act, setData } = useInsight("scout", project, refreshed);
-  const [saving, setSaving] = useState(false);
+  // The switch moves at once; the saved value replaces it when the server answers.
+  const [wanted, setWanted] = useState(null);
   if (!data) return error ? <Banner action={<Button busy={loading} onClick={() => load()}>Try again</Button>}>{error}</Banner> : <Preparing>Opening the channel trends.</Preparing>;
   const run = () => act(() => noyau.post("/scout/run", { project }));
   const auto = async (on) => {
-    setSaving(true);
+    setWanted(on);
     try { setData(await noyau.put("/scout/auto", { project, on })); } catch { await load(); }
-    setSaving(false);
+    setWanted(null);
   };
   const problem = error || data.error;
   const shown = data.channels.filter(({ state }) => !["waiting", "reading"].includes(state) || data.channels.some((channel) => channel.at));
@@ -103,7 +104,7 @@ export function ChannelTrends({ project, refreshed }) {
       <div className="panel-body scout-head">
         <Niche data={data} project={project} onChange={setData} />
         <div className="scout-auto">
-          <label className="check"><input type="checkbox" checked={data.auto} disabled={saving} onChange={(event) => auto(event.target.checked)} /><span>Analyze again every week</span></label>
+          <label className="check"><input type="checkbox" checked={wanted ?? data.auto} onChange={(event) => auto(event.target.checked)} /><span>Analyze again every week</span></label>
           <span className="note">{data.runAt ? `Last analysis ${ago(data.runAt)}${data.nextAt ? `, next ${shortDate(data.nextAt)}` : ""}.` : "Never analyzed yet."}</span>
         </div>
       </div>
