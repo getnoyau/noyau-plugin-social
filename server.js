@@ -15,6 +15,7 @@ import { calendar, cancelPost, createPost, deletePost, getPost, movePost, schedu
 import { profile, profiles, syncProfile, thumbs } from "./lib/profile.js";
 import { services } from "./lib/services.js";
 import { readStatus, requestRun, runSnapshots } from "./lib/sync.js";
+import { draftIdea, runScout, saveNiche, scout, scoutJob, setAuto } from "./lib/scout.js";
 import { addFollow, fillTrends, readNiche, refreshTrends, removeFollow, saveTopics, trends, trendsJob } from "./lib/trends.js";
 import { voiceAccounts, voiceFigures, voicePlanned } from "./lib/voice.js";
 import { watchPosts } from "./lib/watch.js";
@@ -107,6 +108,11 @@ const routes = {
   "POST /audit": ({ body }, ctx) => requestAudit(ctx, body || {}),
 
   "GET /trends": ({ query }, ctx) => trends(ctx, query.project),
+  "GET /scout": ({ query }, ctx) => scout(ctx, query.project),
+  "POST /scout/run": ({ body }, ctx) => runScout(ctx, body || {}),
+  "PUT /scout/niche": ({ body }, ctx) => saveNiche(ctx, body || {}),
+  "PUT /scout/auto": ({ body }, ctx) => setAuto(ctx, body || {}),
+  "POST /scout/draft": ({ body }, ctx) => draftIdea(ctx, body || {}),
   "PUT /trends": ({ body }, ctx) => saveTopics(ctx, body || {}),
   "POST /trends/document": ({ body }, ctx) => readNiche(ctx, body || {}),
   "POST /trends/read": ({ body }, ctx) => refreshTrends(ctx, body || {}),
@@ -124,5 +130,5 @@ const routes = {
 
 export default definePlugin({
   routes: Object.fromEntries(Object.entries(routes).map(([path, handler]) => [path, answer(opening(path, handler))])),
-  schedules: { snapshots: (ctx) => runSnapshots(ctx), posts: (ctx) => watchPosts(ctx), insights: (ctx) => runInsights(ctx, [auditJob, trendsJob]) },
+  schedules: { snapshots: (ctx) => runSnapshots(ctx), posts: (ctx) => watchPosts(ctx), insights: (ctx) => runInsights(ctx, [auditJob, trendsJob, scoutJob]) },
 });

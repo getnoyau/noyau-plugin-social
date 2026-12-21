@@ -25,6 +25,7 @@
     "storage:large",
     "web:read",
     "ai:complete",
+    "ai:web",
     "files:device",
     "media:thumbnail",
     "notifications",

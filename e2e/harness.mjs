@@ -4,7 +4,7 @@ import http from "node:http";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect } from "@playwright/test";
-import { aiAnswer } from "../test/fake-insights.js";
+import { aiAnswer, scoutAnswer } from "../test/fake-insights.js";
 import { KEY } from "../test/fake-zernio.js";
 import { startFakeZernio } from "./zernio-server.mjs";
 
@@ -44,14 +44,21 @@ async function fakeWeb(plugin) {
 
 // The AI of the server, made up too. `state.refuse` makes it fail.
 async function startFakeAi() {
-  const state = { calls: 0, refuse: false };
+  const state = { calls: 0, refuse: false, scout: [], scoutHold: null };
   const server = http.createServer(async (request, response) => {
     const chunks = [];
     for await (const chunk of request) chunks.push(chunk);
     const { messages = [] } = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
     const system = messages.find(({ role }) => role === "system")?.content || "";
     const prompt = messages.findLast(({ role }) => role === "user")?.content || "";
-    if (!/"recommendations"|"trends"/.test(`${system}${prompt}`) || state.refuse) { response.writeHead(503).end("{}"); return; }
+    if (state.refuse) { response.writeHead(503).end("{}"); return; }
+    if (/research what works right now|say what a project is about/.test(system)) {
+      state.scout.push({ web: request.headers["x-llm-tools"] === "web", only: request.headers["x-llm-only"] || null, system: system.slice(0, 60) });
+      const answer = state.scoutHold && system.includes("research what works right now") ? await state.scoutHold : null;
+      response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ choices: [{ message: { role: "assistant", content: JSON.stringify(answer || scoutAnswer({ system, prompt })) } }] }));
+      return;
+    }
+    if (!/"recommendations"|"trends"/.test(`${system}${prompt}`)) { response.writeHead(503).end("{}"); return; }
     state.calls += 1;
     let answer;
     if (RECORDED && `${system}${prompt}`.includes('"trends"')) {
