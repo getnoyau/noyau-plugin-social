@@ -3,7 +3,9 @@ const large = new Intl.NumberFormat("en", { notation: "compact", maximumFraction
 const day = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", timeZone: "UTC" });
 
 // "company/atlas" and "in/atlas" are two pages: the kind stays.
-export const at = (handle) => (handle.includes("/") ? handle : `@${handle}`);
+// A handle saved before 0.3.14 may still be percent-encoded: shown as LinkedIn shows it.
+const readable = (handle) => { try { return decodeURIComponent(handle); } catch { return handle; } };
+export const at = (handle) => (handle.includes("/") ? readable(handle) : `@${handle}`);
 export const list = (items) => new Intl.ListFormat("en").format(items);
 export const count = (value) => (Math.abs(value) >= 1_000_000 ? large : whole).format(value);
 // Axis labels with just enough digits for two neighbours to differ.

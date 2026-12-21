@@ -14627,7 +14627,14 @@
   var whole = new Intl.NumberFormat("en", { maximumFractionDigits: 0 });
   var large = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 2 });
   var day = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", timeZone: "UTC" });
-  var at = (handle) => handle.includes("/") ? handle : `@${handle}`;
+  var readable = (handle) => {
+    try {
+      return decodeURIComponent(handle);
+    } catch {
+      return handle;
+    }
+  };
+  var at = (handle) => handle.includes("/") ? readable(handle) : `@${handle}`;
   var list = (items) => new Intl.ListFormat("en").format(items);
   var count = (value) => (Math.abs(value) >= 1e6 ? large : whole).format(value);
   function axisCount(value, step) {
@@ -17802,14 +17809,14 @@ Rules:
       setBusy(false);
     };
     const chosen = data.topics.length > 0;
-    const readable = chosen || data.follows.length > 0;
-    if (due && !unread && !readable) return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Preparing, { children: "Looking for the niche in the project's brand documents." });
+    const readable2 = chosen || data.follows.length > 0;
+    if (due && !unread && !readable2) return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Preparing, { children: "Looking for the niche in the project's brand documents." });
     const problem = error || data.error;
     const read = () => act(() => noyau.post("/trends/read", { project }));
     const shown = data.trends.filter((trend) => !kind || trend.kind === kind);
     const fresh = (trend) => trend.since === data.trendsAt && data.trends.some(({ since }) => since < data.trendsAt);
     return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "stack", children: [
-      problem && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Banner, { action: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button, { onClick: () => readable ? read() : load(), children: "Try again" }), children: problem }),
+      problem && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Banner, { action: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button, { onClick: () => readable2 ? read() : load(), children: "Try again" }), children: problem }),
       /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("section", { className: "panel", "aria-label": "Niche", children: [
         /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("header", { className: "panel-head", children: [
           /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { children: [
@@ -17847,7 +17854,7 @@ Rules:
         ] }),
         data.hashtags.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Hashtags, { items: data.hashtags }),
         /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Sounds, { items: data.sounds })
-      ] }) : readable && !problem && !data.running ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Empty, { title: "Not read yet", action: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button, { kind: "primary", onClick: read, children: "Read now" }), children: "Read this week's posts of the accounts you follow." }) : null,
+      ] }) : readable2 && !problem && !data.running ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Empty, { title: "Not read yet", action: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button, { kind: "primary", onClick: read, children: "Read now" }), children: "Read this week's posts of the accounts you follow." }) : null,
       /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Follows, { data, project, onChange: setData }),
       data.readAt && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Sources, { data })
     ] });
