@@ -38,7 +38,19 @@ button, input, select { font: inherit; color: inherit; }
 
 .top { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
 .project { display: flex; align-items: center; gap: var(--s3); min-width: 0; }
-.project select { min-width: 0; width: 240px; max-width: 100%; font-weight: var(--medium); }
+.project-picker { position: relative; min-width: 0; width: 240px; max-width: 100%; }
+.project-picker-button { display: flex; align-items: center; gap: var(--s2); width: 100%; height: var(--control); padding: 0 32px 0 var(--s2); border: 1px solid var(--input-line); border-radius: var(--radius-md); background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238a9196' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6.5 8 10.5 12 6.5'/%3E%3C/svg%3E") no-repeat right 10px center / 16px; font-size: var(--sm); font-weight: var(--medium); text-align: left; cursor: pointer; }
+.project-picker-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.project-picker-list { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; min-width: 100%; max-height: 320px; margin: 0; padding: 4px; overflow-y: auto; list-style: none; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--ny-surface-raised, var(--surface)); box-shadow: var(--ny-shadow-pop, 0 12px 32px rgb(0 0 0 / 30%)); }
+.project-picker-list li { display: flex; align-items: center; gap: var(--s2); min-height: 36px; padding: 0 var(--s2); border-radius: calc(var(--radius-md) - 2px); font-size: var(--sm); cursor: pointer; }
+.project-picker-list li[data-active] { background: var(--hover); }
+.project-picker-list li[aria-selected="true"] { font-weight: var(--medium); }
+.project-mark { display: inline-grid; flex: none; place-items: center; overflow: hidden; border-radius: 6px; background: var(--hover); }
+.project-ref { white-space: nowrap; }
+.project-ref .project-mark { margin: 0 4px 0 0; vertical-align: -3px; }
+.project-mark img { width: 100%; height: 100%; object-fit: cover; }
+.project-mark--initial::before { content: attr(data-initial); }
+.project-mark--initial { background: color-mix(in srgb, var(--accent) 18%, var(--surface)); color: var(--ink); font-weight: var(--medium); line-height: 1; }
 .tabs { display: flex; gap: var(--s5); overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--hairline); }
 .tabs button { flex: none; height: 40px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-weight: var(--medium); cursor: pointer; transition: color var(--motion); }
 .tabs button:focus-visible { outline-offset: -2px; }
@@ -207,6 +219,8 @@ th[aria-sort="ascending"] .sort-head, th[aria-sort="descending"] .sort-head { co
 @media (max-width: 599px) {
   .page { padding: var(--s4); gap: var(--s4); }
   .project { flex: 1; }
+  .project-picker { width: 100%; }
+  .project-picker-list li { min-height: 44px; }
   .project .caption { display: none; }
   .top .btn { flex: none; }
   .toolbar { flex-direction: column; align-items: stretch; }
