@@ -4,6 +4,8 @@ import { noyau } from "./bridge.js";
 import { ago, at, count, percent, plural } from "./format.js";
 import { Outside, Preparing, useInsight, ZONE } from "./insight.jsx";
 import { useChoice } from "./kept.js";
+import { MetricPicker } from "./metric-picker.jsx";
+import { metricLabel } from "./metrics.js";
 import { NetworkFilter, severalOf } from "./network-filter.jsx";
 import { NetworkIcon } from "./network-icon.jsx";
 import { Banner, Button, Empty, Icon } from "./ui.jsx";
@@ -13,7 +15,7 @@ const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const BLOCKS = [0, 1, 2, 3, 4, 5];
 // Counts a post may have; a service gives some of them, never a zero it did not read.
 const COUNTS = [["views", "Views"], ["reach", "Reach"], ["likes", "Likes"], ["comments", "Comments"], ["shares", "Shares"], ["saves", "Saves"]];
-const SORTS = [["rate", "Engagement"], ["usual", "Compared with usual"], ...COUNTS, ["at", "Time"]];
+const SORTS = [...COUNTS, ["rate", "Engagement"], ["usual", "Compared with usual"], ["at", "Time"]];
 const orders = (sort) => (sort === "at" ? ["Newest first", "Oldest first"] : ["Highest first", "Lowest first"]);
 const given = (value) => typeof value === "number";
 const ADVICE_EVERY = 7;
@@ -67,7 +69,7 @@ function Ranking({ posts, total, zone, networks, several }) {
   return <section className="panel" aria-label="Last posts">
     <header className="panel-head"><div><h2>{total > posts.length ? `Last ${posts.length} posts` : plural(posts.length, "post")}</h2><p>Engagement: likes, comments, shares and saves for each view. Reach: views, or people reached when views are not given.</p></div></header>
     <div className="ranking-tools">
-      <label className="sort"><span>Sort by</span><select value={sort} onChange={(event) => { setSort(event.target.value); setReversed(false); }}>{sorts.map(([name, text]) => <option key={name} value={name}>{text}</option>)}</select></label>
+      <MetricPicker label="Sort by" options={sorts.map(([name, text]) => [name, name === "views" ? metricLabel("views", posts.map((post) => post.network)) : text])} value={sort} onChange={(name) => { setSort(name); setReversed(false); }} />
       <Button icon={reversed ? "up" : "down"} onClick={() => setReversed(!reversed)}>{orders(sort)[Number(reversed)]}</Button>
     </div>
     <ol className="ranking">{ranked.map((post, index) => <li key={post.id}>

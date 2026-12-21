@@ -79,7 +79,7 @@ for (const look of LOOKS) {
       const telegram = frame.locator('article[data-network="telegram"]').getByRole("listitem");
       await expect(telegram).toHaveText([/@atlas_news.*890/i, /@atlas_studio.*10,010/, /@atlas_fr.*1,204/]);
       await expect(frame.getByText(/^Measured since .*@atlas_studio \(Telegram\).*@atlas_fr \(Telegram\)/)).toBeVisible();
-      await expect(frame.getByRole("table")).not.toContainText("+10,");
+      await expect(frame.getByRole("region", { name: "Daily history" })).not.toContainText("+10,");
       const filter = frame.getByRole("group", { name: "Network" });
       await filter.getByRole("button", { name: "@atlas_studio on Telegram" }).click();
       await expect(part(frame, "@atlas_studio on Telegram, totals")).toContainText("10,010");

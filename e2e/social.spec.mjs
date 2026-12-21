@@ -165,7 +165,7 @@ for (const { width, theme } of LOOKS) {
     await frame.getByRole("radio", { name: "90 days", exact: true }).click();
     await expect(frame.getByRole("heading", { name: "Engagement rate, last 90 days" })).toBeVisible();
     await frame.getByRole("button", { name: "Show all 31 days" }).click();
-    await expect(frame.locator("tbody tr")).toHaveCount(31);
+    await expect(frame.getByRole("region", { name: "Daily history" }).locator("tbody tr")).toHaveCount(31);
     await frame.getByRole("button", { name: "Show less" }).click();
     await frame.getByRole("radio", { name: "30 days", exact: true }).click();
     await frame.getByRole("radio", { name: "vs 30 days" }).click();
