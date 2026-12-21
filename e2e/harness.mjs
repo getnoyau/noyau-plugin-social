@@ -80,10 +80,11 @@ export async function pickProject(frame, name) {
 }
 
 // One server with the plugin on and a project whose folder holds `files`.
-export async function startSocial(browser, { files, rootPath, claudeScript = "#!/bin/sh\nexit 0\n" }) {
+// SOCIAL_REAL_WEB=1 reads real public pages and SOCIAL_AI_URL names a real model proxy: for a real run, never in the suites.
+export async function startSocial(browser, { files, rootPath, name = "Atlas", claudeScript = "#!/bin/sh\nexit 0\n" }) {
   const [zernio, ai] = await Promise.all([startFakeZernio(), startFakeAi()]);
-  await fakeWeb(zernio.plugin);
-  const noyau = await startIsolatedNoyau({ claudeScript, env: { NODE_EXTRA_CA_CERTS: zernio.cert, NOYAU_LLM_PROXY_URL: ai.url } });
+  if (!process.env.SOCIAL_REAL_WEB) await fakeWeb(zernio.plugin);
+  const noyau = await startIsolatedNoyau({ claudeScript, env: { NODE_EXTRA_CA_CERTS: zernio.cert, NOYAU_LLM_PROXY_URL: process.env.SOCIAL_AI_URL || ai.url } });
   const stop = async () => { await noyau.stop(); await Promise.all([zernio.stop(), ai.stop()]); };
   const open = async ({ width = 1280, theme = "noyau" } = {}) => {
     const context = await browser.newContext({ viewport: { width, height: width < 600 ? 844 : 900 }, hasTouch: width < 600 });
@@ -103,14 +104,14 @@ export async function startSocial(browser, { files, rootPath, claudeScript = "#!
     const element = page.locator("iframe.nyplug-frame");
     await expect(element).toBeVisible();
     const frame = page.frameLocator("iframe.nyplug-frame");
-    await pickProject(frame, "Atlas");
+    await pickProject(frame, name);
     await frame.getByRole("tab", { name: tab }).click();
     return { page, frame, errors, document: await (await element.elementHandle()).contentFrame() };
   };
-  const folder = rootPath || path.join(noyau.directory, "atlas");
+  const folder = rootPath || path.join(noyau.directory, name.toLowerCase());
   for (const [name, text] of Object.entries(files || {})) { await fs.mkdir(path.dirname(path.join(folder, name)), { recursive: true }); await fs.writeFile(path.join(folder, name), text); }
   const context = await open();
-  const { project } = await noyau.api(context, "POST", "/api/projects", { name: "Atlas", rootPath: folder });
+  const { project } = await noyau.api(context, "POST", "/api/projects", { name, rootPath: folder });
   const { preview } = await noyau.api(context, "POST", "/api/plugins/install/preview", { kind: "folder", path: zernio.plugin });
   await noyau.api(context, "POST", "/api/plugins/install/confirm", { token: preview.token, acceptedPermissions: PERMISSIONS.map((permission) => (permission === "network:api.zernio.com" ? "network:127.0.0.1" : permission)) });
   await noyau.api(context, "PATCH", "/api/plugins/social-copy", { enabled: true, availability: "members" });

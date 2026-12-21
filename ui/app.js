@@ -14617,7 +14617,7 @@
   });
 
   // ui-src/main.jsx
-  var import_react19 = __toESM(require_react(), 1);
+  var import_react20 = __toESM(require_react(), 1);
   var import_client = __toESM(require_client(), 1);
 
   // ui-src/accounts.jsx
@@ -17655,53 +17655,238 @@ Rules:
   }
 
   // ui-src/trends.jsx
+  var import_react19 = __toESM(require_react(), 1);
+
+  // ui-src/scout.jsx
   var import_react18 = __toESM(require_react(), 1);
   var import_jsx_runtime21 = __toESM(require_jsx_runtime(), 1);
+  var STATES = { waiting: "Waiting", reading: "Reading\u2026", done: "Done", closed: "Not readable publicly", failed: "Failed" };
+  var TONES = { done: "published", failed: "failed" };
+  function tomorrow(now = /* @__PURE__ */ new Date()) {
+    const day2 = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 10);
+    return day2.toISOString();
+  }
+  function Niche({ data, project, onChange }) {
+    const [editing, setEditing] = (0, import_react18.useState)(false);
+    const [text, setText] = (0, import_react18.useState)("");
+    const [busy, setBusy] = (0, import_react18.useState)(false);
+    const [error, setError] = (0, import_react18.useState)("");
+    const save = async (value) => {
+      setBusy(true);
+      setError("");
+      try {
+        onChange(await noyau.put("/scout/niche", { project, text: value }));
+        setEditing(false);
+      } catch (failure) {
+        setError(failure.message);
+      }
+      setBusy(false);
+    };
+    if (editing) {
+      return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("form", { className: "form form--inside", "aria-label": "Niche of this project", noValidate: true, onSubmit: (event2) => {
+        event2.preventDefault();
+        save(text);
+      }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Field, { label: "Niche", hint: "One sentence. Leave it empty to let Noyau find it again from the project.", error, children: (props) => /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("textarea", { ...props, rows: 2, maxLength: 240, value: text, onChange: (event2) => setText(event2.target.value) }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "form-actions", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button, { onClick: () => setEditing(false), children: "Cancel" }),
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button, { kind: "primary", type: "submit", busy, children: "Save" })
+        ] })
+      ] });
+    }
+    const { niche } = data;
+    return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "scout-niche", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "scout-niche-text", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "caption", children: "Niche" }),
+        niche ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { children: niche.text }) : /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "note", children: "Found from the project at the first analysis." }),
+        niche && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "note", children: niche.edited ? "Written by you." : niche.from.length ? `Found by AI from ${list(niche.from)}.` : "Found by AI from the project's name." })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button, { icon: "edit", onClick: () => {
+        setText(niche?.text || "");
+        setError("");
+        setEditing(true);
+      }, children: niche ? "Correct" : "Write it" })
+    ] });
+  }
+  function Progress({ data }) {
+    return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "panel-body scout-progress", role: "status", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "note", children: data.phase === "niche" ? "Reading the project to find its niche\u2026" : "Searching public pages for each channel. This takes a few minutes." }),
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("ul", { className: "scout-states", children: data.channels.map(({ network, label, state }) => /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("li", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(NetworkIcon, { network, size: 16 }),
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { children: label }),
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "state", "data-status": TONES[state], children: STATES[state] })
+      ] }, network)) })
+    ] });
+  }
+  function Finding({ finding, project, onAdded }) {
+    const [busy, setBusy] = (0, import_react18.useState)(false);
+    const [error, setError] = (0, import_react18.useState)("");
+    const add = async () => {
+      setBusy(true);
+      setError("");
+      try {
+        onAdded(await noyau.post("/scout/draft", { project, id: finding.id, at: tomorrow(), timezone: ZONE }));
+      } catch (failure) {
+        setError(failure.message);
+      }
+      setBusy(false);
+    };
+    return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("li", { className: "trend", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "trend-head", children: [
+        finding.format && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "state", children: finding.format }),
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("span", { className: "note", children: [
+          "Seen ",
+          shortDate(finding.seen)
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("h3", { children: finding.title }),
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { children: finding.why }),
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "scout-idea", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("p", { className: "trend-idea", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Icon, { name: "bulb" }),
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("span", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("strong", { children: "Post idea" }),
+            " ",
+            finding.idea
+          ] })
+        ] }),
+        finding.added ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("span", { className: "state", "data-status": "published", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Icon, { name: "check", size: 12 }),
+          " Draft in the calendar"
+        ] }) : /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button, { icon: "calendar", busy, onClick: add, children: "Add to calendar" })
+      ] }),
+      error && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "field-error", role: "alert", children: error }),
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("ul", { className: "facts", "aria-label": "Sources", children: finding.links.map(({ url, title, source, date, checked }) => /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("li", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Outside, { url, label: `${source}: ${title}`, children: source || new URL(url).hostname }),
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { children: checked ? date ? shortDate(date) : "Read" : "Example, not read by Noyau" })
+      ] }, url)) })
+    ] });
+  }
+  function Channel({ channel: channel2, project, onAdded }) {
+    const empty = !channel2.general.length && !channel2.niche.length;
+    return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("section", { className: "panel", "aria-label": `Trends on ${channel2.label}`, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("header", { className: "panel-head", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("h2", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(NetworkIcon, { network: channel2.network, size: 18 }),
+            channel2.label
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { children: channel2.at ? `Searched ${shortDate(channel2.at)}` : "Not searched yet" })
+        ] }),
+        channel2.state !== "done" && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "state", "data-status": TONES[channel2.state], children: STATES[channel2.state] })
+      ] }),
+      channel2.state === "closed" && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "panel-body note", children: channel2.note }),
+      channel2.error && /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("p", { className: "panel-body note", "data-error": true, children: [
+        channel2.error,
+        empty ? "" : " What is below is from the last search that worked."
+      ] }),
+      channel2.general.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(import_jsx_runtime21.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("h3", { className: "scout-group", children: [
+          "Working on ",
+          channel2.label,
+          " now"
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("ul", { className: "trends", children: channel2.general.map((finding) => /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Finding, { finding, project, onAdded }, finding.id)) })
+      ] }),
+      channel2.niche.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(import_jsx_runtime21.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("h3", { className: "scout-group", children: "In your niche" }),
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("ul", { className: "trends", children: channel2.niche.map((finding) => /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Finding, { finding, project, onAdded }, finding.id)) })
+      ] })
+    ] });
+  }
+  function ChannelTrends({ project, refreshed }) {
+    const { data, error, busy: loading, load, act, setData } = useInsight("scout", project, refreshed);
+    const [wanted, setWanted] = (0, import_react18.useState)(null);
+    if (!data) return error ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Banner, { action: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button, { busy: loading, onClick: () => load(), children: "Try again" }), children: error }) : /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Preparing, { children: "Opening the channel trends." });
+    const run = () => act(() => noyau.post("/scout/run", { project }));
+    const auto = async (on) => {
+      setWanted(on);
+      try {
+        setData(await noyau.put("/scout/auto", { project, on }));
+      } catch {
+        await load();
+      }
+      setWanted(null);
+    };
+    const problem = error || data.error;
+    const shown = data.channels.filter(({ state }) => !["waiting", "reading"].includes(state) || data.channels.some((channel2) => channel2.at));
+    return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "stack", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("section", { className: "panel", "aria-label": "Channel trends", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("header", { className: "panel-head", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("h2", { children: "What works now on your channels" }),
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { children: "AI searches public pages for each network this project posts on. Every idea links to the sources it rests on." })
+          ] }),
+          data.networks.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button, { kind: "primary", icon: "search", busy: data.running, onClick: run, children: "Analyze trends" })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "panel-body scout-head", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Niche, { data, project, onChange: setData }),
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "scout-auto", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("label", { className: "check", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("input", { type: "checkbox", checked: wanted ?? data.auto, onChange: (event2) => auto(event2.target.checked) }),
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { children: "Analyze again every week" })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "note", children: data.runAt ? `Last analysis ${ago(data.runAt)}${data.nextAt ? `, next ${shortDate(data.nextAt)}` : ""}.` : "Never analyzed yet." })
+          ] })
+        ] }),
+        problem && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "panel-body", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Banner, { action: data.networks.length ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button, { onClick: run, children: "Try again" }) : null, children: problem }) }),
+        data.running && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Progress, { data })
+      ] }),
+      !data.networks.length ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Empty, { title: "No channel yet", children: "Add the project's accounts in the Accounts tab: trends are looked for on the networks it posts on." }) : !data.runAt && !data.running && !shown.some(({ at: at3 }) => at3) ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(Empty, { title: "No analysis yet", action: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button, { kind: "primary", icon: "search", onClick: run, children: "Analyze trends" }), children: [
+        "Noyau reads the project to find its niche, then looks for what works now on ",
+        list(data.networks.map(({ label }) => label)),
+        "."
+      ] }) : shown.filter(({ at: at3, state }) => at3 || state === "closed" || state === "failed").map((channel2) => /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Channel, { channel: channel2, project, onAdded: (reply) => setData(reply) }, channel2.network))
+    ] });
+  }
+
+  // ui-src/trends.jsx
+  var import_jsx_runtime22 = __toESM(require_jsx_runtime(), 1);
   var growthText = ({ growth }) => growth === null ? "New" : signed(percent(Math.abs(growth), 0), growth);
   var KINDS2 = [{ value: "", label: "All" }, { value: "topic", label: "Topics" }, { value: "format", label: "Formats" }];
   var split = (text) => text.split(",").map((value) => value.trim()).filter(Boolean);
-  function Niche({ data, onSave, onCancel, busy, error }) {
-    const [topics, setTopics] = (0, import_react18.useState)(data.topics.join(", "));
-    const [language, setLanguage] = (0, import_react18.useState)(data.language);
+  function Niche2({ data, onSave, onCancel, busy, error }) {
+    const [topics, setTopics] = (0, import_react19.useState)(data.topics.join(", "));
+    const [language, setLanguage] = (0, import_react19.useState)(data.language);
     const free = data.suggestions.filter((value) => !split(topics).some((topic) => topic.toLowerCase().replace(/\s/g, "") === value));
-    return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("form", { className: "form form--inside", "aria-label": "Topics of this project", noValidate: true, onSubmit: (event2) => {
+    return /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("form", { className: "form form--inside", "aria-label": "Topics of this project", noValidate: true, onSubmit: (event2) => {
       event2.preventDefault();
       onSave({ topics: split(topics), language, seen: data.topics });
     }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "niche-fields", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Field, { label: "Topics", hint: `Up to ${data.limits.topics}, separated by commas. Be precise.`, error, children: (props) => /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("input", { type: "text", ...props, value: topics, placeholder: "piano, sheet music, learn piano", onChange: (event2) => setTopics(event2.target.value) }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Field, { label: "Language of the posts", hint: "Posts in other languages are left out.", children: (props) => /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("select", { ...props, value: language, onChange: (event2) => setLanguage(event2.target.value), children: data.languages.map(({ value, label }) => /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("option", { value, children: label }, value)) }) })
+      /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("div", { className: "niche-fields", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Field, { label: "Topics", hint: `Up to ${data.limits.topics}, separated by commas. Be precise.`, error, children: (props) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("input", { type: "text", ...props, value: topics, placeholder: "piano, sheet music, learn piano", onChange: (event2) => setTopics(event2.target.value) }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Field, { label: "Language of the posts", hint: "Posts in other languages are left out.", children: (props) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("select", { ...props, value: language, onChange: (event2) => setLanguage(event2.target.value), children: data.languages.map(({ value, label }) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("option", { value, children: label }, value)) }) })
       ] }),
-      free.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "niche-ideas", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "caption", children: "From your own hashtags" }),
-        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "chips chips--wrap", children: free.map((value) => /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("button", { type: "button", className: "chip", onClick: () => setTopics([...split(topics), value].join(", ")), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Icon, { name: "plus", size: 12 }),
+      free.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("div", { className: "niche-ideas", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { className: "caption", children: "From your own hashtags" }),
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("div", { className: "chips chips--wrap", children: free.map((value) => /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("button", { type: "button", className: "chip", onClick: () => setTopics([...split(topics), value].join(", ")), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Icon, { name: "plus", size: 12 }),
           value
         ] }, value)) })
       ] }),
-      data.document && !data.document.found && /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("p", { className: "note", children: [
+      data.document && !data.document.found && /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("p", { className: "note", children: [
         "To fill this by itself, add a \u201CNiche\u201D or \u201CTopics\u201D heading with a list of topics to ",
         data.document.file || "a brand document of the project, such as brand.md",
         "."
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "form-actions", children: [
-        onCancel && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button, { onClick: onCancel, children: "Cancel" }),
-        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button, { kind: "primary", type: "submit", busy, children: "Save and read" })
+      /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("div", { className: "form-actions", children: [
+        onCancel && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Button, { onClick: onCancel, children: "Cancel" }),
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Button, { kind: "primary", type: "submit", busy, children: "Save and read" })
       ] })
     ] });
   }
   function Written({ data: { document: document2, topics } }) {
     if (!document2?.found) return null;
     const from = list(document2.files);
-    return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "panel-body niche-from", children: [
-      document2.topics > 0 && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "note", children: document2.topics === topics.length ? `Topics from ${from}. Your changes are kept.` : `${document2.topics} of ${plural(topics.length, "topic")} from ${from}. Your changes are kept.` }),
-      document2.notes.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("ul", { className: "note", "aria-label": "Left out", children: document2.notes.map((text) => /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("li", { children: text }, text)) })
+    return /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("div", { className: "panel-body niche-from", children: [
+      document2.topics > 0 && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("p", { className: "note", children: document2.topics === topics.length ? `Topics from ${from}. Your changes are kept.` : `${document2.topics} of ${plural(topics.length, "topic")} from ${from}. Your changes are kept.` }),
+      document2.notes.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("ul", { className: "note", "aria-label": "Left out", children: document2.notes.map((text) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("li", { children: text }, text)) })
     ] });
   }
   function Follows({ data, project, onChange }) {
-    const [value, setValue] = (0, import_react18.useState)("");
-    const [busy, setBusy] = (0, import_react18.useState)("");
-    const [error, setError] = (0, import_react18.useState)("");
+    const [value, setValue] = (0, import_react19.useState)("");
+    const [busy, setBusy] = (0, import_react19.useState)("");
+    const [error, setError] = (0, import_react19.useState)("");
     const run = async (name, work) => {
       setBusy(name);
       setError("");
@@ -17713,72 +17898,72 @@ Rules:
       }
       setBusy("");
     };
-    return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("section", { className: "panel", "aria-label": "Accounts you follow", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("header", { className: "panel-head", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("h2", { children: "Accounts you follow" }),
-        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { children: "Competitors or media of the niche: a Telegram channel, a Bluesky account, or a site with a news feed." })
+    return /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("section", { className: "panel", "aria-label": "Accounts you follow", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("header", { className: "panel-head", children: /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("h2", { children: "Accounts you follow" }),
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("p", { children: "Competitors or media of the niche: a Telegram channel, a Bluesky account, or a site with a news feed." })
       ] }) }),
-      data.follows.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("ul", { className: "rows rows--top", children: data.follows.map(({ id, name, page, kind, written }) => /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("li", { className: "row", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "row-text", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("strong", { children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Outside, { url: page, children: name }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("span", { children: [
+      data.follows.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("ul", { className: "rows rows--top", children: data.follows.map(({ id, name, page, kind, written }) => /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("li", { className: "row", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("div", { className: "row-text", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("strong", { children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Outside, { url: page, children: name }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("span", { children: [
             { telegram: "Telegram channel", bluesky: "Bluesky account", site: "Site" }[kind],
             written && data.document ? ` \xB7 from ${list(data.document.files)}` : ""
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button, { icon: "trash", label: `Stop following ${name}`, busy: busy === id, onClick: () => run(id, () => noyau.delete(withQuery(`/trends/follows/${id}`, { project }))) })
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Button, { icon: "trash", label: `Stop following ${name}`, busy: busy === id, onClick: () => run(id, () => noyau.delete(withQuery(`/trends/follows/${id}`, { project }))) })
       ] }, id)) }),
-      data.follows.length < data.limits.follows && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("form", { className: "form form--inside", noValidate: true, onSubmit: (event2) => {
+      data.follows.length < data.limits.follows && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("form", { className: "form form--inside", noValidate: true, onSubmit: (event2) => {
         event2.preventDefault();
         run("add", () => noyau.post("/trends/follows", { project, value }));
-      }, children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Field, { label: "Add an account", hint: "Instagram, TikTok, X and YouTube do not let their public pages be read.", error, children: (props) => /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "follow-add", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("input", { type: "text", ...props, value, placeholder: "t.me/channel, @name.bsky.social or example.com", onChange: (event2) => setValue(event2.target.value) }),
-        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button, { type: "submit", icon: "plus", busy: busy === "add", disabled: !value.trim(), children: "Follow" })
+      }, children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Field, { label: "Add an account", hint: "Instagram, TikTok, X and YouTube do not let their public pages be read.", error, children: (props) => /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("div", { className: "follow-add", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("input", { type: "text", ...props, value, placeholder: "t.me/channel, @name.bsky.social or example.com", onChange: (event2) => setValue(event2.target.value) }),
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Button, { type: "submit", icon: "plus", busy: busy === "add", disabled: !value.trim(), children: "Follow" })
       ] }) }) })
     ] });
   }
   function Trend({ trend, fresh }) {
-    return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("li", { className: "trend", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "trend-head", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "state", children: trend.kind === "format" ? "Format" : "Topic" }),
-        fresh && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "state", "data-status": "published", children: "New" }),
-        /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("span", { className: "note", children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("li", { className: "trend", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("div", { className: "trend-head", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { className: "state", children: trend.kind === "format" ? "Format" : "Topic" }),
+        fresh && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { className: "state", "data-status": "published", children: "New" }),
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("span", { className: "note", children: [
           fresh ? "" : `Since ${shortDate(trend.since)} \xB7 `,
           "latest post ",
           shortDate(trend.at)
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("h3", { children: trend.title }),
-      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { children: trend.what }),
-      trend.idea && /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("p", { className: "trend-idea", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Icon, { name: "bulb" }),
-        /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("span", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("strong", { children: "Post idea" }),
+      /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("h3", { children: trend.title }),
+      /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("p", { children: trend.what }),
+      trend.idea && /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("p", { className: "trend-idea", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Icon, { name: "bulb" }),
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("span", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("strong", { children: "Post idea" }),
           " ",
           trend.idea
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("ul", { className: "facts", "aria-label": "Sources", children: trend.sources.map(({ url, source, by, at: at3, text }) => /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("li", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Outside, { url, label: `${source} ${by}: ${text}`, children: source === "Website" ? by : `${source} ${by}` }),
-        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { children: shortDate(at3) })
+      /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("ul", { className: "facts", "aria-label": "Sources", children: trend.sources.map(({ url, source, by, at: at3, text }) => /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("li", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Outside, { url, label: `${source} ${by}: ${text}`, children: source === "Website" ? by : `${source} ${by}` }),
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { children: shortDate(at3) })
       ] }, url)) }),
-      /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("p", { className: "note", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("p", { className: "note", children: [
         plural(trend.posts, "post"),
         trend.reactions ? ` \xB7 ${plural(trend.reactions, "reaction")}` : ""
       ] })
     ] });
   }
   function Hashtags({ items }) {
-    return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("section", { className: "panel", "aria-label": "Hashtags", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("header", { className: "panel-head", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("h2", { children: "Hashtags" }),
-        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { children: "Uses on Mastodon over the last three full days, against the three days before." })
+    return /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("section", { className: "panel", "aria-label": "Hashtags", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("header", { className: "panel-head", children: /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("h2", { children: "Hashtags" }),
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("p", { children: "Uses on Mastodon over the last three full days, against the three days before." })
       ] }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("ul", { className: "groups groups--tags", children: items.map((item) => /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("li", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("strong", { children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Outside, { url: item.url, children: item.tag }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "groups-figure", children: count(item.uses) }),
-        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "usual", "data-tone": item.rising && growthText(item) !== "0%" ? "up" : void 0, children: growthText(item) }),
-        /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("span", { className: "groups-posts", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("ul", { className: "groups groups--tags", children: items.map((item) => /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("li", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("strong", { children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Outside, { url: item.url, children: item.tag }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { className: "groups-figure", children: count(item.uses) }),
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { className: "usual", "data-tone": item.rising && growthText(item) !== "0%" ? "up" : void 0, children: growthText(item) }),
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("span", { className: "groups-posts", children: [
           "Used by ",
           plural(item.authors, "author"),
           " in the posts read \xB7 ",
@@ -17787,44 +17972,48 @@ Rules:
       ] }, item.tag)) })
     ] });
   }
-  var Sounds = ({ items }) => /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("section", { className: "panel", "aria-label": "Sounds", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("header", { className: "panel-head", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("h2", { children: "Sounds" }),
-      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { children: "What the networks list as trending. They are not specific to the niche." })
+  var Sounds = ({ items }) => /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("section", { className: "panel", "aria-label": "Sounds", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("header", { className: "panel-head", children: /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("h2", { children: "Sounds" }),
+      /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("p", { children: "What the networks list as trending. They are not specific to the niche." })
     ] }) }),
-    items.length ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("ul", { className: "rows rows--top", children: items.map((sound) => /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("li", { className: "row", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(NetworkIcon, { network: sound.network, size: 16 }),
-      /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "row-text", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("strong", { children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Outside, { url: sound.url, children: sound.title }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { children: [sound.by, sound.source, shortDate(sound.at)].filter(Boolean).join(" \xB7 ") })
+    items.length ? /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("ul", { className: "rows rows--top", children: items.map((sound) => /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("li", { className: "row", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(NetworkIcon, { network: sound.network, size: 16 }),
+      /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("div", { className: "row-text", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("strong", { children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Outside, { url: sound.url, children: sound.title }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { children: [sound.by, sound.source, shortDate(sound.at)].filter(Boolean).join(" \xB7 ") })
       ] })
-    ] }, `${sound.network} ${sound.title} ${sound.by}`)) }) : /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "panel-body note", children: "Sounds need an Instagram account connected with Facebook Login, or a TikTok for Business account, in a connected service." })
+    ] }, `${sound.network} ${sound.title} ${sound.by}`)) }) : /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("p", { className: "panel-body note", children: "Sounds need an Instagram account connected with Facebook Login, or a TikTok for Business account, in a connected service." })
   ] });
-  var Sources = ({ data }) => /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("section", { className: "panel", "aria-label": "Sources", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("header", { className: "panel-head", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("h2", { children: "Sources" }),
-      /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("p", { children: [
+  var Sources = ({ data }) => /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("section", { className: "panel", "aria-label": "Sources", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("header", { className: "panel-head", children: /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("h2", { children: "Sources" }),
+      /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("p", { children: [
         plural(data.postsRead, "post"),
         " of the last 7 days read ",
         ago(data.readAt),
         ". Read again every day."
       ] })
     ] }) }),
-    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("ul", { className: "sources", children: data.sources.map(({ name, items, error }) => /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("li", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { children: name }),
-      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { "data-error": error ? true : void 0, children: error || count(items) })
+    /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("ul", { className: "sources", children: data.sources.map(({ name, items, error }) => /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("li", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { children: name }),
+      /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { "data-error": error ? true : void 0, children: error || count(items) })
     ] }, name)) })
   ] });
-  function Trends({ project, refreshed }) {
+  var Trends = ({ project, refreshed }) => /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("div", { className: "stack", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(ChannelTrends, { project, refreshed }),
+    /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(NichePosts, { project, refreshed })
+  ] });
+  function NichePosts({ project, refreshed }) {
     const { data, error, busy: reading, load, act, setData } = useInsight("trends", project, refreshed);
-    const [editing, setEditing] = (0, import_react18.useState)(false);
+    const [editing, setEditing] = (0, import_react19.useState)(false);
     const [kind, setKind] = useChoice(`trends/${project}/kind`, "");
-    const [busy, setBusy] = (0, import_react18.useState)(false);
-    const [topicError, setTopicError] = (0, import_react18.useState)("");
-    const [unread, setUnread] = (0, import_react18.useState)(false);
-    const asked = (0, import_react18.useRef)(false);
+    const [busy, setBusy] = (0, import_react19.useState)(false);
+    const [topicError, setTopicError] = (0, import_react19.useState)("");
+    const [unread, setUnread] = (0, import_react19.useState)(false);
+    const asked = (0, import_react19.useRef)(false);
     const due = data?.due === true;
-    (0, import_react18.useEffect)(() => {
+    (0, import_react19.useEffect)(() => {
       if (!due) {
         asked.current = false;
         return;
@@ -17834,7 +18023,7 @@ Rules:
       setUnread(false);
       noyau.post("/trends/document", { project }).then(() => load(), () => setUnread(true));
     }, [due, project, load]);
-    if (!data) return error ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Banner, { action: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button, { busy: reading, onClick: () => load(), children: "Try again" }), children: error }) : /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Preparing, { children: "Opening the trends." });
+    if (!data) return error ? /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Banner, { action: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Button, { busy: reading, onClick: () => load(), children: "Try again" }), children: error }) : /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Preparing, { children: "Opening the trends." });
     const save = async (change) => {
       setBusy(true);
       setTopicError("");
@@ -17848,58 +18037,62 @@ Rules:
     };
     const chosen = data.topics.length > 0;
     const readable2 = chosen || data.follows.length > 0;
-    if (due && !unread && !readable2) return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Preparing, { children: "Looking for the niche in the project's brand documents." });
+    if (due && !unread && !readable2) return /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Preparing, { children: "Looking for the niche in the project's brand documents." });
     const problem = error || data.error;
     const read = () => act(() => noyau.post("/trends/read", { project }));
     const shown = data.trends.filter((trend) => !kind || trend.kind === kind);
     const fresh = (trend) => trend.since === data.trendsAt && data.trends.some(({ since }) => since < data.trendsAt);
-    return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "stack", children: [
-      problem && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Banner, { action: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button, { onClick: () => readable2 ? read() : load(), children: "Try again" }), children: problem }),
-      /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("section", { className: "panel", "aria-label": "Niche", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("header", { className: "panel-head", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("h2", { children: "Niche" }),
-            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { children: chosen ? `${data.languages.find(({ value }) => value === data.language).label}. Trends are looked for in these topics.` : "Say what this project talks about. Trends are looked for in these topics every day." })
+    return /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("div", { className: "stack", children: [
+      problem && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Banner, { action: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Button, { onClick: () => readable2 ? read() : load(), children: "Try again" }), children: problem }),
+      /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("section", { className: "panel", "aria-label": "Topics to follow", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("header", { className: "panel-head", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("h2", { children: "Topics to follow" }),
+            /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("p", { children: chosen ? `${data.languages.find(({ value }) => value === data.language).label}. Posts of these topics are read every day.` : "Optional. Name topics to read their public posts of the week every day." })
           ] }),
-          chosen && !editing && /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "actions", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button, { icon: "edit", "aria-label": "Edit topics", onClick: () => {
+          chosen && !editing && /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("div", { className: "actions", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Button, { icon: "edit", "aria-label": "Edit topics", onClick: () => {
               setTopicError("");
               setEditing(true);
             }, children: "Edit" }),
-            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button, { icon: "refresh", busy: data.running, onClick: read, children: "Read now" })
-          ] })
+            /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Button, { icon: "refresh", busy: data.running, onClick: read, children: "Read now" })
+          ] }),
+          !chosen && !editing && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Button, { icon: "plus", onClick: () => {
+            setTopicError("");
+            setEditing(true);
+          }, children: "Add topics" })
         ] }),
-        chosen && !editing ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("ul", { className: "topics", children: data.topics.map((topic) => /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("li", { children: topic }, topic)) }) : /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Niche, { data, busy, error: topicError, onSave: save, onCancel: chosen ? () => setEditing(false) : null }),
-        !editing && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Written, { data }),
-        unread && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "panel-body note", children: "The brand documents of this project could not be read. They will be read again the next time." })
+        chosen && !editing ? /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("ul", { className: "topics", children: data.topics.map((topic) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("li", { children: topic }, topic)) }) : editing ? /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Niche2, { data, busy, error: topicError, onSave: save, onCancel: () => setEditing(false) }) : null,
+        !editing && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Written, { data }),
+        unread && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("p", { className: "panel-body note", children: "The brand documents of this project could not be read. They will be read again the next time." })
       ] }),
-      data.running && !data.readAt ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Preparing, { children: "Reading this week's posts, then sorting them. This takes about a minute." }) : data.readAt ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(import_jsx_runtime21.Fragment, { children: [
-        data.running && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "note", role: "status", children: "Reading this week's posts\u2026" }),
-        data.aiError && /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(Banner, { action: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button, { busy: data.running, onClick: read, children: "Try again" }), children: [
+      data.running && !data.readAt ? /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Preparing, { children: "Reading this week's posts, then sorting them. This takes about a minute." }) : data.readAt ? /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(import_jsx_runtime22.Fragment, { children: [
+        data.running && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("p", { className: "note", role: "status", children: "Reading this week's posts\u2026" }),
+        data.aiError && /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(Banner, { action: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Button, { busy: data.running, onClick: read, children: "Try again" }), children: [
           data.aiError,
           data.trends.length ? ` These trends are from ${shortDate(data.trendsAt)}.` : ""
         ] }),
-        data.trends.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("section", { className: "panel", "aria-label": "Trends", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("header", { className: "panel-head", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("h2", { children: [
+        data.trends.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("section", { className: "panel", "aria-label": "Trends", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("header", { className: "panel-head", children: /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("h2", { children: [
               plural(data.trends.length, "trend"),
               " this week"
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { children: "Grouped by AI from the public posts cited under each one." })
+            /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("p", { children: "Grouped by AI from the public posts cited under each one." })
           ] }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "ranking-tools", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Segmented, { label: "Show", options: KINDS2, value: kind, onChange: setKind }) }),
-          shown.length ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("ul", { className: "trends", children: shown.map((trend) => /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Trend, { trend, fresh: fresh(trend) }, trend.title)) }) : /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "panel-body note", children: "None this week." })
+          /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("div", { className: "ranking-tools", children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Segmented, { label: "Show", options: KINDS2, value: kind, onChange: setKind }) }),
+          shown.length ? /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("ul", { className: "trends", children: shown.map((trend) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Trend, { trend, fresh: fresh(trend) }, trend.title)) }) : /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("p", { className: "panel-body note", children: "None this week." })
         ] }),
-        data.hashtags.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Hashtags, { items: data.hashtags }),
-        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Sounds, { items: data.sounds })
-      ] }) : readable2 && !problem && !data.running ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Empty, { title: "Not read yet", action: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button, { kind: "primary", onClick: read, children: "Read now" }), children: "Read this week's posts of the accounts you follow." }) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Follows, { data, project, onChange: setData }),
-      data.readAt && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Sources, { data })
+        data.hashtags.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Hashtags, { items: data.hashtags }),
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Sounds, { items: data.sounds })
+      ] }) : readable2 && !problem && !data.running ? /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Empty, { title: "Not read yet", action: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Button, { kind: "primary", onClick: read, children: "Read now" }), children: "Read this week's posts of the accounts you follow." }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Follows, { data, project, onChange: setData }),
+      data.readAt && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Sources, { data })
     ] });
   }
 
   // ui-src/main.jsx
-  var import_jsx_runtime22 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime23 = __toESM(require_jsx_runtime(), 1);
   var TABS = [["overview", "Overview"], ["calendar", "Calendar"], ["preview", "Preview"], ["brand", "Brand"], ["audit", "Audit"], ["trends", "Trends"], ["accounts", "Accounts"], ["connections", "Connections"]];
   var POLL_MS2 = 1500;
   function Tabs({ value, onChange }) {
@@ -17910,24 +18103,24 @@ Rules:
       onChange(TABS[index][0]);
       event2.currentTarget.children[index].focus();
     };
-    const bar = (0, import_react19.useRef)(null);
-    (0, import_react19.useEffect)(() => {
+    const bar = (0, import_react20.useRef)(null);
+    (0, import_react20.useEffect)(() => {
       bar.current.querySelector("[aria-selected=true]").scrollIntoView({ block: "nearest", inline: "nearest" });
     }, [value]);
-    return /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("div", { ref: bar, className: "tabs", role: "tablist", "aria-label": "Social", onKeyDown: move2, children: TABS.map(([id, label]) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("button", { type: "button", role: "tab", "aria-selected": id === value, tabIndex: id === value ? 0 : -1, onClick: () => onChange(id), children: label }, id)) });
+    return /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("div", { ref: bar, className: "tabs", role: "tablist", "aria-label": "Social", onKeyDown: move2, children: TABS.map(([id, label]) => /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("button", { type: "button", role: "tab", "aria-selected": id === value, tabIndex: id === value ? 0 : -1, onClick: () => onChange(id), children: label }, id)) });
   }
   function App() {
-    const [projects, setProjects] = (0, import_react19.useState)(null);
-    const [networks, setNetworks] = (0, import_react19.useState)([]);
-    const [project, setProject] = (0, import_react19.useState)("");
-    const [tab, setTab] = (0, import_react19.useState)("overview");
-    const [filters, setFilters] = (0, import_react19.useState)({ network: null, compare: 7, range: 30 });
-    const [startError, setStartError] = (0, import_react19.useState)("");
-    const [item, setItem] = (0, import_react19.useState)(null);
-    const [refreshed, setRefreshed] = (0, import_react19.useState)(0);
-    const [asking, setAsking] = (0, import_react19.useState)(false);
-    const [refreshError, setRefreshError] = (0, import_react19.useState)("");
-    const start = (0, import_react19.useCallback)(() => {
+    const [projects, setProjects] = (0, import_react20.useState)(null);
+    const [networks, setNetworks] = (0, import_react20.useState)([]);
+    const [project, setProject] = (0, import_react20.useState)("");
+    const [tab, setTab] = (0, import_react20.useState)("overview");
+    const [filters, setFilters] = (0, import_react20.useState)({ network: null, compare: 7, range: 30 });
+    const [startError, setStartError] = (0, import_react20.useState)("");
+    const [item, setItem] = (0, import_react20.useState)(null);
+    const [refreshed, setRefreshed] = (0, import_react20.useState)(0);
+    const [asking, setAsking] = (0, import_react20.useState)(false);
+    const [refreshError, setRefreshError] = (0, import_react20.useState)("");
+    const start = (0, import_react20.useCallback)(() => {
       setStartError("");
       Promise.all([noyau.projects(), noyau.get("/prefs")]).then(([list2, prefs]) => {
         setNetworks(prefs.networks);
@@ -17935,7 +18128,7 @@ Rules:
         setProjects(list2);
       }, (failure) => setStartError(failure.message));
     }, []);
-    (0, import_react19.useEffect)(() => {
+    (0, import_react20.useEffect)(() => {
       noyau.context().then(applyContext, () => {
       });
       start();
@@ -17945,18 +18138,18 @@ Rules:
       if (project) show(await noyau.get(withQuery("/dashboard", { project, ...filters })));
     }, { group: `dashboard/${project}` });
     const running = data?.sync.running === true;
-    (0, import_react19.useEffect)(() => {
+    (0, import_react20.useEffect)(() => {
       if (!running || busy) return void 0;
       const timer = setTimeout(load, POLL_MS2);
       return () => clearTimeout(timer);
     }, [running, busy, load]);
-    const places = (0, import_react19.useRef)(/* @__PURE__ */ new Map());
+    const places = (0, import_react20.useRef)(/* @__PURE__ */ new Map());
     const page = `${project}/${tab}`;
     const leave = () => {
       places.current.set(page, window.scrollY);
       setRefreshError("");
     };
-    (0, import_react19.useLayoutEffect)(() => {
+    (0, import_react20.useLayoutEffect)(() => {
       window.scrollTo(0, places.current.get(page) || 0);
     }, [page]);
     const open = (next) => {
@@ -17971,8 +18164,8 @@ Rules:
       noyau.put("/prefs", { project: id }).catch(() => {
       });
     };
-    const [linked, setLinked] = (0, import_react19.useState)(null);
-    const opened = (0, import_react19.useRef)(null);
+    const [linked, setLinked] = (0, import_react20.useState)(null);
+    const opened = (0, import_react20.useRef)(null);
     opened.current = async () => {
       const asked = await noyau.item().catch(() => null);
       const link = linkOf(asked, { projects, networks });
@@ -17992,7 +18185,7 @@ Rules:
       setItem({ id, project: target });
     };
     const ready = Boolean(projects);
-    (0, import_react19.useEffect)(() => {
+    (0, import_react20.useEffect)(() => {
       if (!ready) return void 0;
       opened.current();
       return noyau.onItem(() => opened.current());
@@ -18009,34 +18202,34 @@ Rules:
       setRefreshed((before) => before + 1);
       setAsking(false);
     };
-    if (startError) return /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("main", { className: "page", children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Banner, { action: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Button, { onClick: start, children: "Try again" }), children: startError }) });
-    if (!projects) return /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("main", { className: "page", "aria-busy": "true", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Skeleton, { width: 220, height: 32 }),
-      /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Skeleton, { height: 120 })
+    if (startError) return /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("main", { className: "page", children: /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Banner, { action: /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Button, { onClick: start, children: "Try again" }), children: startError }) });
+    if (!projects) return /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("main", { className: "page", "aria-busy": "true", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Skeleton, { width: 220, height: 32 }),
+      /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Skeleton, { height: 120 })
     ] });
-    if (!projects.length) return /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("main", { className: "page", children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Empty, { title: "No project yet", children: "Create a project in Noyau, then come back to follow its social accounts." }) });
-    return /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("main", { className: "page", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("header", { className: "top", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("div", { className: "project", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { className: "caption", children: "Project" }),
-          /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(ProjectPicker, { projects, value: project, onChange: choose })
+    if (!projects.length) return /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("main", { className: "page", children: /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Empty, { title: "No project yet", children: "Create a project in Noyau, then come back to follow its social accounts." }) });
+    return /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("main", { className: "page", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("header", { className: "top", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "project", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { className: "caption", children: "Project" }),
+          /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(ProjectPicker, { projects, value: project, onChange: choose })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Button, { icon: "refresh", busy: asking || running, onClick: refresh, children: "Refresh" })
+        /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Button, { icon: "refresh", busy: asking || running, onClick: refresh, children: "Refresh" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Tabs, { value: tab, onChange: (next) => {
+      /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Tabs, { value: tab, onChange: (next) => {
         setItem(null);
         open(next);
       } }),
-      refreshError && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Banner, { action: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Button, { busy: asking, onClick: refresh, children: "Try again" }), children: refreshError }),
-      tab === "overview" && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Overview, { linked, data, error: refreshError ? "" : error, busy, filters, refreshing: running, onRetry: () => load(), onOpen: open, onFilter: (change) => setFilters((before) => ({ ...before, ...change })) }),
-      tab === "calendar" && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Calendar, { project, refreshed, item: item?.project === project ? item : null, onOpen: open }, project),
-      tab === "preview" && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(ProfilePreview, { project, refreshed, onOpen: open }, project),
-      tab === "brand" && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Brand, { project, refreshed }, project),
-      tab === "audit" && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Audit, { project, refreshed, onOpen: open }, project),
-      tab === "trends" && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Trends, { project, refreshed }, project),
-      tab === "accounts" && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Accounts, { project, refreshed, networks, sync: data?.sync, agents: data?.agents, fromAgents: data?.fromAgents, onChanged: () => load(), onOpen: open }, project),
-      tab === "connections" && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Connections, { project, projects, refreshed, onChanged: () => load(), onOpen: open }, project)
+      refreshError && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Banner, { action: /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Button, { busy: asking, onClick: refresh, children: "Try again" }), children: refreshError }),
+      tab === "overview" && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Overview, { linked, data, error: refreshError ? "" : error, busy, filters, refreshing: running, onRetry: () => load(), onOpen: open, onFilter: (change) => setFilters((before) => ({ ...before, ...change })) }),
+      tab === "calendar" && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Calendar, { project, refreshed, item: item?.project === project ? item : null, onOpen: open }, project),
+      tab === "preview" && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(ProfilePreview, { project, refreshed, onOpen: open }, project),
+      tab === "brand" && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Brand, { project, refreshed }, project),
+      tab === "audit" && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Audit, { project, refreshed, onOpen: open }, project),
+      tab === "trends" && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Trends, { project, refreshed }, project),
+      tab === "accounts" && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Accounts, { project, refreshed, networks, sync: data?.sync, agents: data?.agents, fromAgents: data?.fromAgents, onChanged: () => load(), onOpen: open }, project),
+      tab === "connections" && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Connections, { project, projects, refreshed, onChanged: () => load(), onOpen: open }, project)
     ] });
   }
-  (0, import_client.createRoot)(document.getElementById("root")).render(/* @__PURE__ */ (0, import_jsx_runtime22.jsx)(App, {}));
+  (0, import_client.createRoot)(document.getElementById("root")).render(/* @__PURE__ */ (0, import_jsx_runtime23.jsx)(App, {}));
 })();
