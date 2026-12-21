@@ -37,3 +37,10 @@ test("text length follows each network", () => {
   assert.deepEqual([textLimit("telegram", true), textLimit("telegram", false)], [1024, 4096]);
   assert.deepEqual(["https://a.com/b.MP4?x=1", "https://a.com/b.gif", "https://a.com/b", "nope"].map(mediaType), ["video", "gif", "image", "image"]);
 });
+
+test("list: the days of the month only, paged by month", () => {
+  const list = daysOf("list", "2027-02-10");
+  assert.deepEqual([list.length, list[0], list.at(-1)], [28, "2027-02-01", "2027-02-28"]);
+  assert.deepEqual([move("list", "2027-01-31", 1), move("list", "2027-01-31", -1)], ["2027-02-01", "2026-12-01"]);
+  assert.equal(titleOf("list", "2027-02-10", list), "February 2027");
+});

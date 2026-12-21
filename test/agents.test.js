@@ -161,3 +161,17 @@ test("the audit gives advice on posts that have no text and no hashtag", async (
   assert.deepEqual([adviceError, advice?.items.length, total], [null, 3, 24]);
   assert.match(advice.items[0].evidence[1].label, /^Instagram (video|image|post) of \d{4}-\d\d-\d\d$/);
 });
+
+test("planned posts of the file show at any date within a year, once each however often the file is written again", async () => {
+  const at = (days) => new Date(Date.now() + days * DAY).toISOString().replace(/\.\d+Z$/, "Z");
+  const launch = { network: "instagram", handle: "atlas.app", title: "Launch day", at: at(36), automation: "launch plan" };
+  const file = { ...agentsFile(), planned: [{ network: "instagram", handle: "atlas.app", title: "Teaser", at: at(3) }, launch, { ...launch }, { ...launch, title: "Too far", at: at(400) }] };
+  const { add, call } = bench({ file });
+  await add(followed);
+  const month = (days) => { const day = new Date(Date.now() + days * DAY); return { from: new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), 1)).toISOString(), to: new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth() + 1, 1)).toISOString() }; };
+  const shown = async (days) => (await call("GET", "/calendar", { query: { project, ...month(days) } })).posts.filter(({ agents }) => agents);
+  const first = await shown(36);
+  assert.deepEqual(first.map(({ text, status, automation }) => [text, status, automation]), [["Launch day", "automatic", "launch plan"]], "the same item twice is one post");
+  assert.deepEqual((await shown(36)).map(({ id }) => id), first.map(({ id }) => id), "reading the file again gives the same post");
+  assert.deepEqual(await shown(400), [], "past a year, nothing");
+});

@@ -16146,6 +16146,7 @@ Rules:
   var monday = (date) => addDays(date, -((date.getDay() + 6) % 7));
   function daysOf(mode, anchor) {
     const date = dateOf(anchor);
+    if (mode === "list") return Array.from({ length: new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate() }, (_, index) => dayKey(new Date(date.getFullYear(), date.getMonth(), index + 1)));
     const first = monday(mode === "month" ? new Date(date.getFullYear(), date.getMonth(), 1) : date);
     let length = 7;
     if (mode === "month") {
@@ -16156,7 +16157,7 @@ Rules:
   }
   function move(mode, anchor, step) {
     const date = dateOf(anchor);
-    return dayKey(mode === "month" ? new Date(date.getFullYear(), date.getMonth() + step, 1) : addDays(date, step * 7));
+    return dayKey(mode !== "week" ? new Date(date.getFullYear(), date.getMonth() + step, 1) : addDays(date, step * 7));
   }
   var windowOf = (days) => ({ from: dateOf(days[0]).toISOString(), to: addDays(dateOf(days.at(-1)), 1).toISOString() });
   var format = (options) => {
@@ -16170,7 +16171,7 @@ Rules:
   var monthTitle = format({ month: "long", year: "numeric" });
   var dayMonth = format({ day: "numeric", month: "short" });
   var weekTitle = (first, last) => `${dayMonth(first)} \u2013 ${first.slice(0, 7) === last.slice(0, 7) ? dateOf(last).getDate() : dayMonth(last)}, ${last.slice(0, 4)}`;
-  var titleOf = (mode, anchor, days) => mode === "month" ? monthTitle(anchor) : weekTitle(days[0], days[6]);
+  var titleOf = (mode, anchor, days) => mode === "week" ? weekTitle(days[0], days[6]) : monthTitle(anchor);
   function proposedTime(key, now = /* @__PURE__ */ new Date()) {
     const ten = /* @__PURE__ */ new Date(`${key}T10:00`);
     const soon = new Date(now.getTime() + 15 * 6e4);
@@ -16707,7 +16708,7 @@ Rules:
 
   // ui-src/calendar.jsx
   var import_jsx_runtime17 = __toESM(require_jsx_runtime(), 1);
-  var MODES = [{ value: "week", label: "Week" }, { value: "month", label: "Month" }];
+  var MODES = [{ value: "week", label: "Week" }, { value: "month", label: "Month" }, { value: "list", label: "List" }];
   var CELL_POSTS = 3;
   var SYNC_MS = 6e4;
   var NARROW = "(max-width: 759px)";
@@ -16810,6 +16811,14 @@ Rules:
     ] }),
     posts.length ? posts.map((post) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(PostButton, { post, several, detailed: true, onOpen }, post.id)) : /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "note", children: "No posts" })
   ] });
+  function MonthList({ days, byDay, anchor, ...props }) {
+    const busy = days.filter((day2) => byDay.get(day2)?.length);
+    return busy.length ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "agenda", children: busy.map((day2) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(DayList, { day: day2, posts: byDay.get(day2), ...props }, day2)) }) : /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("p", { className: "panel-body note", children: [
+      "Nothing planned in ",
+      titleOf("list", anchor, days),
+      ". Use the arrows to see another month."
+    ] });
+  }
   var PhoneWeek = ({ days, byDay, ...props }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "agenda", children: days.map((day2) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(DayList, { day: day2, posts: byDay.get(day2) || [], ...props }, day2)) });
   function Calendar({ project, refreshed, item, onOpen }) {
     const narrow = useNarrow();
@@ -16881,6 +16890,7 @@ Rules:
     }
     const undated = data.undated.filter(matches);
     const count2 = data.posts.filter((post) => matches(post) && (mode === "week" || dayKey(new Date(post.at)).slice(0, 7) === anchor.slice(0, 7))).length;
+    const unit = mode === "week" ? "week" : "month";
     const several = severalOf(data.accounts);
     const common = { days, anchor, today, byDay, several, onOpen: (post) => setEditing({ post }), onAdd: add };
     return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "stack", children: [
@@ -16898,13 +16908,13 @@ Rules:
         /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("header", { className: "calendar-head", children: [
           /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("h2", { "aria-live": "polite", children: titleOf(mode, anchor, days) }),
           /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "calendar-nav", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Button, { kind: "ghost", icon: "left", label: `Previous ${mode}`, onClick: () => step(-1) }),
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Button, { kind: "ghost", icon: "left", label: `Previous ${unit}`, onClick: () => step(-1) }),
             /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Button, { onClick: () => go(today), children: "Today" }),
-            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Button, { kind: "ghost", icon: "right", label: `Next ${mode}`, onClick: () => step(1) })
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Button, { kind: "ghost", icon: "right", label: `Next ${unit}`, onClick: () => step(1) })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Button, { kind: "primary", icon: "plus", onClick: () => add(selected >= today ? selected : today), children: "New post" })
         ] }),
-        mode === "month" ? narrow ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(PhoneMonth, { ...common, selected, onSelect: setSelected }) : /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(MonthGrid, { ...common, onWeek: (day2) => {
+        mode === "list" ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(MonthList, { ...common }) : mode === "month" ? narrow ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(PhoneMonth, { ...common, selected, onSelect: setSelected }) : /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(MonthGrid, { ...common, onWeek: (day2) => {
           setMode("week");
           go(day2);
         } }) : narrow ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(PhoneWeek, { ...common }) : /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(WeekGrid, { ...common }),

@@ -6,9 +6,10 @@ export const dateOf = (key) => new Date(`${key}T00:00`);
 export const addDays = (date, days) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
 const monday = (date) => addDays(date, -((date.getDay() + 6) % 7));
 
-// Days shown for a month (whole weeks) or a week.
+// Days shown for a month (whole weeks), a week, or a list (the days of the month only).
 export function daysOf(mode, anchor) {
   const date = dateOf(anchor);
+  if (mode === "list") return Array.from({ length: new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate() }, (_, index) => dayKey(new Date(date.getFullYear(), date.getMonth(), index + 1)));
   const first = monday(mode === "month" ? new Date(date.getFullYear(), date.getMonth(), 1) : date);
   let length = 7;
   if (mode === "month") { const last = new Date(date.getFullYear(), date.getMonth() + 1, 0); while (addDays(first, length) <= last) length += 7; }
@@ -18,7 +19,7 @@ export function daysOf(mode, anchor) {
 // The same place one month or one week later or earlier. The 31st never skips a short month.
 export function move(mode, anchor, step) {
   const date = dateOf(anchor);
-  return dayKey(mode === "month" ? new Date(date.getFullYear(), date.getMonth() + step, 1) : addDays(date, step * 7));
+  return dayKey(mode !== "week" ? new Date(date.getFullYear(), date.getMonth() + step, 1) : addDays(date, step * 7));
 }
 
 export const windowOf = (days) => ({ from: dateOf(days[0]).toISOString(), to: addDays(dateOf(days.at(-1)), 1).toISOString() });
@@ -31,7 +32,7 @@ export const tileDay = format({ weekday: "short", day: "numeric", month: "short"
 const monthTitle = format({ month: "long", year: "numeric" });
 const dayMonth = format({ day: "numeric", month: "short" });
 const weekTitle = (first, last) => `${dayMonth(first)} – ${first.slice(0, 7) === last.slice(0, 7) ? dateOf(last).getDate() : dayMonth(last)}, ${last.slice(0, 4)}`;
-export const titleOf = (mode, anchor, days) => (mode === "month" ? monthTitle(anchor) : weekTitle(days[0], days[6]));
+export const titleOf = (mode, anchor, days) => (mode === "week" ? weekTitle(days[0], days[6]) : monthTitle(anchor));
 
 // Proposed time for a new post on a day: 10:00, or the next full hour at least 15 minutes away.
 export function proposedTime(key, now = new Date()) {

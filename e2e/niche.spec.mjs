@@ -6,6 +6,8 @@ import { auditUi, LOOKS, startSocial, wholeShot } from "./harness.mjs";
 const DAY = 86_400_000;
 const date = (back) => new Date(Date.now() - back * DAY).toISOString().slice(0, 10);
 const tonight = () => { const time = new Date(); time.setHours(23, 58, 0, 0); return time.toISOString(); };
+// Five weeks ahead, past the 30 days the calendar used to stop at.
+const launch = () => { const time = new Date(Date.now() + 36 * DAY); time.setHours(10, 0, 0, 0); return time.toISOString(); };
 const BRAND = "# Atlas brand guide\n\n## Tone of voice\nCalm and direct.\n\n## Niche\n- Piano\n- Sheet music\n\nLanguage: English\nFollow: t.me/pianonews, @rival.bsky.social";
 const base = agentsFile();
 const FILE = {
@@ -15,6 +17,7 @@ const FILE = {
     { network: "telegram", handle: "atlas_news", at: tonight(), title: "Evening summary of the day", media: "image", automation: "Daily summary", url: "https://atlas.example/summary" },
     { network: "telegram", handle: "atlas_studio", at: tonight(), title: "Studio notes" },
     { network: "telegram", handle: "atlas_news", at: "soon", title: "Never shown" },
+    { network: "telegram", handle: "atlas_news", at: launch(), title: "Launch day announcement", automation: "Launch plan" },
   ],
 };
 test.describe.configure({ mode: "serial" });
@@ -116,6 +119,22 @@ for (const look of LOOKS) {
       await detail.getByRole("button", { name: "Close" }).first().click();
       await frame.getByRole("radio", { name: "Month" }).click();
       await expect(summary).toBeVisible();
+
+      // The list pages by month, and a plan weeks away is there.
+      await frame.getByRole("radio", { name: "List" }).click();
+      await expect(summary).toBeVisible();
+      const far = board.getByRole("button", { name: /Launch day announcement, Telegram, @atlas_news, Automatic/i });
+      await expect(far).toHaveCount(0);
+      const months = (new Date(Date.now() + 36 * DAY).getFullYear() - new Date().getFullYear()) * 12 + new Date(Date.now() + 36 * DAY).getMonth() - new Date().getMonth();
+      for (let step = 0; step < months; step += 1) await board.getByRole("button", { name: "Next month" }).click();
+      await expect(far).toBeVisible();
+      await expect(board.getByRole("heading", { level: 3 })).toHaveCount(1);
+      await audit(view, "list");
+      if (process.env.SOCIAL_SHOTS) await view.page.screenshot({ path: `${process.env.SOCIAL_SHOTS}/niche-list-${look.name}.png` });
+      if (look.width > 600) { await frame.getByRole("radio", { name: "Month" }).click(); await expect(far).toBeVisible(); }
+      await board.getByRole("button", { name: "Next month" }).click();
+      await frame.getByRole("radio", { name: "List" }).click();
+      await expect(board).toContainText("Nothing planned in");
     });
     expect(errors).toEqual([]);
     await context.close();

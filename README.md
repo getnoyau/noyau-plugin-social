@@ -144,7 +144,7 @@ When no source has the figures of an account, **Accounts › Have an agent colle
 - `days`: UTC dates. `followers` is the count on that day. `views`, `reach`, `likes`, `comments`, `shares` and `saves` are what the account gained that day, never running totals. All of them are optional: leave out what is not known, never write 0 instead.
 - A day written again replaces the earlier one. A day taken out of the file stays in the history. The last 400 days are kept.
 - `posts`, optional: the latest known figures of each post, for the audit. `at` is a date with its time, `media` is `video`, `carousel`, `image` or `text`, and `text` is the caption, used for hashtags and advice.
-- `planned`, optional: the posts that the project's own automations will publish in the next 30 days, 500 at most. The **Calendar** shows them read only, marked as automatic.
+- `planned`, optional: the posts that the project's own automations will publish within a year, 500 at most, the nearest first. The **Calendar** shows them read only, marked as automatic.
   - `network`, `handle`, `at` and `title` are required. `at` is a date and time with its offset, such as `+01:00` or `Z`. `title` is what the calendar shows, 300 characters at most.
   - `media` is `video`, `carousel`, `image` or `text`. `automation` names what will publish the post, 80 characters at most. `url` is an `https://` link to open from the calendar.
   - An entry that is incomplete, past, further than 30 days away or for an account that is not in the project is left out; the others stay. An entry disappears when its time has passed, and the post listed in `posts` then takes its place.
