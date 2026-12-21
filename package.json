@@ -12,7 +12,7 @@
     "pack": "noyau-plugin pack"
   },
   "devDependencies": {
-    "@getnoyau/plugin-sdk": "^0.7.0",
+    "@getnoyau/plugin-sdk": "^0.8.0",
     "esbuild": "^0.25.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
