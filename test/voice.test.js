@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { mock } from "node:test";
 import { readFileSync } from "node:fs";
 import { testPlugin } from "@getnoyau/plugin-sdk";
 import plugin from "../server.js";
@@ -11,9 +11,11 @@ import { agentsFile } from "./fake-agents.js";
 const { permissions } = JSON.parse(readFileSync(new URL("../noyau-plugin.json", import.meta.url)));
 const project = "project-abc-0a1b2c";
 const other = "project-def-1b2c3d";
-const DAY = 86_400_000;
 const today = dayOf(Date.now());
-const at = (days) => new Date(Date.now() + days * DAY).toISOString();
+// Noon of a day of the person's calendar, and its name: what a planned post is asked by.
+const noon = (days) => { const now = new Date(); return new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, 12); };
+const at = (days) => noon(days).toISOString();
+const localDay = (days) => { const day = noon(days); return dayOf(Date.UTC(day.getFullYear(), day.getMonth(), day.getDate())); };
 
 async function bench() {
   const file = { ...agentsFile(), planned: [{ network: "instagram", handle: "atlas.app", title: "Launch reel", at: at(3).replace(/\.\d+Z$/, "Z"), automation: "Launch plan" }] };
@@ -55,10 +57,20 @@ test("voice figures: followers on the last day against the first, a daily figure
   assert.equal((await ask("figures", { project: "project-zzz-000000", metric: "followers" })).status, 404);
 });
 
-test("voice planned: one day or a period, in every project or one, drafts and the agents' plan, small", async () => {
+// Just after midnight here it is still yesterday in UTC, and the other way round west of it.
+for (const [zone, now] of [["Europe/Paris", "2026-12-21T23:30:00Z"], ["America/Los_Angeles", "2026-12-22T07:30:00Z"], ["Europe/Paris", "2026-12-22T11:00:00Z"]]) {
+  test(`voice planned: days are the person's own, ${zone} at ${now}`, async () => {
+    const before = process.env.TZ;
+    process.env.TZ = zone;
+    mock.timers.enable({ apis: ["Date"], now: Date.parse(now) });
+    try { await plannedPosts(); } finally { mock.timers.reset(); if (before === undefined) delete process.env.TZ; else process.env.TZ = before; }
+  });
+}
+test("voice planned: one day or a period, in every project or one, drafts and the agents' plan, small", plannedPosts);
+async function plannedPosts() {
   const { call, ask, orbitX } = await bench();
   await call("POST", "/posts", { body: { project: other, text: "Orbit teaser\n\nwith a second paragraph", accounts: [orbitX], media: [], at: at(3), timezone: "UTC" } });
-  const day = addDays(today, 3);
+  const day = localDay(3);
   const all = await ask("planned", { from: day, to: day, days: "0" });
   assert.deepEqual(all.posts.map(({ project: name, status, source, text, accounts }) => [name, status, source, text, accounts]), [
     ["Atlas", "automatic", "agents' file", "Launch reel", ["Instagram @atlas.app"]],
@@ -66,8 +78,12 @@ test("voice planned: one day or a period, in every project or one, drafts and th
   ]);
   assert.equal(all.count, 2);
   assert.deepEqual((await ask("planned", { project: other, from: day, to: day })).posts.map(({ project: name }) => name), ["Orbit"]);
-  assert.equal((await ask("planned", { from: addDays(today, 4), to: addDays(today, 30) })).count, 0);
-});
+  assert.equal((await ask("planned", { from: localDay(4), to: localDay(30) })).count, 0);
+  // Without a period, it ends today, the day it is here.
+  await call("POST", "/posts", { body: { project: other, text: "Today", accounts: [orbitX], media: [], at: at(0), timezone: "UTC" } });
+  const recent = await ask("planned", { project: other });
+  assert.deepEqual([recent.to, recent.posts.map(({ text }) => text)], [localDay(0), ["Today"]]);
+}
 
 test("voice accounts: networks, handles and the last follower count of a project", async () => {
   const { ask } = await bench();
