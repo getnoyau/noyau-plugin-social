@@ -1,0 +1,51 @@
+.swatch-role, .swatch-note { overflow-wrap: anywhere; }
+.swatch-note { color: var(--muted); }
+/* Names on one line across a row of cards, ratios on another, whatever the length of the roles. */
+.bible .swatch-text { display: flex; flex-direction: column; }
+.bible .swatch-text dl { margin-top: auto; }
+.bible .panel { scroll-margin-top: var(--s4); }
+.bible-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s5); padding: 0 var(--s4) var(--s4); }
+.bible-part { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); min-width: 0; }
+.bible-text { max-width: 78ch; font-size: var(--sm); overflow-wrap: anywhere; }
+.bible-list { font-size: var(--sm); }
+.bible-swatches { container-type: inline-size; }
+
+/* Artwork is drawn for a light page: the same light frame in both themes keeps dark outlines visible. */
+.bible-images { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--s3); }
+.bible-image { display: grid; grid-template-rows: auto 1fr; width: 100%; height: 100%; padding: 0; border: 1px solid var(--line); border-radius: var(--radius); background: none; overflow: hidden; text-align: left; cursor: zoom-in; transition: border-color var(--motion); }
+.bible-image:hover { border-color: color-mix(in srgb, var(--ink) 40%, transparent); }
+.bible-frame { display: grid; place-items: center; height: 300px; padding: var(--s3); background: #f6f6f8; }
+.bible-images[data-alone] .bible-frame { height: 420px; }
+.bible-frame img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.bible-unread { color: #55555e; font-size: var(--sm); text-align: center; }
+.bible-caption { padding: var(--s2) var(--s3); border-top: 1px solid var(--hairline); font-size: var(--xs); overflow-wrap: anywhere; }
+.bible-view { flex: 1; min-height: 0; height: 80dvh; padding: var(--s3); background: #f6f6f8; }
+.bible-view img { display: block; width: 100%; height: 100%; object-fit: contain; }
+@media (min-width: 600px) { .dialog.dialog--wide { width: min(1240px, calc(100vw - 32px)); } }
+
+.bible-fonts { border: 1px solid var(--hairline); border-radius: var(--radius-md); font-size: var(--sm); }
+.bible-fonts li { display: grid; grid-template-columns: minmax(0, 160px) minmax(0, 100px) minmax(0, 1fr); gap: var(--s3); padding: var(--s3); }
+.bible-fonts li + li { border-top: 1px solid var(--hairline); }
+.bible-fonts strong { font-weight: var(--medium); }
+.bible-fonts li > span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.bible-fonts p .note { display: block; }
+.bible-table { font-family: inherit; font-size: var(--sm); }
+.bible-table th, .bible-table td { height: auto; padding: var(--s2) var(--s3); text-align: left; white-space: normal; }
+
+.bible-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--s3); }
+.bible-sides > div { display: grid; align-content: start; gap: var(--s2); padding: var(--s3) var(--s4) var(--s4); border: 1px solid var(--hairline); border-radius: var(--radius-md); }
+.bible-sides h4 { display: flex; align-items: center; gap: var(--s2); margin: 0; font-size: var(--sm); font-weight: var(--medium); }
+.bible-sides [data-side="do"] .icon { color: var(--good); }
+.bible-sides [data-side="avoid"] .icon { color: var(--bad); }
+.bible h4.caption { margin: 0; }
+@media (min-width: 760px) { .bible-list:has(> :nth-child(7)) { columns: 2; column-gap: 40px; display: block; } .bible-list:has(> :nth-child(7)) li { break-inside: avoid; margin-bottom: var(--s1); } }
+@media (max-width: 599px) {
+  .bible .section-head:has(.actions) { flex-direction: row; align-items: start; }
+  .bible .actions, .bible .actions > .btn { flex: none; }
+  .dialog--wide .dialog-foot { flex-wrap: nowrap; }
+  .dialog--wide .dialog-foot p { flex: 1; }
+  .bible-frame, .bible-images[data-alone] .bible-frame { height: 260px; }
+  .bible-fonts li { grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--s3); }
+  .bible-fonts p { grid-column: 1 / -1; }
+  .bible-view { height: 60dvh; }
+}

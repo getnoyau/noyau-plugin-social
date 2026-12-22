@@ -1,5 +1,6 @@
 // One post: written and planned here while it can change, read-only once it has left.
 import { useEffect, useRef, useState } from "react";
+import { Dialog } from "./dialog.jsx";
 import { noyau, withQuery } from "./bridge.js";
 import { DateTime } from "./date-time.jsx";
 import { dayKey, longDay, proposedTime, timeOf } from "./dates.js";
@@ -14,12 +15,6 @@ const OPTIONS = { tiktok: "inbox", title: "", visibility: "public" };
 const at = (handle) => (handle ? named(handle) : "");
 const KINDS = { video: "Video", carousel: "Carousel", image: "Image" };
 const FIELDS = ["accounts", "text", "media", "at", "consent"];
-
-function Dialog({ label, onClose, children }) {
-  const box = useRef(null);
-  useEffect(() => { const node = box.current; node.showModal(); return () => node.close(); }, []);
-  return <dialog ref={box} className="dialog" aria-label={label} onCancel={(event) => { event.preventDefault(); onClose(); }} onMouseDown={(event) => { if (event.target === box.current) onClose(); }}>{children}</dialog>;
-}
 
 const DialogHead = ({ title, post, onClose }) => <header className="dialog-head"><h2>{title}</h2>{post && <span className="state" data-status={post.status}>{STATUS[post.status]}</span>}<Button kind="ghost" icon="close" label="Close" onClick={onClose} /></header>;
 
