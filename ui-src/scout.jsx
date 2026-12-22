@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { noyau } from "./bridge.js";
 import { ago, list, shortDate } from "./format.js";
-import { Outside, Preparing, useInsight, ZONE } from "./insight.jsx";
+import { Outside, Preparing, ZONE } from "./insight.jsx";
 import { NetworkIcon } from "./network-icon.jsx";
 import { Banner, Button, Empty, Field, Icon } from "./ui.jsx";
 
@@ -84,18 +84,18 @@ function Channel({ channel, project, onAdded }) {
   </section>;
 }
 
-export function ChannelTrends({ project, refreshed }) {
-  const { data, error, busy: loading, load, act, setData } = useInsight("scout", project, refreshed);
+// `page` is the reading of "scout"; the Trends page tells when it fails.
+export function ChannelTrends({ project, page: { data, readError, actError, load, act, setData } }) {
   // The switch moves at once; the saved value replaces it when the server answers.
   const [wanted, setWanted] = useState(null);
-  if (!data) return error ? <Banner action={<Button busy={loading} onClick={() => load()}>Try again</Button>}>{error}</Banner> : <Preparing>Opening the channel trends.</Preparing>;
+  if (!data) return readError ? null : <Preparing>Opening the channel trends.</Preparing>;
   const run = () => act(() => noyau.post("/scout/run", { project }));
   const auto = async (on) => {
     setWanted(on);
     try { setData(await noyau.put("/scout/auto", { project, on })); } catch { await load(); }
     setWanted(null);
   };
-  const problem = error || data.error;
+  const problem = actError || data.error;
   const shown = data.channels.filter(({ state }) => !["waiting", "reading"].includes(state) || data.channels.some((channel) => channel.at));
   return <div className="stack">
     <section className="panel" aria-label="Channel trends">

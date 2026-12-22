@@ -51,6 +51,8 @@ export const noyau = {
   upload: (file, progress) => call("noyau:upload", { file }, progress),
   // What a notification asked this page to show, once. null most of the time.
   item: () => call("noyau:item"),
+  // Tells Noyau which voice link this page followed and what it shows now: only then does the assistant say it is open.
+  opened: (link, showing) => call("noyau:opened", { link, showing }, undefined, READ_MS),
   onItem: (open) => { openers.add(open); return () => openers.delete(open); },
   open: (url) => call("noyau:open", { url }),
   get: send("GET"), post: send("POST"), put: send("PUT"), patch: send("PATCH"), delete: send("DELETE"),

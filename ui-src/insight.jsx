@@ -10,7 +10,7 @@ export const ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 export function useInsight(name, project, refreshed, params = {}) {
   const group = `${name}/${project}`;
-  const { data, error, busy, load, stop, setData, setError } = usePage([group, ...Object.values(params).map((value) => value || "all")].join("/"), async (show) => { show(await noyau.get(withQuery(`/${name}`, { project, ...params }))); }, { group, again: refreshed });
+  const { data, error, readError, busy, load, stop, setData, setError } = usePage([group, ...Object.values(params).map((value) => value || "all")].join("/"), async (show) => { show(await noyau.get(withQuery(`/${name}`, { project, ...params }))); }, { group, again: refreshed });
   const running = data?.running === true;
   useEffect(() => {
     if (!running || busy) return undefined;
@@ -23,7 +23,7 @@ export function useInsight(name, project, refreshed, params = {}) {
     try { const reply = await work(); if (reply?.trends || reply?.posts) setData(reply); else await load(); return true; }
     catch (failure) { setError(failure.message); return false; }
   };
-  return { data, error, busy, load, act, setData };
+  return { data, error, readError, actError: readError ? "" : error, busy, load, act, setData };
 }
 
 // Links leave through Noyau: the frame itself opens nothing.

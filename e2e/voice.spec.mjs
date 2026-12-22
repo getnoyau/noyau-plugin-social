@@ -17,14 +17,15 @@ const day = (offset) => { const date = new Date(Date.now() + offset * 86_400_000
 const HOST = () => {
   if (window.top !== window) return;
   window.addEventListener("message", (event) => {
+    if (event.data?.type === "noyau:opened") (window.voiceOpened ||= []).push([event.data.link, event.data.showing]);
     if (event.data?.type !== "noyau:item" || !window.voiceLink) return;
     event.stopImmediatePropagation();
     event.source.postMessage({ type: "noyau:result", id: event.data.id, result: window.voiceLink }, "*");
     window.voiceLink = null;
   });
 };
-async function follow({ page }, params) {
-  await page.evaluate((link) => { window.voiceLink = link; document.querySelector("iframe.nyplug-frame").contentWindow.postMessage({ type: "noyau:item" }, "*"); }, { params });
+async function follow({ page }, params, link) {
+  await page.evaluate((link) => { window.voiceLink = link; document.querySelector("iframe.nyplug-frame").contentWindow.postMessage({ type: "noyau:item" }, "*"); }, { ...(link ? { link } : {}), params });
 }
 const open = async (look) => { const context = await social.open(look); await context.addInitScript(HOST); return context; };
 
@@ -53,6 +54,12 @@ test("a link opens the tab it names, with its project, metric, period and date",
   await follow(view, { tab: "calendar", date: later });
   const title = new Intl.DateTimeFormat("en", { month: "long", year: "numeric" }).format(new Date(`${later}T00:00`));
   await expect(frame.getByRole("region", { name: "Calendar", exact: true }).getByRole("heading", { level: 2 })).toHaveText(title);
+
+  // "Open the calendar" names the link and nothing else; the page then says what it shows.
+  await frame.getByRole("tab", { name: "Accounts" }).click();
+  await follow(view, {}, "calendar");
+  await expect(frame.getByRole("tab", { name: "Calendar" })).toHaveAttribute("aria-selected", "true");
+  await expect.poll(() => view.page.evaluate(() => window.voiceOpened)).toEqual([["calendar", "Calendar"]]);
   expect(view.errors).toEqual([]);
   await context.close();
 });

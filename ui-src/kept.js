@@ -48,7 +48,7 @@ export function usePage(key, read, { group, again } = {}) {
   const reader = useRef(read);
   reader.current = read;
   const load = useCallback(async (options) => {
-    setState((before) => ({ key, error: before.key === key ? before.error : "", busy: true }));
+    setState((before) => (before.key === key ? { ...before, busy: true } : { key, error: "", busy: true }));
     const reply = await readPage(key, (show) => reader.current(show, options), { group });
     if (reply.mine) setState((before) => (before.key === key ? { key, error: reply.error, busy: false } : before));
   }, [key, group]);
@@ -61,9 +61,10 @@ export function usePage(key, read, { group, again } = {}) {
     keep(key, next);
     if (group) keep(group, next);
   }, [key, group, stop]);
-  const setError = useCallback((error) => setState((before) => ({ ...before, key, error })), [key]);
+  const setError = useCallback((error) => setState((before) => ({ ...before, key, error, acted: true })), [key]);
   const own = state.key === key;
-  return { data, error: own ? state.error : "", busy: own ? state.busy : true, load, stop, setData, setError };
+  // `readError` is the part of `error` that reading the page again can solve; the rest comes from an action.
+  return { data, error: own ? state.error : "", readError: own && !state.acted ? state.error : "", busy: own ? state.busy : true, load, stop, setData, setError };
 }
 
 // A choice of the user that outlives the tab it was made in.

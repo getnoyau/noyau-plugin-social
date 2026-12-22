@@ -70,6 +70,9 @@ function App() {
   const open = (next) => { leave(); setTab(next); if (next === "overview") load(); };
   const choose = (id) => { leave(); setProject(id); setFilters((before) => ({ ...before, network: null })); noyau.put("/prefs", { project: id }).catch(() => {}); };
   const [linked, setLinked] = useState(null);
+  const [followed, setFollowed] = useState(null);
+  // Said once the tab of the link is really the one on screen.
+  useEffect(() => { if (followed?.tab === tab) { noyau.opened(followed.link, TABS.find(([id]) => id === tab)[1]).catch(() => {}); setFollowed(null); } }, [followed, tab]);
   // A notification about a post names its project and the post. A link of the voice assistant names a tab and its filters.
   const opened = useRef(null);
   opened.current = async () => {
@@ -82,6 +85,7 @@ function App() {
       setItem(link.date ? { date: link.date, project: target } : null);
       setLinked(link.metric ? { metric: link.metric, at: Date.now() } : null);
       open(link.tab);
+      if (link.link) setFollowed({ link: link.link, tab: link.tab });
       return;
     }
     const [target, id] = String(asked || "").split("/");
