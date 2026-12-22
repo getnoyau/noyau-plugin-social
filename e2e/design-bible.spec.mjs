@@ -150,6 +150,7 @@ for (const look of LOOKS) {
     await view.frame.locator(".bible-image").first().click();
     await expect.poll(async () => view.errors.join() || await view.frame.getByRole("dialog").getByRole("img").count()).toBe(1);
     await expect(view.frame.locator(".bible-view[aria-busy]")).toHaveCount(0);
+    expect(await view.document.evaluate(() => { const [box, image] = [".bible-view", ".bible-view img"].map((name) => document.querySelector(name).getBoundingClientRect()); return image.top >= box.top && image.bottom <= box.bottom && image.height > 200; })).toBe(true);
     // Wide drawings get the whole width of the page.
     expect(await view.document.evaluate(() => innerWidth - document.querySelector("dialog").getBoundingClientRect().width)).toBeLessThanOrEqual(33);
     expect(await auditUi(view.document, {}), "viewer").toEqual([]);

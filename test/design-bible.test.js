@@ -93,3 +93,16 @@ test("design bible: read for one project, with what is wrong with an image; none
   assert.deepEqual(asked.at(-1), { projectId: "atlas", source: "a.png", width: 1800 });
   await assert.rejects(designBibleImage(ctx, { project: "atlas" }), /Say which image/);
 });
+
+test("design bible: a document made of marks is read in time, and a table with only its rule shows nothing", () => {
+  assert.deepEqual(designBible("# Atlas\n\n|--|--|\n").intro, []);
+  for (const mark of ["![", "![](<", "![](a", "![](a \"", "[", "[](", "*a ", "<!--", "|", "| -- "]) {
+    for (const start of ["", "## Palette\n- ", "| a | b |\n|--|--|\n| "]) {
+      const from = performance.now();
+      designBible(start + mark.repeat(59_000 / mark.length));
+      designBible(start + `${mark.repeat(1900 / mark.length)}\n`.repeat(30));
+      const took = performance.now() - from;
+      assert.ok(took < 1000, `${JSON.stringify(start + mark)}: ${Math.round(took)} ms`);
+    }
+  }
+});
