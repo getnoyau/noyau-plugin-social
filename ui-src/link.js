@@ -1,7 +1,9 @@
-// What a link from Noyau's voice assistant asks the page to show: { params: { tab, project, metric, network, date, from, to, days } }.
+// What a link from Noyau's voice assistant asks the page to show: { link, params: { tab, project, metric, network, date, from, to, days } }.
 import { METRICS } from "../lib/metrics.js";
 
 export const TAB_IDS = ["overview", "calendar", "preview", "brand", "audit", "trends", "accounts", "connections"];
+// The page behind each link of the manifest; "tab" names its page in its params. Noyau before the link id sends params only.
+const LINK_TABS = { calendar: "calendar", figures: "overview" };
 const ALIASES = { impressions: "views", twitter: "x" };
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -14,8 +16,9 @@ export function linkOf(item, { projects = [], networks = [] } = {}) {
   const days = Number(params.days);
   const network = networks.find(({ id, label }) => id === word(params.network) || label.toLowerCase() === word(params.network))?.id || null;
   const date = DATE.test(params.date || "") ? params.date : null;
-  const tab = TAB_IDS.includes(word(params.tab)) ? word(params.tab) : date ? "calendar" : "overview";
+  const tab = TAB_IDS.includes(word(params.tab)) ? word(params.tab) : LINK_TABS[item.link] || (date ? "calendar" : "overview");
   return {
+    ...(typeof item.link === "string" ? { link: item.link } : {}),
     tab, metric, network, date,
     project: projects.some(({ id }) => id === params.project) ? params.project : null,
     // "The last 7 days": compared with 7 days before, on a chart of 7 days.
