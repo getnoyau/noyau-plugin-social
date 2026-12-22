@@ -142,6 +142,28 @@ for (const width of [1280, 390]) {
   });
 }
 
+test("Trends unread: one alert for the page, and Try again only reads", async () => {
+  const context = await social.open();
+  const { page, frame } = await social.openTab(context, "Overview");
+  const server = await control(page);
+  const sent = [];
+  page.on("request", (request) => { if (request.url().includes("/routes/scout") || request.url().includes("/routes/trends")) sent.push(`${request.method()} ${new URL(request.url()).pathname.split("/routes")[1]}`); });
+  server.set("down");
+  await goTo(frame, "Trends");
+  await expect(frame.getByRole("alert")).toContainText("The server is away.");
+  await server.settled();
+  await expect(frame.getByRole("alert")).toHaveCount(1);
+  server.set("open");
+  sent.length = 0;
+  await frame.getByRole("button", { name: "Try again" }).click();
+  await expect(frame.getByRole("alert")).toHaveCount(0, { timeout: 20_000 });
+  await expect(region(frame, "Channel trends")).toBeVisible();
+  await expect(region(frame, "Topics to follow")).toBeVisible();
+  expect(sent).toEqual(expect.arrayContaining(["GET /scout", "GET /trends"]));
+  expect(sent).not.toContain("POST /scout/run");
+  await context.close();
+});
+
 test("leaving Social for another page of Noyau and coming back keeps it open", async () => {
   const context = await social.open();
   const { page, frame, document } = await social.openTab(context, "Overview");

@@ -14952,7 +14952,7 @@ Rules:
     const reader = (0, import_react3.useRef)(read);
     reader.current = read;
     const load = (0, import_react3.useCallback)(async (options) => {
-      setState((before) => ({ key, error: before.key === key ? before.error : "", busy: true }));
+      setState((before) => before.key === key ? { ...before, busy: true } : { key, error: "", busy: true });
       const reply = await readPage(key, (show) => reader.current(show, options), { group });
       if (reply.mine) setState((before) => before.key === key ? { key, error: reply.error, busy: false } : before);
     }, [key, group]);
@@ -14969,9 +14969,9 @@ Rules:
       keep(key, next);
       if (group) keep(group, next);
     }, [key, group, stop]);
-    const setError = (0, import_react3.useCallback)((error) => setState((before) => ({ ...before, key, error })), [key]);
+    const setError = (0, import_react3.useCallback)((error) => setState((before) => ({ ...before, key, error, acted: true })), [key]);
     const own = state.key === key;
-    return { data, error: own ? state.error : "", busy: own ? state.busy : true, load, stop, setData, setError };
+    return { data, error: own ? state.error : "", readError: own && !state.acted ? state.error : "", busy: own ? state.busy : true, load, stop, setData, setError };
   }
   function useChoice(key, initial) {
     const [value, setValue] = (0, import_react3.useState)(() => choices.has(key) ? choices.get(key) : initial);
@@ -15499,7 +15499,7 @@ Rules:
   var ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
   function useInsight(name, project, refreshed, params = {}) {
     const group = `${name}/${project}`;
-    const { data, error, busy, load, stop, setData, setError } = usePage([group, ...Object.values(params).map((value) => value || "all")].join("/"), async (show) => {
+    const { data, error, readError, busy, load, stop, setData, setError } = usePage([group, ...Object.values(params).map((value) => value || "all")].join("/"), async (show) => {
       show(await noyau.get(withQuery(`/${name}`, { project, ...params })));
     }, { group, again: refreshed });
     const running = data?.running === true;
@@ -15520,7 +15520,7 @@ Rules:
         return false;
       }
     };
-    return { data, error, busy, load, act, setData };
+    return { data, error, readError, actError: readError ? "" : error, busy, load, act, setData };
   }
   var Outside = ({ url, children, label }) => url ? /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("a", { className: "outside", href: url, "aria-label": label, onClick: (event2) => {
     event2.preventDefault();
@@ -17798,10 +17798,9 @@ Rules:
       ] })
     ] });
   }
-  function ChannelTrends({ project, refreshed }) {
-    const { data, error, busy: loading, load, act, setData } = useInsight("scout", project, refreshed);
+  function ChannelTrends({ project, page: { data, readError, actError, load, act, setData } }) {
     const [wanted, setWanted] = (0, import_react18.useState)(null);
-    if (!data) return error ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Banner, { action: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button, { busy: loading, onClick: () => load(), children: "Try again" }), children: error }) : /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Preparing, { children: "Opening the channel trends." });
+    if (!data) return readError ? null : /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Preparing, { children: "Opening the channel trends." });
     const run = () => act(() => noyau.post("/scout/run", { project }));
     const auto = async (on) => {
       setWanted(on);
@@ -17812,7 +17811,7 @@ Rules:
       }
       setWanted(null);
     };
-    const problem = error || data.error;
+    const problem = actError || data.error;
     const shown = data.channels.filter(({ state }) => !["waiting", "reading"].includes(state) || data.channels.some((channel2) => channel2.at));
     return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "stack", children: [
       /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("section", { className: "panel", "aria-label": "Channel trends", children: [
@@ -18004,12 +18003,20 @@ Rules:
       /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { "data-error": error ? true : void 0, children: error || count(items) })
     ] }, name)) })
   ] });
-  var Trends = ({ project, refreshed }) => /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("div", { className: "stack", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(ChannelTrends, { project, refreshed }),
-    /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(NichePosts, { project, refreshed })
-  ] });
-  function NichePosts({ project, refreshed }) {
-    const { data, error, busy: reading, load, act, setData } = useInsight("trends", project, refreshed);
+  function Trends({ project, refreshed }) {
+    const channels = useInsight("scout", project, refreshed);
+    const posts = useInsight("trends", project, refreshed);
+    const unread = [channels, posts].filter(({ readError }) => readError);
+    const again = () => {
+      for (const { load } of unread) load();
+    };
+    return /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("div", { className: "stack", children: [
+      unread.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Banner, { action: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Button, { busy: unread.some(({ busy }) => busy), onClick: again, children: "Try again" }), children: [...new Set(unread.map(({ readError }) => readError))].join(" ") }),
+      /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(ChannelTrends, { project, page: channels }),
+      /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(NichePosts, { project, page: posts })
+    ] });
+  }
+  function NichePosts({ project, page: { data, readError, actError, load, act, setData } }) {
     const [editing, setEditing] = (0, import_react19.useState)(false);
     const [kind, setKind] = useChoice(`trends/${project}/kind`, "");
     const [busy, setBusy] = (0, import_react19.useState)(false);
@@ -18027,7 +18034,7 @@ Rules:
       setUnread(false);
       noyau.post("/trends/document", { project }).then(() => load(), () => setUnread(true));
     }, [due, project, load]);
-    if (!data) return error ? /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Banner, { action: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Button, { busy: reading, onClick: () => load(), children: "Try again" }), children: error }) : /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Preparing, { children: "Opening the trends." });
+    if (!data) return readError ? null : /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Preparing, { children: "Opening the trends." });
     const save = async (change) => {
       setBusy(true);
       setTopicError("");
@@ -18042,7 +18049,7 @@ Rules:
     const chosen = data.topics.length > 0;
     const readable2 = chosen || data.follows.length > 0;
     if (due && !unread && !readable2) return /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Preparing, { children: "Looking for the niche in the project's brand documents." });
-    const problem = error || data.error;
+    const problem = actError || data.error;
     const read = () => act(() => noyau.post("/trends/read", { project }));
     const shown = data.trends.filter((trend) => !kind || trend.kind === kind);
     const fresh = (trend) => trend.since === data.trendsAt && data.trends.some(({ since }) => since < data.trendsAt);

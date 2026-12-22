@@ -92,13 +92,20 @@ const Sources = ({ data }) => <section className="panel" aria-label="Sources">
 </section>;
 
 // The channel trends need nothing typed; the posts of chosen topics and followed accounts come after, for who wants them.
-export const Trends = ({ project, refreshed }) => <div className="stack">
-  <ChannelTrends project={project} refreshed={refreshed} />
-  <NichePosts project={project} refreshed={refreshed} />
-</div>;
+// Both are read from the same server: when it does not answer, the page says so once and reads again what is missing.
+export function Trends({ project, refreshed }) {
+  const channels = useInsight("scout", project, refreshed);
+  const posts = useInsight("trends", project, refreshed);
+  const unread = [channels, posts].filter(({ readError }) => readError);
+  const again = () => { for (const { load } of unread) load(); };
+  return <div className="stack">
+    {unread.length > 0 && <Banner action={<Button busy={unread.some(({ busy }) => busy)} onClick={again}>Try again</Button>}>{[...new Set(unread.map(({ readError }) => readError))].join(" ")}</Banner>}
+    <ChannelTrends project={project} page={channels} />
+    <NichePosts project={project} page={posts} />
+  </div>;
+}
 
-function NichePosts({ project, refreshed }) {
-  const { data, error, busy: reading, load, act, setData } = useInsight("trends", project, refreshed);
+function NichePosts({ project, page: { data, readError, actError, load, act, setData } }) {
   const [editing, setEditing] = useState(false);
   const [kind, setKind] = useChoice(`trends/${project}/kind`, "");
   const [busy, setBusy] = useState(false);
@@ -114,7 +121,7 @@ function NichePosts({ project, refreshed }) {
     setUnread(false);
     noyau.post("/trends/document", { project }).then(() => load(), () => setUnread(true));
   }, [due, project, load]);
-  if (!data) return error ? <Banner action={<Button busy={reading} onClick={() => load()}>Try again</Button>}>{error}</Banner> : <Preparing>Opening the trends.</Preparing>;
+  if (!data) return readError ? null : <Preparing>Opening the trends.</Preparing>;
   const save = async (change) => {
     setBusy(true);
     setTopicError("");
@@ -124,7 +131,7 @@ function NichePosts({ project, refreshed }) {
   const chosen = data.topics.length > 0;
   const readable = chosen || data.follows.length > 0;
   if (due && !unread && !readable) return <Preparing>Looking for the niche in the project's brand documents.</Preparing>;
-  const problem = error || data.error;
+  const problem = actError || data.error;
   const read = () => act(() => noyau.post("/trends/read", { project }));
   const shown = data.trends.filter((trend) => !kind || trend.kind === kind);
   const fresh = (trend) => trend.since === data.trendsAt && data.trends.some(({ since }) => since < data.trendsAt);
