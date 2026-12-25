@@ -28,6 +28,7 @@
     "ai:web",
     "files:device",
     "projects:files",
+    "projects:comments",
     "media:thumbnail",
     "notifications",
     "voice:read",
@@ -196,6 +197,7 @@
             "brand",
             "audit",
             "trends",
+            "comments",
             "social accounts",
             "social connections"
           ],
@@ -207,6 +209,7 @@
               "brand",
               "audit",
               "trends",
+              "comments",
               "accounts",
               "connections"
             ],
