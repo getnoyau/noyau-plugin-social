@@ -30,3 +30,56 @@ Rules:
 - Never put a key, a token or a password in this file.
 `;
 }
+
+// lib/design-bible.js reads this document; README, "Design bible", says the same.
+export const BIBLE_INSTRUCTIONS = `Write the design bible of this project to docs/design-bible.md. The Social page of Noyau shows it: Brand, then Design bible.
+
+It is a sheet to look at, not an essay: short lines, the main images first, validated designs only. Take colours and rules from the project's real files. Leave out what does not exist, never invent it.
+
+Structure. Every part is optional, and the headings may be in English or in French:
+
+# Name of the project, design bible
+One or two sentences.
+
+## Palette
+### Logo
+| Colour | Hex | Role | Note |
+|---|---|---|---|
+| Deep violet | #613C89 | Outlines, main text | Not on black |
+
+## Typography
+| Font | Weights | Use | Note |
+|---|---|---|---|
+| Fredoka | 700 | Main word of a title | |
+
+## Characters
+### Name of the character
+One or two sentences.
+#### References
+![What the image shows](../design/character-front.webp)
+#### Palette
+#### Proportions
+- One rule per line
+#### Expressions
+#### Do
+- One rule per line
+#### Don't
+- One rule per line
+
+## Key images
+![What the image shows](design-bible/scene.webp)
+
+## Logo
+![Main logo](../public/logo.svg)
+### Do
+### Don't
+
+## Usage rules
+- One rule per line
+
+Rules:
+- One "###" group of colours for each use: logo, interface, dark theme. Codes as #RRGGBB. Do not write contrast ratios, the page computes them. Fill "Note" only when it helps, and never with "same as above": colours are shown as separate cards.
+- Images are files of this project, cited by a path relative to docs/design-bible.md; put new ones in docs/design-bible/. PNG, JPEG, WebP, AVIF, GIF or SVG, 8 MB at most each, 60 at most. No web address. The words in brackets are shown under the image.
+- 60,000 characters at most.
+- Never put a key, a token or a password in this file.
+`;

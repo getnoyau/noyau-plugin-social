@@ -3,6 +3,7 @@ import { definePlugin } from "@getnoyau/plugin-sdk";
 import { addAccounts, byNetwork, linkAccounts, listAccounts, proposals, removeAccount, updateAccount } from "./lib/accounts.js";
 import { readFile } from "./lib/agents.js";
 import { audit, auditJob, requestAudit } from "./lib/audit.js";
+import { designBibleImage, readDesignBible } from "./lib/design-bible.js";
 import { addLogo, logoFile, readBrand, saveBrand, scanBrand } from "./lib/brand.js";
 import { connect, disconnect, rename, use } from "./lib/connections.js";
 import { coverage } from "./lib/coverage.js";
@@ -103,6 +104,10 @@ const routes = {
   "PATCH /brand": ({ body }, ctx) => saveBrand(ctx, body?.project, body || {}),
   "POST /brand/logos": ({ body }, ctx) => addLogo(ctx, body?.project, body || {}),
   "GET /brand/logo-file": ({ query }, ctx) => logoFile(ctx, query.project, query.id),
+
+  "GET /design-bible": async ({ query }, ctx) => ({ bible: await readDesignBible(ctx, query.project) }),
+  // A POST: Noyau refuses "../" anywhere in the address of a request, and that is how a document cites its images.
+  "POST /design-bible/image": ({ body }, ctx) => designBibleImage(ctx, body || {}),
 
   "GET /audit": ({ query }, ctx) => audit(ctx, query),
   "POST /audit": ({ body }, ctx) => requestAudit(ctx, body || {}),

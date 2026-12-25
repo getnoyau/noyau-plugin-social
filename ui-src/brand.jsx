@@ -1,15 +1,14 @@
 // Art direction of a project: colours, fonts, logos, tone and examples. Read from its folder, then edited here.
 import { useEffect, useRef, useState } from "react";
 import { noyau, withQuery } from "./bridge.js";
-import { contrast, grade, inkOn, ratioText } from "./contrast.js";
-import { copyText } from "./copy.js";
+import { DesignBible } from "./design-bible.jsx";
 import { ago, plural } from "./format.js";
-import { usePage } from "./kept.js";
+import { useChoice, usePage } from "./kept.js";
+import { Swatch, useCopied } from "./swatch.jsx";
 import { Banner, Button, Field, Icon, Segmented, Skeleton } from "./ui.jsx";
 import "./brand.css";
 
 const SIDE = 320;
-const GRADES = { AAA: "Any text", AA: "Any text", Large: "Large text only", Low: "Not for text" };
 const SOURCES = { file: "Font file in the project", web: "Loaded from a font service" };
 const BACKDROPS = [{ value: "dark", label: "On dark" }, { value: "light", label: "On light" }];
 const READ_ERROR = "This image cannot be read. Choose a PNG, JPEG, WebP or SVG file.";
@@ -65,19 +64,6 @@ function EditRows({ items, onChange, name, blank, addLabel, children }) {
   </>;
 }
 
-function Swatch({ color, copied, onCopy }) {
-  const named = color.name !== color.value;
-  const checks = [["On white", "#ffffff"], ["On black", "#000000"]].map(([label, other]) => ({ label, ratio: contrast(color.value, other) }));
-  return <li className="swatch">
-    <button type="button" className="swatch-color" style={{ background: color.value, color: inkOn(color.value) }} onClick={() => onCopy(color.value)} aria-label={`Copy ${named ? `${color.value}, ${color.name}` : color.value}`}>
-      <span className="swatch-code">{color.value.toUpperCase()}</span><Icon name={copied ? "check" : "copy"} />
-    </button>
-    <div className="swatch-text">{named && <strong title={color.file || undefined}>{color.name}</strong>}
-      <dl>{checks.map(({ label, ratio }) => <div key={label} title={`Contrast ${ratioText(ratio)} to 1. ${GRADES[grade(ratio)]}.`}><dt>{label}</dt><dd data-grade={grade(ratio)}>{ratioText(ratio)} {grade(ratio)}</dd></div>)}</dl>
-    </div>
-  </li>;
-}
-
 // The groups of the documents, in their order, then the colours without one.
 function groupsOf(colors) {
   const groups = [...new Set(colors.map(({ group }) => group).filter(Boolean))].map((name) => [name, colors.filter(({ group }) => group === name)]);
@@ -86,9 +72,7 @@ function groupsOf(colors) {
 }
 
 function Colors({ colors, onSave }) {
-  const [copied, setCopied] = useState("");
-  const copy = (value) => setCopied(copyText(value) ? value : "");
-  useEffect(() => { if (!copied) return undefined; const timer = setTimeout(() => setCopied(""), 1600); return () => clearTimeout(timer); }, [copied]);
+  const [copied, copy] = useCopied();
   const groups = groupsOf(colors);
   const own = [...new Set(colors.map(({ group }) => group).filter(Boolean))];
   return <Section title="Colours" note="Press a colour to copy its code. The ratios say where it can carry text." editLabel="Edit colours" values={colors} onSave={(next, opened) => onSave({ colors: next, seen: opened.map(({ value }) => value) })}
@@ -181,7 +165,18 @@ const Documents = ({ documents }) => <section className="panel" aria-label="Bran
   <div className="documents">{documents.map(({ file, title, text }) => <details key={file}><summary><strong>{title}</strong><span>{file}</span></summary><p className="post-body">{text}</p></details>)}</div>
 </section>;
 
+const VIEWS = [{ value: "direction", label: "Art direction" }, { value: "bible", label: "Design bible" }];
+
+// Art direction says how to write and draw the posts; the design bible is the reference sheet of the visual world.
 export function Brand({ project, refreshed }) {
+  const [view, setView] = useChoice("brand/view", "direction");
+  return <div className="stack">
+    <div className="toolbar"><Segmented label="View" options={VIEWS} value={view} onChange={setView} /></div>
+    {view === "bible" ? <DesignBible project={project} refreshed={refreshed} /> : <ArtDirection project={project} refreshed={refreshed} />}
+  </div>;
+}
+
+function ArtDirection({ project, refreshed }) {
   const [reading, setReading] = useState(false);
   const [note, setNote] = useState("");
   // The saved brand, shown at once. A project without one, one read long ago, or the button, reads the folder.

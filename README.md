@@ -11,7 +11,7 @@ Only the posts you schedule yourself are published. The plugin never likes, repl
 - **Overview**: totals, one card per network, the change over 7 or 30 days, a filter by network or account, charts over 7, 30 or 90 days, and a CSV export.
 - **Calendar**: week and month views with a coloured tag and a filter per network. Write a draft, schedule it, move it or cancel it until it is published. Posts created directly in the connected service are shown too, and so are those that [the project's own automations](#figures-from-your-agents) will publish.
 - **Preview**: your Instagram grid or TikTok profile as it is now, next to what it becomes with the planned posts. Drag a planned post to change its place, then save the new times to the calendar.
-- **Brand**: the art direction of the project: colours with their contrast ratios, fonts, logos and avatars, tone, writing rules and examples of posts to write or to avoid. The first opening fills it from the project's folder, its [brand documents](#brand-documents) first; you change everything afterwards.
+- **Brand**: the art direction of the project: colours with their contrast ratios, fonts, logos and avatars, tone, writing rules and examples of posts to write or to avoid. The first opening fills it from the project's folder, its [brand documents](#brand-documents) first; you change everything afterwards. Its second view is the project's [design bible](#design-bible).
 - **Audit**: your last 20 posts ranked by engagement, reach or time, the formats, times and hashtags that work, and at least 3 recommendations written by the AI of your Noyau account every week. Each one shows the figures behind it.
 - **Trends**: with nothing to set up, **Analyze trends** finds what works now on each network the project posts on: formats of the whole network (an animation style, a meme template, a sound, a hook) and what works in its niche, each with why, dated sources and one post idea that **Add to calendar** turns into a draft. It runs again every week unless switched off. Below, optional topics to follow: subjects and ways of posting, hashtags and sounds of the project's niche, read every day. The topics come from the [brand documents](#niche) or from you: up to 6, with up to 10 competitors or media to follow. Each trend shows its date and links to the posts it comes from.
 - **Connections**: the services that read figures and publish: [Zernio](https://zernio.com) for every network, [Buffer](#buffer) to publish and read the results of its posts, and [official read-only sources](#read-only-services) for Instagram, Facebook, YouTube and X. Each project has [its own keys, or shares those of another](#connections-per-project). [Others can be added](#add-a-service).
@@ -193,6 +193,17 @@ Calm and direct.
 - The folder is read again when you open the page, if the last reading is more than a day old or the plugin was updated. **Read again** does it at once.
 - Noyau gives Social 4 documents at most, with the first 12,000 characters of each.
 
+### Design bible
+
+**Brand** has a second view, **Design bible**: the visual world of the project on one page, with its palette, fonts, characters, key images, logo and usage rules. It shows `docs/design-bible.md`, a file written by an agent of the project or by you, and the images it cites. Without that file, the page gives the instructions to hand to an agent.
+
+- **Headings** carry the meaning, in English or French: `Palette`, `Typography`, `Characters`, `Logo`, `Do`, `Don't`. Any other heading is shown as written. A `###` under `Characters` is one character, with a sheet of its own.
+- **Colours**: a table with a `Hex` column, and `Colour`, `Role` and `Note` when useful, in any order. The page computes the contrast on white and on black.
+- **Fonts**: a table with `Font`, `Weights`, `Use` and `Note`.
+- **Images**: `![caption](path)`, with a path relative to `docs/`. PNG, JPEG, WebP, AVIF, GIF or SVG, 8 MB at most each, 60 at most, inside the project and not hidden. The page lists those it cannot show, with the reason. Press an image to enlarge it.
+- 60,000 characters at most. The page never changes the file: correct it, then **Read again**.
+- Noyau draws each image before Social receives it, so an SVG arrives as pixels.
+
 ### Niche
 
 A `Niche`, `Topics`, `Trend topics`, `Sujets` or `Thématiques` heading, at any level, fills the **Trends** page the first time it is opened, then each time the documents are read again:
@@ -269,7 +280,7 @@ Instagram, TikTok, X and YouTube do not let their public pages be read, so a com
 | `projects:links` | Find profile links in a project's folder. The plugin receives the links, not the files. |
 | `ai:complete` | Write the recommendations of the audit, group the posts of the trends and find the project's niche. Noyau's administrator can turn it off. |
 | `ai:web` | Let the AI search public web pages for the channel trends, with no other tool and no sign-in. |
-| `projects:brand` | Fill the Brand page with the colours, fonts, logos and brand documents of a project. The plugin receives the result, not the files. |
+| `projects:brand` | Fill the Brand page with the colours, fonts, logos and brand documents of a project, and show its design bible. The plugin receives the result, not the files. |
 | `projects:data` | Read the file your agents write for Social in a project. |
 | `secrets:account` | Keep the keys of your services sealed. They are never sent back to the page. |
 | `schedules` | Take the daily snapshots, check the posts whose time has come, and prepare the audit and the trends. |
