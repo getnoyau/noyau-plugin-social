@@ -67,6 +67,7 @@ a.outside:hover > span { text-decoration: underline; text-underline-offset: 3px;
 .scout-niche-text { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .scout-auto { display: grid; justify-items: start; gap: 2px; }
 .scout-auto .check { min-height: 28px; }
+.panel-head > .state { flex: none; white-space: nowrap; }
 .scout-auto .field { width: 100%; margin-bottom: var(--s2); }
 .scout-progress { display: grid; gap: var(--s2); }
 .scout-states { display: flex; flex-wrap: wrap; gap: var(--s2); }

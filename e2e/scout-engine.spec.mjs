@@ -51,6 +51,8 @@ for (const look of LOOKS) {
     await expect(part(view.frame, "Trends on Instagram")).toBeVisible({ timeout: 30_000 });
     await expect(view.frame.getByRole("combobox", { name: "AI used for research" })).toBeVisible();
     expect(await auditUi(view.document, {})).toEqual([]);
+    const state = await part(view.frame, "Trends on X").getByText("Not readable publicly", { exact: true }).boundingBox();
+    expect(state.height, "the state stays on one line").toBeLessThan(32);
     await wholeShot(view, `scout-engine-${look.name}`);
     expect(view.errors).toEqual([]);
     await context.close();

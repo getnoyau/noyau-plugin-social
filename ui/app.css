@@ -330,6 +330,10 @@ a.outside:hover > span {
 .scout-auto .check {
   min-height: 28px;
 }
+.panel-head > .state {
+  flex: none;
+  white-space: nowrap;
+}
 .scout-auto .field {
   width: 100%;
   margin-bottom: var(--s2);
