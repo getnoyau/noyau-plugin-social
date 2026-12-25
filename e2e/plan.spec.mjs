@@ -1,5 +1,4 @@
 // A project without any account: its calendar, its drafts tagged with networks, and the images and videos of its shared files.
-import fs from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { KEY } from "../test/fake-zernio.js";
 import { png } from "../test/png.js";
@@ -9,9 +8,36 @@ test.describe.configure({ mode: "serial" });
 const SHOTS = process.env.SOCIAL_SHOTS;
 const HINT = "They stay drafts until this project has a connected account";
 let social;
+let clip;
 const route = (name) => `/api/plugins/social-copy/routes/${name}`;
 const inDays = (days) => { const at = new Date(); at.setDate(at.getDate() + days); at.setHours(12, 0, 0, 0); return at; };
 const chip = (scope, name) => scope.getByRole("button", { name, exact: true });
+
+// A one-second video drawn and recorded by the browser: the catalogue only takes source files, no binary.
+async function recordClip(browser) {
+  const page = await browser.newPage();
+  const text = await page.evaluate(async () => {
+    const canvas = Object.assign(document.createElement("canvas"), { width: 180, height: 320 });
+    const context = canvas.getContext("2d");
+    const recorder = new MediaRecorder(canvas.captureStream(25), { mimeType: "video/webm;codecs=vp8" });
+    const parts = [];
+    recorder.ondataavailable = ({ data }) => parts.push(data);
+    const stopped = new Promise((resolve) => { recorder.onstop = resolve; });
+    let frame = 0;
+    const draw = () => { context.fillStyle = `hsl(${frame * 12} 70% 45%)`; context.fillRect(0, 0, 180, 320); frame += 1; };
+    draw();
+    recorder.start();
+    const timer = setInterval(draw, 40);
+    await new Promise((resolve) => { setTimeout(resolve, 1000); });
+    clearInterval(timer);
+    recorder.stop();
+    await stopped;
+    const bytes = new Uint8Array(await new Blob(parts).arrayBuffer());
+    return btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""));
+  });
+  await page.close();
+  return Buffer.from(text, "base64");
+}
 
 // The bytes go through Noyau's own upload, as from its Files page.
 async function share(files) {
@@ -29,6 +55,8 @@ async function share(files) {
 
 test.beforeAll(async ({ browser }) => {
   test.setTimeout(120_000);
+  clip = await recordClip(browser);
+  expect(clip.length).toBeGreaterThan(1000);
   social = await startSocial(browser, { files: { "README.md": "# Atlas" } });
 });
 test.afterAll(async () => { await social?.stop(); });
@@ -61,7 +89,7 @@ test("from nothing: the calendar is there, and a file picker without files says 
   await expect(view.frame.getByRole("tab", { name: "Accounts" })).toHaveAttribute("aria-selected", "true");
   expect(view.errors).toEqual([]);
   await context.close();
-  await share([["cover of the launch with quite a long name.png", "image/png", png(3, 900, 1200)], ["reel.webm", "video/webm", await fs.readFile(new URL("clip.webm", import.meta.url))], ["studio.png", "image/png", png(8, 1200, 800)], ["notes.md", "text/markdown", Buffer.from("# Private notes")],
+  await share([["cover of the launch with quite a long name.png", "image/png", png(3, 900, 1200)], ["reel.webm", "video/webm", clip], ["studio.png", "image/png", png(8, 1200, 800)], ["notes.md", "text/markdown", Buffer.from("# Private notes")],
     ["raw footage.mp4", "video/mp4", Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypmp42"), Buffer.alloc(200_000, 1)])], ["poster in print quality.png", "image/png", Buffer.concat([png(5, 300, 300), Buffer.alloc(20_500_000)])]]);
 });
 
@@ -184,7 +212,7 @@ test("once an account exists: refused without it, then the draft is attached and
   await expect(editor).toHaveCount(0, { timeout: 30_000 });
   expect(state.posts).toHaveLength(1);
   expect(state.posts[0].mediaItems.map(({ type, url }) => [type, url.startsWith(state.media)])).toEqual([["video", true], ["image", true]]);
-  expect(state.uploads.map(({ bytes }) => bytes)).toEqual([(await fs.stat(new URL("clip.webm", import.meta.url))).size, png(3, 900, 1200).length]);
+  expect(state.uploads.map(({ bytes }) => bytes)).toEqual([clip.length, png(3, 900, 1200).length]);
   await expect(frame.getByRole("button", { name: /Teaser of the launch, Instagram, @?.*Scheduled|Teaser of the launch, Instagram, Scheduled/ })).toBeVisible();
   expect(state.published).toEqual([]);
   expect(view.errors).toEqual([]);
