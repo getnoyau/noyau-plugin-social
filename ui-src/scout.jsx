@@ -75,13 +75,25 @@ function Finding({ finding, project, onAdded }) {
 function Channel({ channel, project, onAdded }) {
   const empty = !channel.general.length && !channel.niche.length;
   return <section className="panel" aria-label={`Trends on ${channel.label}`}>
-    <header className="panel-head"><div><h2><NetworkIcon network={channel.network} size={18} />{channel.label}</h2><p>{channel.at ? `Searched ${shortDate(channel.at)}` : "Not searched yet"}</p></div>
+    <header className="panel-head"><div><h2><NetworkIcon network={channel.network} size={18} />{channel.label}</h2><p>{channel.at ? `Searched ${shortDate(channel.at)}${channel.by ? ` by ${channel.by}${channel.insteadOf ? `, because ${channel.insteadOf} could not answer` : ""}` : ""}` : "Not searched yet"}</p></div>
       {channel.state !== "done" && <span className="state" data-status={TONES[channel.state]}>{STATES[channel.state]}</span>}</header>
     {channel.state === "closed" && <p className="panel-body note">{channel.note}</p>}
     {channel.error && <p className="panel-body note" data-error>{channel.error}{empty ? "" : " What is below is from the last search that worked."}</p>}
     {channel.general.length > 0 && <><h3 className="scout-group">Working on {channel.label} now</h3><ul className="trends">{channel.general.map((finding) => <Finding key={finding.id} finding={finding} project={project} onAdded={onAdded} />)}</ul></>}
     {channel.niche.length > 0 && <><h3 className="scout-group">In your niche</h3><ul className="trends">{channel.niche.map((finding) => <Finding key={finding.id} finding={finding} project={project} onAdded={onAdded} />)}</ul></>}
   </section>;
+}
+
+function Engine({ data, project, onChange }) {
+  const [wanted, setWanted] = useState(null);
+  const [error, setError] = useState("");
+  const save = async (engine) => {
+    setWanted(engine);
+    setError("");
+    try { onChange(await noyau.put("/scout/engine", { project, engine })); } catch (failure) { setError(failure.message); }
+    setWanted(null);
+  };
+  return <Field label="AI used for research" error={error}>{(props) => <select {...props} value={wanted ?? data.engine} disabled={wanted !== null} onChange={(event) => save(event.target.value)}>{data.engines.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}</select>}</Field>;
 }
 
 // `page` is the reading of "scout"; the Trends page tells when it fails.
@@ -104,6 +116,7 @@ export function ChannelTrends({ project, page: { data, readError, actError, load
       <div className="panel-body scout-head">
         <Niche data={data} project={project} onChange={setData} />
         <div className="scout-auto">
+          {data.engines?.length > 1 && <Engine data={data} project={project} onChange={setData} />}
           <label className="check"><input type="checkbox" checked={wanted ?? data.auto} onChange={(event) => auto(event.target.checked)} /><span>Analyze again every week</span></label>
           <span className="note">{data.runAt ? `Last analysis ${ago(data.runAt)}${data.nextAt ? `, next ${shortDate(data.nextAt)}` : ""}.` : "Never analyzed yet."}</span>
         </div>

@@ -17,7 +17,7 @@ import { calendar, cancelPost, createPost, deletePost, getPost, movePost, schedu
 import { profile, profiles, syncProfile, thumbs } from "./lib/profile.js";
 import { services } from "./lib/services.js";
 import { readStatus, requestRun, runSnapshots } from "./lib/sync.js";
-import { draftIdea, runScout, saveNiche, scout, scoutJob, setAuto } from "./lib/scout.js";
+import { draftIdea, runScout, saveNiche, scout, scoutJob, setAuto, setEngine } from "./lib/scout.js";
 import { addFollow, fillTrends, readNiche, refreshTrends, removeFollow, saveTopics, trends, trendsJob } from "./lib/trends.js";
 import { voiceAccounts, voiceFigures, voicePlanned } from "./lib/voice.js";
 import { watchPosts } from "./lib/watch.js";
@@ -122,6 +122,7 @@ const routes = {
   "POST /scout/run": ({ body }, ctx) => runScout(ctx, body || {}),
   "PUT /scout/niche": ({ body }, ctx) => saveNiche(ctx, body || {}),
   "PUT /scout/auto": ({ body }, ctx) => setAuto(ctx, body || {}),
+  "PUT /scout/engine": ({ body }, ctx) => setEngine(ctx, body || {}),
   "POST /scout/draft": ({ body }, ctx) => draftIdea(ctx, body || {}),
   "PUT /trends": ({ body }, ctx) => saveTopics(ctx, body || {}),
   "POST /trends/document": ({ body }, ctx) => readNiche(ctx, body || {}),

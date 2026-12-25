@@ -25,9 +25,9 @@
     mod
   ));
 
-  // node_modules/react/cjs/react.production.js
+  // ../../getnoyau/noyau-plugin-social/node_modules/react/cjs/react.production.js
   var require_react_production = __commonJS({
-    "node_modules/react/cjs/react.production.js"(exports) {
+    "../../getnoyau/noyau-plugin-social/node_modules/react/cjs/react.production.js"(exports) {
       "use strict";
       /**
        * @license React
@@ -486,9 +486,9 @@
     }
   });
 
-  // node_modules/react/index.js
+  // ../../getnoyau/noyau-plugin-social/node_modules/react/index.js
   var require_react = __commonJS({
-    "node_modules/react/index.js"(exports, module) {
+    "../../getnoyau/noyau-plugin-social/node_modules/react/index.js"(exports, module) {
       "use strict";
       if (true) {
         module.exports = require_react_production();
@@ -498,9 +498,9 @@
     }
   });
 
-  // node_modules/scheduler/cjs/scheduler.production.js
+  // ../../getnoyau/noyau-plugin-social/node_modules/scheduler/cjs/scheduler.production.js
   var require_scheduler_production = __commonJS({
-    "node_modules/scheduler/cjs/scheduler.production.js"(exports) {
+    "../../getnoyau/noyau-plugin-social/node_modules/scheduler/cjs/scheduler.production.js"(exports) {
       "use strict";
       /**
        * @license React
@@ -780,9 +780,9 @@
     }
   });
 
-  // node_modules/scheduler/index.js
+  // ../../getnoyau/noyau-plugin-social/node_modules/scheduler/index.js
   var require_scheduler = __commonJS({
-    "node_modules/scheduler/index.js"(exports, module) {
+    "../../getnoyau/noyau-plugin-social/node_modules/scheduler/index.js"(exports, module) {
       "use strict";
       if (true) {
         module.exports = require_scheduler_production();
@@ -792,9 +792,9 @@
     }
   });
 
-  // node_modules/react-dom/cjs/react-dom.production.js
+  // ../../getnoyau/noyau-plugin-social/node_modules/react-dom/cjs/react-dom.production.js
   var require_react_dom_production = __commonJS({
-    "node_modules/react-dom/cjs/react-dom.production.js"(exports) {
+    "../../getnoyau/noyau-plugin-social/node_modules/react-dom/cjs/react-dom.production.js"(exports) {
       "use strict";
       /**
        * @license React
@@ -958,9 +958,9 @@
     }
   });
 
-  // node_modules/react-dom/index.js
+  // ../../getnoyau/noyau-plugin-social/node_modules/react-dom/index.js
   var require_react_dom = __commonJS({
-    "node_modules/react-dom/index.js"(exports, module) {
+    "../../getnoyau/noyau-plugin-social/node_modules/react-dom/index.js"(exports, module) {
       "use strict";
       function checkDCE() {
         if (typeof __REACT_DEVTOOLS_GLOBAL_HOOK__ === "undefined" || typeof __REACT_DEVTOOLS_GLOBAL_HOOK__.checkDCE !== "function") {
@@ -984,9 +984,9 @@
     }
   });
 
-  // node_modules/react-dom/cjs/react-dom-client.production.js
+  // ../../getnoyau/noyau-plugin-social/node_modules/react-dom/cjs/react-dom-client.production.js
   var require_react_dom_client_production = __commonJS({
-    "node_modules/react-dom/cjs/react-dom-client.production.js"(exports) {
+    "../../getnoyau/noyau-plugin-social/node_modules/react-dom/cjs/react-dom-client.production.js"(exports) {
       "use strict";
       /**
        * @license React
@@ -14539,9 +14539,9 @@
     }
   });
 
-  // node_modules/react-dom/client.js
+  // ../../getnoyau/noyau-plugin-social/node_modules/react-dom/client.js
   var require_client = __commonJS({
-    "node_modules/react-dom/client.js"(exports, module) {
+    "../../getnoyau/noyau-plugin-social/node_modules/react-dom/client.js"(exports, module) {
       "use strict";
       function checkDCE() {
         if (typeof __REACT_DEVTOOLS_GLOBAL_HOOK__ === "undefined" || typeof __REACT_DEVTOOLS_GLOBAL_HOOK__.checkDCE !== "function") {
@@ -14565,9 +14565,9 @@
     }
   });
 
-  // node_modules/react/cjs/react-jsx-runtime.production.js
+  // ../../getnoyau/noyau-plugin-social/node_modules/react/cjs/react-jsx-runtime.production.js
   var require_react_jsx_runtime_production = __commonJS({
-    "node_modules/react/cjs/react-jsx-runtime.production.js"(exports) {
+    "../../getnoyau/noyau-plugin-social/node_modules/react/cjs/react-jsx-runtime.production.js"(exports) {
       "use strict";
       /**
        * @license React
@@ -14604,9 +14604,9 @@
     }
   });
 
-  // node_modules/react/jsx-runtime.js
+  // ../../getnoyau/noyau-plugin-social/node_modules/react/jsx-runtime.js
   var require_jsx_runtime = __commonJS({
-    "node_modules/react/jsx-runtime.js"(exports, module) {
+    "../../getnoyau/noyau-plugin-social/node_modules/react/jsx-runtime.js"(exports, module) {
       "use strict";
       if (true) {
         module.exports = require_react_jsx_runtime_production();
@@ -18979,7 +18979,7 @@ Rules:
             /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(NetworkIcon, { network: channel2.network, size: 18 }),
             channel2.label
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("p", { children: channel2.at ? `Searched ${shortDate(channel2.at)}` : "Not searched yet" })
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("p", { children: channel2.at ? `Searched ${shortDate(channel2.at)}${channel2.by ? ` by ${channel2.by}${channel2.insteadOf ? `, because ${channel2.insteadOf} could not answer` : ""}` : ""}` : "Not searched yet" })
         ] }),
         channel2.state !== "done" && /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "state", "data-status": TONES[channel2.state], children: STATES[channel2.state] })
       ] }),
@@ -19001,6 +19001,21 @@ Rules:
         /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("ul", { className: "trends", children: channel2.niche.map((finding) => /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Finding, { finding, project, onAdded }, finding.id)) })
       ] })
     ] });
+  }
+  function Engine({ data, project, onChange }) {
+    const [wanted, setWanted] = (0, import_react25.useState)(null);
+    const [error, setError] = (0, import_react25.useState)("");
+    const save = async (engine) => {
+      setWanted(engine);
+      setError("");
+      try {
+        onChange(await noyau.put("/scout/engine", { project, engine }));
+      } catch (failure) {
+        setError(failure.message);
+      }
+      setWanted(null);
+    };
+    return /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Field, { label: "AI used for research", error, children: (props) => /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("select", { ...props, value: wanted ?? data.engine, disabled: wanted !== null, onChange: (event2) => save(event2.target.value), children: data.engines.map(({ id, label }) => /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("option", { value: id, children: label }, id)) }) });
   }
   function ChannelTrends({ project, page: { data, readError, actError, load, act, setData } }) {
     const [wanted, setWanted] = (0, import_react25.useState)(null);
@@ -19029,6 +19044,7 @@ Rules:
         /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "panel-body scout-head", children: [
           /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Niche, { data, project, onChange: setData }),
           /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "scout-auto", children: [
+            data.engines?.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Engine, { data, project, onChange: setData }),
             /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("label", { className: "check", children: [
               /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("input", { type: "checkbox", checked: wanted ?? data.auto, onChange: (event2) => auto(event2.target.checked) }),
               /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { children: "Analyze again every week" })

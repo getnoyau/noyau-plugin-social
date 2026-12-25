@@ -330,6 +330,10 @@ a.outside:hover > span {
 .scout-auto .check {
   min-height: 28px;
 }
+.scout-auto .field {
+  width: 100%;
+  margin-bottom: var(--s2);
+}
 .scout-progress {
   display: grid;
   gap: var(--s2);

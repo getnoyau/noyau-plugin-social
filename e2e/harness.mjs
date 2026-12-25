@@ -44,8 +44,9 @@ async function fakeWeb(plugin) {
 
 // The AI of the server, made up too. `state.refuse` makes it fail.
 async function startFakeAi() {
-  const state = { calls: 0, refuse: false, scout: [], scoutHold: null };
+  const state = { calls: 0, refuse: false, scout: [], scoutHold: null, engines: null, noQuota: null };
   const server = http.createServer(async (request, response) => {
+    if (request.url === "/health" && state.engines) { response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ backends: state.engines.map((id) => ({ id, web: true })) })); return; }
     const chunks = [];
     for await (const chunk of request) chunks.push(chunk);
     const { messages = [] } = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
@@ -53,9 +54,9 @@ async function startFakeAi() {
     const prompt = messages.findLast(({ role }) => role === "user")?.content || "";
     if (state.refuse) { response.writeHead(503).end("{}"); return; }
     if (/research what works right now|say what a project is about/.test(system)) {
-      state.scout.push({ web: request.headers["x-llm-tools"] === "web", only: request.headers["x-llm-only"] || null, system: system.slice(0, 60) });
+      state.scout.push({ web: request.headers["x-llm-tools"] === "web", only: request.headers["x-llm-only"] || null, engine: request.headers["x-llm-backend"] || null, system: system.slice(0, 60) });
       const answer = state.scoutHold && system.includes("research what works right now") ? await state.scoutHold : null;
-      response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ choices: [{ message: { role: "assistant", content: JSON.stringify(answer || scoutAnswer({ system, prompt })) } }] }));
+      response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ backend: (request.headers["x-llm-only"] || "claude").split(",").find((id) => id !== state.noQuota), choices: [{ message: { role: "assistant", content: JSON.stringify(answer || scoutAnswer({ system, prompt })) } }] }));
       return;
     }
     if (!/"recommendations"|"trends"/.test(`${system}${prompt}`)) { response.writeHead(503).end("{}"); return; }
@@ -91,10 +92,13 @@ export async function pickProject(frame, name) {
 
 // One server with the plugin on and a project whose folder holds `files`.
 // SOCIAL_REAL_WEB=1 reads real public pages and SOCIAL_AI_URL names a real model proxy: for a real run, never in the suites.
-export async function startSocial(browser, { files, rootPath, name = "Atlas", claudeScript = "#!/bin/sh\nexit 0\n" }) {
+export async function startSocial(browser, { files, rootPath, name = "Atlas", claudeScript = "#!/bin/sh\nexit 0\n", engines = null }) {
   const [zernio, ai] = await Promise.all([startFakeZernio(), startFakeAi()]);
+  ai.state.engines = engines;
   if (!process.env.SOCIAL_REAL_WEB) await fakeWeb(zernio.plugin);
   const noyau = await startIsolatedNoyau({ claudeScript, env: { NODE_EXTRA_CA_CERTS: zernio.cert, NOYAU_LLM_PROXY_URL: process.env.SOCIAL_AI_URL || ai.url } });
+  // Made-up sign-ins: Noyau only looks whether they exist.
+  for (const file of engines ? [".codex/auth.json", ".claude/.credentials.json"] : []) { await fs.mkdir(path.dirname(path.join(noyau.directory, file)), { recursive: true }); await fs.writeFile(path.join(noyau.directory, file), "{}"); }
   const stop = async () => { await noyau.stop(); await Promise.all([zernio.stop(), ai.stop()]); };
   const open = async ({ width = 1280, theme = "noyau", agentKeys = false } = {}) => {
     const context = await browser.newContext({ viewport: { width, height: width < 600 ? 844 : 900 }, hasTouch: width < 600 });
