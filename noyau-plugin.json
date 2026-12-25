@@ -39,6 +39,8 @@
     "network:api.twitterapis.com",
     "network:api.buffer.com",
     "network:uploads.buffer.com",
+    "network:api.linkedin.com",
+    "network:www.linkedin.com",
     "network:media.zernio.com",
     "network:*.r2.cloudflarestorage.com",
     "network:*.cdninstagram.com",
@@ -61,13 +63,15 @@
         "id": "instagram",
         "title": "Instagram",
         "route": "PUT /connections/instagram",
-        "field": "key"
+        "field": "key",
+        "create": "instagram"
       },
       {
         "id": "facebook",
         "title": "Facebook",
         "route": "PUT /connections/facebook",
-        "field": "key"
+        "field": "key",
+        "create": "facebook"
       },
       {
         "id": "youtube",
@@ -80,7 +84,8 @@
         "id": "x",
         "title": "X",
         "route": "PUT /connections/x",
-        "field": "key"
+        "field": "key",
+        "create": "x"
       },
       {
         "id": "twitterapis",
@@ -93,6 +98,13 @@
         "title": "Buffer",
         "route": "PUT /connections/buffer",
         "field": "key"
+      },
+      {
+        "id": "linkedin",
+        "title": "LinkedIn",
+        "route": "PUT /connections/linkedin",
+        "field": "key",
+        "create": "linkedin"
       }
     ],
     "views": [

@@ -41,10 +41,10 @@ for (const look of LOOKS) {
     await context.close();
   });
 
-  test(`seven services to choose from, one form open, ${look.name}`, async () => {
+  test(`eight services to choose from, one form open, ${look.name}`, async () => {
     const context = await social.open(look);
     const view = await social.openTab(context, "Connections");
-    await expect(view.frame.getByRole("button", { name: "Connect", exact: true })).toHaveCount(7);
+    await expect(view.frame.getByRole("button", { name: "Connect", exact: true })).toHaveCount(8);
     await part(view.frame, "YouTube").getByRole("button", { name: "Connect" }).click();
     await expect(view.frame.getByLabel("API key")).toBeVisible();
     await clean(view, `services-choice-${look.name}`);

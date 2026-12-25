@@ -255,3 +255,13 @@ test("the instructions for an agent give a file this plugin reads whole", async 
   const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
   assert.ok(readme.includes(FILE));
 });
+
+test("X without credits: the token is accepted, and the reason is said until some are bought", async () => {
+  const { connect, add, row, state } = bench({ xCredits: 0 });
+  await add("x");
+  assert.equal((await connect("x")).services.find(({ id }) => id === "x").connected, true);
+  const { status } = await row();
+  assert.equal(status.ok, false);
+  assert.match(status.error, /no prepaid credits left.*console\.x\.com/);
+  assert.ok(state.asked.includes("x /2/usage/tweets"));
+});

@@ -1,9 +1,9 @@
-// The five read-only services, as their documentation describes them, with made-up accounts. Used by the unit and browser tests.
+// The read-only services and LinkedIn, as their documentation describes them, with made-up accounts. Used by the unit and browser tests.
 export const KEYS = {
   instagram: "IGAAfaketoken0001", "facebook-person": "EAAfakeperson0001", "facebook-page": "EAAfakepage00001",
-  youtube: "AIzaFakeKey000001", x: "AAAAfakeBearer001", twitterapis: "tw-fake-key-0001",
+  youtube: "AIzaFakeKey000001", x: "AAAAfakeBearer001", twitterapis: "tw-fake-key-0001", linkedin: "AQFakeLinkedIn001",
 };
-export const HOSTS = { "graph.instagram.com": "instagram", "graph.facebook.com": "facebook", "www.googleapis.com": "youtube", "api.x.com": "x", "api.twitterapis.com": "twitterapis" };
+export const HOSTS = { "graph.instagram.com": "instagram", "graph.facebook.com": "facebook", "www.googleapis.com": "youtube", "api.x.com": "x", "api.twitterapis.com": "twitterapis", "api.linkedin.com": "linkedin" };
 const SECRET = "private words of the service";
 const DAY = 86_400_000;
 
@@ -30,7 +30,7 @@ const summary = (count) => ({ data: [], summary: { total_count: count } });
 function facebook(url, token, state) {
   const path = url.pathname.replace(/^\/v[\d.]+/, "");
   const page = { id: "1001", name: "Atlas", username: "atlas.page", followers_count: 900, fan_count: 880 };
-  if (path === "/me/accounts") return token === KEYS["facebook-person"] ? ok({ data: state.noPages ? [] : [{ ...page, access_token: KEYS["facebook-page"] }] }) : token === KEYS["facebook-page"] ? meta(100) : meta(190, 401);
+  if (path === "/me/accounts") return token === (state.facebookToken || KEYS["facebook-person"]) ? ok({ data: state.noPages ? [] : [{ ...page, access_token: KEYS["facebook-page"] }] }) : token === KEYS["facebook-page"] ? meta(100) : meta(190, 401);
   if (token !== KEYS["facebook-page"]) return meta(190, 401);
   if (path === "/me") return ok(page);
   if (path === "/1001/video_reels") return ok({ data: [{ id: "7001", created_time: ago(5), likes: summary(total(state, 20)), comments: summary(3) }] });
@@ -44,7 +44,7 @@ function facebook(url, token, state) {
 
 const google = (status, reason) => ({ status, body: { error: { code: status, message: SECRET, errors: [{ reason }], details: [{ reason }] } } });
 function youtube(url, key, state) {
-  if (key !== KEYS.youtube) return google(400, "API_KEY_INVALID");
+  if (key !== (state.youtubeKey || KEYS.youtube)) return google(400, "API_KEY_INVALID");
   const path = url.pathname.replace("/youtube/v3", "");
   if (state.quota) return google(403, "quotaExceeded");
   if (path === "/i18nLanguages") return ok({ items: [] });
@@ -58,7 +58,8 @@ function youtube(url, key, state) {
 }
 
 function x(url, token, state) {
-  if (token !== KEYS.x) return { status: 401, body: { title: "Unauthorized", detail: SECRET } };
+  if (token !== (state.xToken || KEYS.x)) return { status: 401, body: { title: "Unauthorized", detail: SECRET } };
+  if (state.xCredits === 0) return { status: 402, body: { title: "CreditsDepleted", detail: SECRET } };
   if (url.pathname === "/2/usage/tweets") return ok({ data: { project_usage: "1" } });
   if (url.pathname.toLowerCase() === "/2/users/by/username/atlas_hq") return ok({ data: { id: "77", username: "atlas_hq", public_metrics: { followers_count: 2400, tweet_count: 310 } } });
   if (url.pathname === "/2/users/77/tweets") return state.noPosts ? { status: 503, body: { detail: SECRET } } : ok({ data: [{ id: "t1", created_at: ago(3), public_metrics: { impression_count: total(state, 1500), like_count: total(state, 30), reply_count: 4, retweet_count: 5, quote_count: 1, bookmark_count: 2 } }] });
@@ -77,12 +78,38 @@ function twitterapis(url, key, state) {
   return { status: 404, body: {} };
 }
 
-const SERVICES = { instagram, facebook, youtube, x, twitterapis };
+// LinkedIn: a profile, and a Page when `state.linkedinPages`. `state.linkedinPosts` holds what was published, `state.linkedinFiles` the files received.
+export const PERSON = "urn:li:person:p-Atlas_1";
+export const PAGE = "urn:li:organization:9001";
+function linkedin(url, token, state, { method = "GET", body, headers = {} } = {}) {
+  const no = (status, message = SECRET) => ({ status, body: { status, message } });
+  if (token !== (state.linkedinToken || KEYS.linkedin)) return no(401);
+  const { pathname: path } = url;
+  if (path === "/v2/userinfo") return ok({ sub: "p-Atlas_1", name: "Léo Atlas", picture: "https://media.licdn.com/me.jpg" });
+  if (path.startsWith("/rest/") && !/^\d{6}$/.test(headers["linkedin-version"] || "")) return no(400);
+  if (headers["x-restli-protocol-version"] !== "2.0.0" && !path.startsWith("/mediaUpload/")) return no(400);
+  const isPage = path.startsWith("/rest/");
+  if (isPage && !state.linkedinPages) return no(403);
+  if (path === "/rest/organizationAcls") return ok({ elements: [{ role: "ADMINISTRATOR", organization: PAGE, state: "APPROVED" }, { role: "ANALYST", organization: "urn:li:organization:9002", state: "APPROVED" }] });
+  if (path === "/rest/organizations/9001") return ok({ id: 9001, localizedName: "Atlas", vanityName: "atlas" });
+  const upload = (place) => `${state.linkedinHost || "https://api.linkedin.com"}/mediaUpload/${place}`;
+  if (path === "/v2/assets" && method === "POST") return ok({ value: { uploadMechanism: { "com.linkedin.digitalmedia.uploading.MediaUploadHttpRequest": { headers: {}, uploadUrl: upload("A1") } }, asset: "urn:li:digitalmediaAsset:A1" } });
+  if (path === "/rest/images" && method === "POST") return ok({ value: { uploadUrl: upload("I1"), image: "urn:li:image:I1" } });
+  if (path.startsWith("/mediaUpload/") && method === "PUT") { (state.linkedinFiles ||= []).push(path.split("/").at(-1)); return { status: 201, body: {} }; }
+  if (!["/v2/ugcPosts", "/rest/posts"].includes(path) || method !== "POST") return no(404);
+  const sent = JSON.parse(body);
+  (state.linkedinPosts ||= []).push(sent);
+  if (state.linkedinAnswer) return no(...state.linkedinAnswer);
+  const id = `urn:li:share:${700 + state.linkedinPosts.length}`;
+  return { status: 201, body: isPage ? {} : { id }, headers: { "x-restli-id": id } };
+}
+
+const SERVICES = { instagram, facebook, youtube, x, twitterapis, linkedin };
 // { status, body } of one request, or null when the address belongs to none of them. `state.asked` lists them.
-export function answerService(url, headers, state) {
+export function answerService(url, headers, state, { method, body } = {}) {
   const id = HOSTS[url.hostname];
   if (!id) return null;
   (state.asked ||= []).push(`${id} ${url.pathname}${url.search}`);
   if (state.down === id) return { status: 500, body: { error: SECRET } };
-  return SERVICES[id](url, headers["x-goog-api-key"] || String(headers.authorization || "").replace(/^Bearer /, ""), state);
+  return SERVICES[id](url, headers["x-goog-api-key"] || String(headers.authorization || "").replace(/^Bearer /, ""), state, { method, body, headers });
 }

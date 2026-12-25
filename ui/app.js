@@ -14886,6 +14886,10 @@ Rules:
     }
   );
 
+  // ui-src/abilities.js
+  var ABILITIES = { stats: "Figures", publish: "Scheduled posts", media: "Files from your device", posts: "Recent posts", insights: "Results of each post", trends: "Trends" };
+  var readsFigures = ({ can }) => can.some((ability) => ["stats", "insights", "posts"].includes(ability));
+
   // ui-src/bridge.js
   var counter = 0;
   var pending = /* @__PURE__ */ new Map();
@@ -15214,9 +15218,6 @@ Rules:
     ] }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("path", { d: PATHS[network] }) });
   }
 
-  // ui-src/abilities.js
-  var ABILITIES = { stats: "Figures", publish: "Scheduled posts", media: "Files from your device", posts: "Recent posts", insights: "Results of each post", trends: "Trends" };
-
   // ui-src/connections.jsx
   var import_jsx_runtime7 = __toESM(require_jsx_runtime(), 1);
   function KeyForm({ service, replace, first, busy, error, onSave, onCancel }) {
@@ -15347,16 +15348,9 @@ Rules:
       optional(service, networks) && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "panel-body note", children: optional(service, networks) }),
       form === FORMS.leave && (sharedWith.length > 0 || service.can.includes("publish")) && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "panel-body note", children: [
         sharedWith.length > 0 && `${list(sharedWith.map(({ name: other }) => other))} ${sharedWith.length > 1 ? "use" : "uses"} this connection too and will lose it.`,
-        service.can.includes("publish") && `Posts already scheduled stay in ${name} and will still be published. Cancel them first if you do not want them.`
+        service.can.includes("publish") && (service.holds ? "Posts already scheduled with this key will not be published: Social sends them itself, at their time." : `Posts already scheduled stay in ${name} and will still be published. Cancel them first if you do not want them.`)
       ].filter(Boolean).join(" ") }),
-      left.map((item) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("p", { className: "panel-body note", children: [
-        plural(item.count, "scheduled post"),
-        " of this project ",
-        item.count > 1 ? "stay" : "stays",
-        " with ",
-        item.name,
-        " and will still be published from there."
-      ] }, item.id)),
+      left.map((item) => /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "panel-body note", children: item.lost ? `${plural(item.count, "scheduled post")} of this project will not be published: the key was deleted. Schedule ${item.count > 1 ? "them" : "it"} again once ${name} is connected.` : `${plural(item.count, "scheduled post")} of this project ${item.count > 1 ? "stay" : "stays"} with ${item.name} and will still be published from there.` }, item.id)),
       making && form === "" && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(AgentKeyState, { name, agent }),
       (form === FORMS.add || form === FORMS.replace) && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(KeyForm, { service, replace: form === FORMS.replace, first, busy: busy === "save", error, onSave: saveKey, onCancel: mode ? () => go("") : null }, form),
       form === FORMS.name && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(NameForm, { connection, busy: busy === "save", error, onSave: (next3) => run("save", () => noyau.patch(`/connections/${connection.id}`, { name: next3, project })), onCancel: () => go("") }),
@@ -15376,7 +15370,7 @@ Rules:
       accounts.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("ul", { className: "rows", "aria-label": `Accounts in ${name}`, children: accounts.map((item) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("li", { className: "row", children: [
         /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(NetworkIcon, { network: item.network, size: 18 }),
         /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "row-text", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("strong", { children: at(item.handle.replace(/^@/, "")) }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("strong", { children: item.handle ? at(item.handle.replace(/^@/, "")) : item.name }),
           /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: [item.group, item.followers !== null && `${count(item.followers)} followers`, followed(item.id) && "In this project"].filter(Boolean).join(" \xB7 ") || item.name }),
           item.lost && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "row-error", children: [
             "Reconnect this account in ",
@@ -15482,7 +15476,7 @@ Rules:
           return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Field, { label: `${service.name} account`, hint: options.length ? void 0 : `No account of this network in ${service.name}`, children: (props) => /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("select", { ...props, value: linkIn(links, service) || "", onChange: (event2) => link(service, event2.target.value), disabled: !options.length, children: [
             /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("option", { value: "", children: "Not linked" }),
             options.map((item) => /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("option", { value: item.id, children: [
-              item.handle ? at(item.handle) : "Linked by handle",
+              item.handle ? at(item.handle) : item.name || "Linked by handle",
               item.group ? ` \xB7 ${item.group}` : ""
             ] }, item.id))
           ] }) }, service.id);
@@ -15559,7 +15553,7 @@ Rules:
     const { status } = account;
     const connected = services.filter((service) => service.connected && linkIn(account.links, service));
     const gone = services.filter((service) => !service.connected && Object.keys(account.links).some((id) => id.split(".")[0] === service.id));
-    const linked = connected.length ? `${connected.map(({ name, paid }) => `${name === account.label ? "Official API" : name}${paid ? ", billed per read" : ""}`).join(" and ")}${status?.partial ? ", some figures missing" : status?.code === "no-followers" ? ", no follower count" : ""}` : gone.length ? `${gone[0].name} not connected` : status?.source === "agents" ? "From your agents" : status?.note || "Public page";
+    const linked = connected.length ? `${connected.map((service) => `${service.name === account.label ? "Official API" : service.name}${service.paid ? ", billed per read" : ""}${readsFigures(service) ? "" : ", publishes only"}`).join(" and ")}${status?.partial ? ", some figures missing" : status?.code === "no-followers" ? ", no follower count" : ""}` : gone.length ? `${gone[0].name} not connected` : status?.source === "agents" ? "From your agents" : status?.note || "Public page";
     return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("li", { className: "row", children: [
       /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(NetworkIcon, { network: account.network, size: 18 }),
       /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "row-text", children: [
@@ -16675,7 +16669,7 @@ Rules:
       value && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("footer", { children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Button, { kind: "ghost", onClick: () => onPick(""), children: "Remove the date" }) })
     ] });
   }
-  function DateTime({ date, time, error, onChange }) {
+  function DateTime({ date, time, error, note, onChange }) {
     const [open, setOpen] = (0, import_react15.useState)(false);
     const trigger = (0, import_react15.useRef)(null);
     const [hour, minute] = time.split(":");
@@ -16699,6 +16693,7 @@ Rules:
           ] })
         ] })
       ] }),
+      note && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("p", { className: "field-hint", children: note }),
       open && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Month, { value: date, onClose: close, onPick: (day2) => {
         onChange({ date: day2 });
         close();
@@ -17296,7 +17291,7 @@ Rules:
           ] }),
           errorAt("consent") && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "field-error", children: errorAt("consent") })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(DateTime, { date: form.date, time: form.time, error: errorAt("at"), onChange: set })
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(DateTime, { date: form.date, time: form.time, error: errorAt("at"), note: listed.some((account) => account.late && form.chosen.includes(account.id)) ? "On LinkedIn it goes out up to 15 minutes after this time, while Noyau is running." : "", onChange: set })
       ] }),
       choosing && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(ProjectFiles, { project, onClose: () => setChoosing(false), onChoose: (item) => {
         setForm((before) => ({ ...before, media: [...before.media, item] }));

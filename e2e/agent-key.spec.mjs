@@ -37,7 +37,7 @@ test("from nothing: a Noyau that does not know this flow shows the form only", a
   await button(part(view.frame), "Connect").click();
   await expect(part(view.frame).getByLabel("API key")).toBeVisible();
   await expect(button(view.frame, "I already have a key")).toHaveCount(0);
-  expect((await asked(view.page, "status")).map(({ service }) => service).sort()).toEqual(["youtube", "zernio"]);
+  expect((await asked(view.page, "status")).map(({ service }) => service).sort()).toEqual(["facebook", "instagram", "linkedin", "x", "youtube", "zernio"]);
   expect(view.errors).toEqual([]);
   await context.close();
 });
@@ -52,7 +52,7 @@ for (const look of LOOKS) {
     const { frame, page } = view;
     const zernio = part(frame);
     await expect(button(zernio, "Connect Zernio")).toBeVisible();
-    await expect(button(frame, "I already have a key")).toHaveCount(2);
+    await expect(button(frame, "I already have a key")).toHaveCount(6);
     await expect(button(frame.getByRole("region", { name: "YouTube", exact: true }), "Connect YouTube")).toBeVisible();
     await expect(button(frame.getByRole("region", { name: "Buffer", exact: true }), "Connect")).toBeVisible();
     await clean(view, "offered");

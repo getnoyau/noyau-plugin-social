@@ -154,7 +154,7 @@ function Editor({ project, accounts, connected, uploads, post, copy, day, onSave
         {form.options.tiktok !== "inbox" && <label className="check"><input type="checkbox" checked={form.consent} onChange={(event) => set({ consent: event.target.checked })} /><span>I have checked this post and agree to publish it on TikTok</span></label>}
         {errorAt("consent") && <p className="field-error">{errorAt("consent")}</p>}
       </div>}
-      <DateTime date={form.date} time={form.time} error={errorAt("at")} onChange={set} />
+      <DateTime date={form.date} time={form.time} error={errorAt("at")} note={listed.some((account) => account.late && form.chosen.includes(account.id)) ? "On LinkedIn it goes out up to 15 minutes after this time, while Noyau is running." : ""} onChange={set} />
     </div>
     {choosing && <ProjectFiles project={project} onClose={() => setChoosing(false)} onChoose={(item) => { setForm((before) => ({ ...before, media: [...before.media, item] })); setFailure(null); setIssues([]); setChoosing(false); }} />}
     <footer className="dialog-foot">

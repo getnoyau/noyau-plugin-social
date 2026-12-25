@@ -14,7 +14,7 @@ Only the posts you schedule yourself are published. The plugin never likes, repl
 - **Brand**: the art direction of the project: colours with their contrast ratios, fonts, logos and avatars, tone, writing rules and examples of posts to write or to avoid. The first opening fills it from the project's folder, its [brand documents](#brand-documents) first; you change everything afterwards. Its second view is the project's [design bible](#design-bible).
 - **Audit**: your last 20 posts ranked by engagement, reach or time, the formats, times and hashtags that work, and at least 3 recommendations written by the AI of your Noyau account every week. Each one shows the figures behind it.
 - **Trends**: with nothing to set up, **Analyze trends** finds what works now on each network the project posts on: formats of the whole network (an animation style, a meme template, a sound, a hook) and what works in its niche, each with why, dated sources and one post idea that **Add to calendar** turns into a draft. It runs again every week unless switched off. Below, optional topics to follow: subjects and ways of posting, hashtags and sounds of the project's niche, read every day. The topics come from the [brand documents](#niche) or from you: up to 6, with up to 10 competitors or media to follow. Each trend shows its date and links to the posts it comes from.
-- **Connections**: the services that read figures and publish: [Zernio](https://zernio.com) for every network, [Buffer](#buffer) to publish and read the results of its posts, and [official read-only sources](#read-only-services) for Instagram, Facebook, YouTube and X. Each project has [its own keys, or shares those of another](#connections-per-project). [Others can be added](#add-a-service).
+- **Connections**: the services that read figures and publish: [Zernio](https://zernio.com) for every network, [Buffer](#buffer) to publish and read the results of its posts, [LinkedIn](#linkedin) to publish on your own profile, and [official read-only sources](#read-only-services) for Instagram, Facebook, YouTube and X. Each project has [its own keys, or shares those of another](#connections-per-project). [Others can be added](#add-a-service).
 
 ## Install
 
@@ -43,7 +43,7 @@ Instagram, Facebook, Threads and LinkedIn do not allow their public pages to be 
 A service can hold several connections, each with its own key and name. **Connections** shows what the chosen project uses:
 
 - **The first key** of a service serves every project that does not choose. Tick **Use this key for this project only** to keep it for one.
-- **Connect Zernio** or **Connect YouTube** lets an agent create the key in your own browser, when your version of Noyau can do it. Noyau asks you first, checks the key and seals it for this project. **I already have a key** opens the form.
+- **Connect Zernio**, **Instagram**, **Facebook**, **YouTube**, **X** or **LinkedIn** lets an agent create the key in your own browser, when your version of Noyau can do it. Noyau asks you first, checks the key and seals it for this project. **I already have a key** opens the form.
 - **Add a separate key** gives the project its own connection. **Use for this project** takes, in one click, the one of another project. **Stop using** leaves the project without one.
 - A project reads figures, posts and trends, and publishes, only through the connection it uses. Accounts are linked again by their handle when it changes.
 - A scheduled post stays with the connection that holds it, even after a change. It can still be moved or cancelled in the calendar.
@@ -73,6 +73,24 @@ When one is missing, Social names it.
 - **TikTok**: Buffer publishes directly and for everyone. It has no inbox.
 - A personal Instagram account and a Facebook group only get a reminder from Buffer, so Social does not schedule there.
 
+## LinkedIn
+
+Social publishes on LinkedIn with a token of your own LinkedIn app. The token generator of the app gives it, with these permissions:
+
+| Permission | Why | How to get it |
+|---|---|---|
+| `openid`, `profile` | Know whose token it is. | The product **Sign In with LinkedIn using OpenID Connect**, open to every app. |
+| `w_member_social` | Publish on your own profile. | The product **Share on LinkedIn**, open to every app. |
+| `w_organization_social`, `r_organization_admin` | Publish on the company Pages you manage. | The product **Community Management API**, which LinkedIn gives after a review. Without it, only your profile is offered. |
+
+- **Linking**: a company Page is linked by its address. LinkedIn does not give the address of your profile: choose it once under **Accounts › Edit › LinkedIn account**.
+- **Time**: LinkedIn cannot plan a post, so Social keeps it and sends it itself, up to 15 minutes after its time, while Noyau is running. After 6 hours it is too late: the post is not sent and Noyau tells you.
+- **Once only**: when LinkedIn does not confirm a post, Social never sends it again. It tells you to look at the account first.
+- **Disconnecting** deletes the posts waiting for LinkedIn. Replacing the key keeps them.
+- **Files**: up to 9 images, or one video, sent to LinkedIn as soon as you add them. They belong to one account. A company Page takes images only, and documents cannot be sent.
+- **Figures**: none. LinkedIn gives them only after a review. Connect Zernio, or let your agents write them.
+- A token lasts about 60 days and Social cannot renew it. Create another one and choose **Replace key**.
+
 ## Read-only services
 
 Each one takes a key you create yourself, in **Connections**. Accounts you already follow are then linked by themselves. None of them can publish.
@@ -86,6 +104,8 @@ Each one takes a key you create yourself, in **Connections**. Accounts you alrea
 | TwitterAPIs | API key of [twitterapis.com](https://twitterapis.com), which bills each read. | The same, without the number of posts. |
 
 - **Instagram tokens** last 60 days. Social renews them 10 days ahead and keeps the new one sealed. When a token has ended, the account says so.
+- **Facebook tokens** of a person last about 60 days, and Social cannot renew them: create another one when the account says so.
+- **X** reads nothing until your app has prepaid credits. The token is accepted before that, and the account says what is missing.
 - **Billed reads**: an account is read once a day at most. **Refresh**, or the same account in another project with the same key, shows the last answer for 20 hours.
 - **Figures of a day**: Facebook, YouTube, X and TwitterAPIs only give the running total of each post. Social compares two readings, so views, likes and comments start on the second day, and count on the day they were read. A post that is too old to be in the last ones read is no longer counted.
 - YouTube channels with an old `youtube.com/c/` address must be entered with their @handle. Hidden subscriber counts stay unknown.
@@ -296,6 +316,7 @@ Instagram, TikTok, X and YouTube do not let their public pages be read, so a com
 | `network:api.zernio.com` | Read your figures from Zernio, and send it the posts you schedule. |
 | `network:graph.instagram.com`, `network:graph.facebook.com`, `network:www.googleapis.com`, `network:api.x.com`, `network:api.twitterapis.com` | Read your figures from the read-only services you connect. Nothing is sent there before. |
 | `network:api.buffer.com`, `network:uploads.buffer.com` | Send the posts you schedule and their files to Buffer, and read their results. Nothing is sent there before you connect it. |
+| `network:api.linkedin.com`, `network:www.linkedin.com` | Send the posts you schedule on LinkedIn, and their files. Nothing is sent there before you connect it. |
 | `network:media.zernio.com`, `network:*.r2.cloudflarestorage.com` | Send files to Zernio and show them. |
 | `network:` hosts of Instagram, Facebook and TikTok images | Show the images of your recent posts. |
 
@@ -320,6 +341,8 @@ Other fields of a service:
 - `byHandle: true`: it reads any account by its handle. `accounts()` answers `[]`, and `stats` receives handles.
 - `paid: true`, with `byHandle`: it bills each read. An account is asked once a day at most.
 - `missing`: what to say of an account of its networks that it does not have.
+- `holds: true`: it cannot plan a post. `lib/outbox.js` keeps the posts and sends them at their time.
+- `creates: true`: Noyau has an agent that knows how to create its key. Also `create` in `noyau-plugin.json`.
 - `followers: false`: it has figures but never the number of followers. Those then come from the public page or the agents' file.
 - `renew(ctx, key, now)` → `{ key, expiresAt }`: a key with an end date, renewed 10 days ahead.
 
