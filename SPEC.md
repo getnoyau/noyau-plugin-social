@@ -6,27 +6,50 @@ Research date: 25 December 2026. Every fact marked [n] points to a source at the
 ## Goal
 
 1. Plan and publish Instagram trial reels from the calendar, and follow their results.
-2. Propose useful comments on other accounts' posts in the project's niche. A person approves each one.
-3. Read the comments and private messages the project's accounts receive, with suggested replies that a person approves or edits.
+2. Comment automatically on other accounts' posts in the project's niche, wherever an official route exists.
+3. Answer automatically the comments and private messages the project's accounts receive.
 
-One rule holds everywhere: **nothing is sent to a social network without a person approving that exact text.** There is no "approve all", no auto-reply, and no setting to turn this off.
+Automatic means no approval queue. **Approve before sending** is an optional switch, per project and per kind (comments, replies, messages), off by default.
+
+## Hard limits
+
+These are not settings.
+
+- Official APIs or Zernio only. No browser bot on other people's posts.
+- No evasion: no proxies, no imitation of human timing, no several accounts for one voice. Sends are evenly spaced and never disguised.
+- Only the brand's own accounts, connected by their owner.
+- Daily caps per network, always at or below the documented limit where one exists.
+- A relevance filter that skips when unsure.
+- Never the same text twice.
+- A pause button, and a log of every text sent.
 
 ## What the platforms allow
 
-"One tap" means Social sends the text after approval. "By hand" means approval copies the text and opens the post, and the person pastes it.
+**Automatic comments on OTHER accounts' posts**
 
-| Network | Trial reels | Comment on others' posts | Reply to comments on our posts | Private messages |
-|---|---|---|---|---|
-| Instagram | Yes [1][2] | By hand: the API takes comments only on our own media [4] | One tap | One tap, within 24 h of the person's last message [6] |
-| TikTok | – | By hand: official comment endpoints cover our own videos; Zernio says commenting elsewhere "is not confirmed to work" [4][12] | One tap, TikTok for Business connection | Not for accounts registered in the EEA, Switzerland or the UK; elsewhere, replies only, 10 messages within 48 h [7] |
-| X | – | By hand: since 23 February 2026 the API refuses a reply unless the author mentioned or quoted us [8][9] | One tap, billed per call | One tap, billed; encrypted X Chat messages are invisible [10] |
-| YouTube | – | **One tap** | One tap | None: YouTube has no messages |
-| Threads | – | One tap **to be confirmed** by a real test [13] | One tap | None in the API |
-| Facebook | – | By hand until a real test: Zernio accepts it, Meta documents only Pages we manage [4][14] | One tap | One tap, within 24 h |
-| LinkedIn | – | By hand: no way to find posts, and automated commenting is banned [15][16] | One tap, **without AI suggestion** [17] | None: closed to third-party apps [18] |
-| Telegram | – | – | None: the API has no comments | Out of scope: Zernio only sees channels and groups, not private messages |
+| Network | Possible through the official API? | Risk for the account |
+|---|---|---|
+| YouTube | **Yes, on any public video that accepts comments**, with `commentThreads.insert` [4][20] | **Medium to high.** High-volume, repetitive or deceptive comments that drive traffic are spam: 3 strikes in 90 days can end the channel [24]. The API also requires the user's "prior specific and express consent" to automated comments [20] |
+| Threads | **Probably.** Meta allows replies to posts found by keyword search, after app review [13]. Through Zernio, commenting on a stranger's post is documented but untested by us [4] | **Medium.** Meta's spam rule covers manual and automatic activity, and lower volumes when texts repeat [23] |
+| Instagram | **Only where we are @mentioned**, in a caption or a comment [25]. Never on another post [4] | Low: the author called us |
+| X | **Only if the author mentioned or quoted us**, since 23 February 2026 [8] | Low in that case, one reply per interaction. High otherwise: unsolicited automated replies are banned [9] |
+| Facebook | **Not documented.** Meta describes comments on the Page's own posts [14]; Zernio does not reply to Page mentions [25]. Off until a real test proves otherwise | Medium: same spam rule as Threads [23] |
+| TikTok | **No.** The comment endpoints cover our own videos; Zernio says elsewhere is "not confirmed to work" [4][12] | High with any other method: scripts that bypass its systems lead to bans [19] |
+| LinkedIn | **Technically yes, but forbidden when automatic.** The User Agreement bans automated commenting [16], and the AI policy asks for a person before AI text is posted [17] | High: restriction of the profile or page |
 
-Consequence for request 2: a comment sent by Noyau is possible for certain on YouTube only, probably on Threads. For Instagram, X and TikTok, no official route exists. Driving a browser instead is excluded: X forbids "scraping, browser automation, or unofficial methods" [9], LinkedIn bans bots that comment [16], TikTok forbids scripts that bypass its systems [19], and the account at risk is the project's own.
+So automatic comments on strangers' posts are certain on **YouTube only**, and likely on Threads. On Instagram and X they are limited to people who mention us. On TikTok, Facebook and LinkedIn there are none. Social shows this in the settings instead of a switch that does nothing.
+
+**Automatic answers on our own accounts**
+
+| Network | Replies to comments | Private messages | Risk |
+|---|---|---|---|
+| Instagram, Facebook | Yes | Yes, within 24 h of the person's last message. The 7-day window is for replies written by a person [6] | Low |
+| TikTok | Yes, with a TikTok for Business connection. TikTok can hide a comment without a reason [7] | Not for accounts registered in the EEA, Switzerland or the UK; elsewhere, replies only, 10 messages within 48 h [7] | Low |
+| YouTube | Yes | None: YouTube has no messages | Low |
+| Threads | Yes | None in the API | Low |
+| X | Yes, one per interaction, billed | Yes, only to people who wrote first, with an easy way to stop [9]; billed; encrypted X Chat is invisible [10] | Low |
+| LinkedIn | **No automatic reply and no AI suggestion** [16][17]. The comment is shown and a person writes | None: closed to third-party apps [18] | High if automated |
+| Telegram | The API has no comments | Out of scope: Zernio only sees channels and groups | – |
 
 ## Zernio or direct APIs
 
@@ -35,8 +58,8 @@ Version 1 uses **Zernio only**. It is already connected, needs no app review fro
 | Need | Zernio | Direct API |
 |---|---|---|
 | Trial reels | `trialParams.graduationStrategy` | `trial_params` with `instagram_business_content_publish`; no review for our own account (Standard Access) [1][5] |
-| Instagram and Facebook replies and messages | Included | No review for accounts that have a role on the app; Advanced Access (review and business verification) for anyone else's [5][6] |
-| YouTube comments | Included, 50 quota units each from Zernio's shared Google project | OAuth sign-in with `youtube.force-ssl`; 10,000 units a day. The API key Social uses today only reads [20] |
+| Instagram and Facebook replies and messages | Included; mentions need an account connected with Facebook Login [25] | No review for accounts that have a role on the app; Advanced Access (review and business verification) for anyone else's [5][6] |
+| YouTube comments | Included, 50 quota units each from Zernio's shared Google project | OAuth sign-in with `youtube.force-ssl`; 10,000 units a day, so 200 comments at most. The API key Social uses today only reads [20] |
 | Threads | Included | Keyword search over public posts needs app review; without it, only our own posts [13] |
 | X | Included, X's rates without markup | Same rates, our own app |
 | LinkedIn | Included | Writing is open; reading comments needs a restricted permission [15] |
@@ -63,52 +86,60 @@ Costs: comments and replies are free on Zernio, 10,000 messages a month are incl
 - State is what we know: **Trial**, **Shared with everyone (marked by you)**, or **Automatic: Instagram does not tell us**. "Open in Instagram" leads to the reel, then "I shared it" records the date and keeps the figures from before it. Social never guesses a graduation.
 - Trials stay out of the profile grid preview until they are marked as shared.
 
-## 2. Comments on other accounts' posts
+## 2. Automatic comments
 
-**Finding posts.** The existing niche and Trends search finds recent public posts by web search. YouTube search adds its own (100 searches a day [20]). Instagram hashtag search through Zernio is optional. X search is billed, so it is used only when X is on. A post that cannot be opened and read is not proposed.
+**Turning it on.** Off at installation. A person turns it on per project and per network, after reading the risk of that network and **five example comments written on real posts, none of them sent**. That choice is stored with its date and text: it is the specific, prior consent YouTube asks for. Whether YouTube accepts one standing consent for later comments is our reading, not something its policy says.
 
-**Writing.** The AI gets the post, the brand's tone and rules, and proposes a comment that answers that post. It must not:
-- claim an experience, a purchase or an identity the project does not have;
-- include a link, a call to follow, or the same sentence as an earlier comment;
-- comment on tragedies, health, politics, minors or a personal dispute: such posts are skipped.
+**Finding posts.** The existing niche search finds recent public posts on the web. YouTube search adds its own (100 searches a day [20]). Instagram and X use the list of mentions. A post that cannot be opened and read is skipped.
 
-**Approving.** A queue shows one card per comment: the post, its author and date, why it was chosen, and the editable text. Actions are **Post** (or **Copy and open**), **Edit** and **Skip**, plus "Never this account". Cards expire after 48 hours. By-hand comments count only after the person confirms "Posted".
+**Relevance filter.** A second AI pass, separate from the one that writes, answers yes, no or unsure to each question. Only "yes" everywhere sends:
+- Is the post in the project's niche, less than 7 days old, and in a language the brand uses?
+- Does the comment answer something said in this post, and would it still help a reader who never visits our page?
+- Is it true, according to the project's own documents?
+- Is it free of links, calls to follow, invented experience and invented identity?
+- Is the subject safe? Tragedy, health, politics, minors and personal disputes are skipped.
 
-**Caps.** No platform publishes a safe number, so these are our own careful choices. Settings can lower them, or raise them up to the maximum.
+**Never the same text.** A comment too close to any of the last 500 sent by the project is refused, by comparing words, not only exact text.
 
-| Network | Default a day | Maximum a day | How |
+**Caps.** Where a platform documents a limit, ours is far below it. Elsewhere no safe number is published, so these are our own careful choices.
+
+| Network | Default a day | Maximum a day | Documented limit |
 |---|---|---|---|
-| YouTube | 5 | 15 | One tap |
-| Threads | 5 | 15 | One tap after the real test, else by hand |
-| Instagram | 5 | 15 | By hand |
-| TikTok | 5 | 15 | By hand |
-| X | 3 | 10 | By hand |
-| Facebook, LinkedIn | 3 | 5 | By hand |
+| YouTube | 5 | 15 | 200 for a whole Google project, shared with Zernio's other customers [20] |
+| Threads | 5 | 15 | 1,000 replies per 24 h [26] |
+| Instagram mentions | 10 | 25 | None found |
+| X mentions | 10 | 25 | One reply per interaction [9] |
 
-Also: 10 minutes between two sends, one comment per author every 7 days, and never twice on one post. A refusal for spam stops that network for 48 hours and notifies. Social never retries with a different text.
+Also: at least 30 minutes between two comments on one network, one comment per author every 7 days, never twice on one post.
 
-**Results.** Each sent comment keeps its link. Replies to it are shown where they can be read. Impressions brought by a comment are not available from any of these APIs, and Social says so instead of estimating.
+**Stopping.** **Pause** is visible on every Social page, for one network or all. It is checked on the server just before each send, so nothing leaves after it. Social also pauses a network by itself and notifies:
+- for 48 hours after a spam refusal, never retrying with another text;
+- until a person looks, after a second refusal in 30 days, or when 2 of the last 20 comments were removed or hidden, where the API shows it.
 
-## 3. Inbox
+**Log.** Every text sent, skipped or refused, with the post, author, time, network, reason, filter answers and link. It can be filtered and exported. A comment sent by mistake can be deleted from the log where the network allows it. Impressions brought by a comment are not available from any of these APIs, and Social says so instead of estimating.
 
-**Reading.** Comments and messages are read every 15 minutes by the existing schedule, and on demand. Zernio's comment lists can lag by 10 minutes [4]. A person sees one list, filtered by network, account and "to answer", with the post or conversation above the text.
+## 3. Automatic answers
 
-**Suggesting.** Suggestions are written only when a person opens an item or asks for the list, using the brand's rules. Questions the project cannot answer from its own documents are marked "needs you", with no invented answer. Exceptions:
-- **LinkedIn: no AI suggestion.** Its policy forbids using comments of people who are not users of the app to create content, even when they answer our post [17]. The comment is shown and the person writes.
-- **Instagram and Facebook messages after 24 hours:** Meta keeps a 7-day window for replies written by a person [6]. The suggestion is off and the person types. After 7 days, sending is closed and the reason is shown.
-- **X:** one reply per interaction, and only to people who wrote to us first [9].
+**Reading.** Comments and messages are read every 15 minutes by the existing schedule. Zernio's comment lists can lag by 10 minutes [4], so an answer can take about 25 minutes.
 
-**Sending.** One item at a time: **Send**, **Edit** or **Done without reply**. The window is checked again at sending. An unclear answer from Zernio is retried with the same idempotency key, never with a new one.
+**Answering.** The same filter and log apply. An answer uses only the project's own documents and brand rules. One answer per comment, and Social stops after 3 automatic messages in a row in one conversation. These go to a **Needs you** list instead of getting an automatic answer:
+- anything the documents do not answer;
+- complaints, refunds, prices not in the documents, legal, health or safety questions, threats, distress, and people who seem to be minors;
+- anyone who asks for a person or asks to stop: automatic answers end for that conversation;
+- all LinkedIn comments;
+- Instagram and Facebook messages older than 24 hours: a person types the answer, up to 7 days.
 
-Daily maximum for replies: 50 per account by default, 200 at most. Hiding, deleting, liking, blocking, attachments and starting a conversation are out of scope.
+**Saying it is automatic.** The first automatic message of a conversation says so and tells how to reach a person. Meta asks for it where the law does [27], and the EU AI Act has required it since 2 August 2026 for systems that talk with people [28]. A legal adviser should confirm how it applies to public comments; Social never claims to be a person.
+
+**Caps.** Replies: 50 a day per account by default, 200 at most. Messages: the same, below X's 1,000 per 24 hours. Starting a conversation, sending to a list, attachments, likes and blocking are out of scope.
 
 ## Safety and privacy
 
-- Comments and messages come from strangers. They are given to the AI as quoted data, with no tools; the only output is a text that a person reads. Links in them are never opened by Social.
-- The server enforces approval: a send needs the identifier of a card and the exact text shown. Agents can create proposals but have no route to approve or send them.
-- Private messages stay with Zernio. Social stores the identifiers, state and text it sent, and drops the received text after 48 hours. LinkedIn allows social activity to be kept 48 hours at most [22].
-- A read-only or restricted Zernio key shows what is missing instead of failing at sending.
-- A project sees only its own accounts. Disconnecting an account deletes its queue and inbox copies.
+- Comments and messages come from strangers, and here no person reads the answer first. They reach the AI as quoted data, with no tools, no secrets and no access to other conversations. The output is plain text, checked by the filter and by fixed rules: no link, no e-mail address, no phone number, no text copied from the instructions.
+- The server applies caps, spacing, pause and repeats. The AI and the agents cannot change them, nor turn the automatic mode on.
+- Sending is recorded before the call, so a restart never sends twice. An unclear answer is retried with the same idempotency key.
+- Private messages stay with Zernio. Social keeps identifiers, state and the text it sent, and drops received text after 48 hours, the limit LinkedIn sets for social activity [22].
+- A project sees only its own accounts. Disconnecting an account stops its automatic mode and deletes its copies.
 - The README says today that Social never replies. That sentence changes with the first release that sends something.
 
 ## Delivery
@@ -116,46 +147,53 @@ Daily maximum for replies: 50 per account by default, 200 at most. Hiding, delet
 Each step ships alone, after 0.6.0. No new Noyau permission is expected: `api.zernio.com`, schedules, storage, notifications and AI are already declared.
 
 1. Trial reels.
-2. Inbox: comments and replies.
-3. Inbox: Instagram and Facebook messages, then X as an option.
-4. Comments on other accounts' posts: by hand everywhere, one tap on YouTube, then Threads after its test.
+2. The shared engine (filter, caps, pause, log) with automatic replies to comments on our own posts.
+3. Automatic comments on others' posts: YouTube, Instagram and X mentions, then Threads after its test.
+4. Automatic messages: Instagram and Facebook, then X as an option.
+
+Step 2 comes before step 3 so that the filter proves itself where the risk is low.
 
 ## Acceptance criteria
 
 - **Trials:** the request to Zernio always contains `graduationStrategy`, because without it the reel goes public to everyone [3]. The tenth trial of a day is refused. A refusal pauses the account and nothing is published as a regular reel. No state is shown that nobody confirmed.
-- **Approval:** a send without an approved card, with a changed text, or from an agent is refused, each with a test. Two taps or a restart during sending produce one comment.
-- **Caps:** they hold across restarts, time zones and two open windows. A spam refusal stops the network for 48 hours.
-- **By hand:** no request is sent to Instagram, X, TikTok, Facebook or LinkedIn to comment on another account's post.
-- **LinkedIn:** a test proves that no LinkedIn comment text reaches the AI.
+- **Off until chosen:** after installation or an update, nothing is sent until a person turns a network on. An agent cannot turn it on.
+- **Filter:** on a fixed set of at least 100 written cases, no unsafe case is sent, and "unsure" always skips. The set runs in the tests.
+- **Caps, spacing and repeats:** they hold across restarts, time zones and two runs at once.
+- **Pause:** a pause during a run stops the next send, proven by a test.
+- **Forbidden routes:** no request is ever sent to comment on another account's post on TikTok, Facebook or LinkedIn, nor on Instagram or X without a mention.
+- **LinkedIn:** a test proves that no LinkedIn comment reaches the AI and no LinkedIn reply is sent automatically.
 - **Windows:** messages at 23 h 59, 24 h 01 and after 7 days behave as described.
-- **Hostile text:** a comment that contains instructions changes nothing except a draft that a person reads.
-- **Interface:** empty, loading, error, expired and refused states; `auditUi` returns `[]` at 390 and 1280 px in both themes; the queue works with one thumb on a phone.
-- Automated tests use fake services. Real sends happen only with the maintainer present.
+- **Hostile text:** comments that contain instructions, links or requests for secrets produce no send, or an ordinary answer without them.
+- **Log:** the number of lines sent equals the number of requests accepted by the fake service.
+- **Interface:** empty, loading, error, paused and refused states; `auditUi` returns `[]` at 390 and 1280 px in both themes.
+- Automated tests use fake services. The first real sends happen only with the maintainer present.
 
 ## Risks
 
 | Risk | Level | Answer |
 |---|---|---|
-| Comments judged as spam, even when approved: Meta counts "manually or automatically" and restricts lower volumes when content repeats [23]; YouTube can remove a channel after 3 strikes [24] | Medium | Low caps, no links, no repeats, stop at the first refusal |
+| YouTube or Meta treats automatic comments as spam. Their purpose here, bringing impressions, is close to what the spam rules describe | **Medium to high** | Low caps, useful comments, no links, stop at the first refusal. The risk cannot be removed, and the channel itself is at stake |
+| Zernio's shared YouTube project is restricted because of automatic comments | Medium | Ask Zernio before step 3 |
+| A false or tactless answer goes out with nobody reading it | Medium | Filter, documents only, Needs you list, log, delete; the approval switch stays available |
+| "All platforms" is not reachable | Certain | The table above says where and why |
 | Nine trials a day refused, or poorly distributed | Medium | Start at 3, raise after two weeks of results |
-| An AI comment sounds false and hurts the brand | Medium | Editable text, strict writing rules, one at a time |
-| The hand-pasted step is slower than the "one tap" asked for | Certain | Copy and open in one action; no official alternative |
-| X changes its rules or prices again | Medium | X off by default, rates shown |
-| Trial graduation unknown | Certain | The person marks it |
+| Platforms change their rules again | Medium | Each network can be turned off alone |
 
 ## Not verified
 
-- Whether Zernio can comment on a stranger's post on Threads and Facebook. Needs one real comment.
+- Whether Zernio can comment on a stranger's post on Threads and Facebook. Needs one real comment each.
 - Whether a trial reel's figures arrive in Zernio like those of other reels. Needs one real trial.
-- X's automation page and LinkedIn's live terms could change; the X help page blocks automated reading, so X's rules here come from its Developer Guidelines.
+- Whether YouTube and Zernio accept a standing consent for automatic comments.
+- X's help page on automation blocks automated reading, so X's rules here come from its Developer Guidelines.
 
 ## Decisions for the maintainer
 
-1. Accept "copy and open" where no official route exists (Instagram, X, TikTok, Facebook, LinkedIn)? Recommended: yes.
-2. Trial reels: start at 3 a day and raise to 9 after two weeks? Recommended: yes.
-3. Turn X on, with its cost per call? Recommended: not in version 1.
-4. Allow real tests, with the maintainer present: one trial reel, one YouTube comment, one Threads comment?
-5. In which country was the TikTok account created? Messages are impossible for the EEA, Switzerland and the UK.
+1. Accept that automatic comments on strangers' posts exist only on YouTube, and Threads if its test passes?
+2. Accept the risk for the YouTube channel, starting at 5 comments a day? Recommended: yes at 5, raised only after a month without a refusal.
+3. Trial reels: start at 3 a day and raise to 9 after two weeks? Recommended: yes.
+4. Turn X on, with its cost per call? Recommended: not in version 1.
+5. Allow real tests, with the maintainer present: one trial reel, and one comment each on YouTube, Threads and Facebook?
+6. In which country was the TikTok account created? Messages are impossible for the EEA, Switzerland and the UK.
 
 ## Sources
 
@@ -185,3 +223,7 @@ All read on 25 December 2026. The date in brackets is the page's own, when it gi
 22. LinkedIn, [Restricted uses](https://learn.microsoft.com/en-us/linkedin/marketing/restricted-use-cases?view=li-lms-2026-11) [29 August 2025]
 23. Meta, [Spam policy](https://transparency.meta.com/policies/community-standards/spam/) [26 June 2024 is the last change listed]
 24. YouTube, [Spam policy](https://support.google.com/youtube/answer/2801973?hl=en)
+25. Meta, [Instagram mentions](https://developers.facebook.com/docs/instagram-platform/instagram-api-with-facebook-login/mentions/); Zernio, [Reply to a mention](https://docs.zernio.com/v2/mentions/create-mention-reply), which refuses Facebook and LinkedIn
+26. Meta, [Threads limits](https://developers.facebook.com/docs/threads/overview/)
+27. Meta, [Messaging policy](https://developers.facebook.com/docs/messenger-platform/policy/policy-overview/)
+28. Regulation (EU) 2024/1689, Article 50(1), as described by [Usercentrics](https://usercentrics.com/knowledge-hub/eu-ai-act-high-risk-delay-article-50-transparency-consent/) (S); the official text was not read
