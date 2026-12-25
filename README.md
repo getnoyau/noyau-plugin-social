@@ -9,7 +9,7 @@ Only the posts you schedule yourself are published. The plugin never likes, repl
 - **Accounts per project**: Instagram, TikTok, X, YouTube, Facebook, LinkedIn, Threads and Telegram. The plugin looks for profile links in the project's folder and proposes them. You confirm what to follow. Accounts that the project's agents [already list](#figures-from-your-agents) are followed from the first opening.
 - **Daily figures**: one snapshot per account and per day, with followers, posts, views or reach, likes, comments, shares and saves. Each figure keeps its source and the time it was read.
 - **Overview**: totals, one card per network, the change over 7 or 30 days, a filter by network or account, charts over 7, 30 or 90 days, and a CSV export.
-- **Calendar**: week and month views with a coloured tag and a filter per network. Write a draft, schedule it, move it or cancel it until it is published. Posts created directly in the connected service are shown too, and so are those that [the project's own automations](#figures-from-your-agents) will publish.
+- **Calendar**: week and month views with a coloured tag and a filter per network. A project without any account can be planned too: its posts are drafts tagged with the networks you choose. Write a draft, schedule it, move it or cancel it until it is published. Posts created directly in the connected service are shown too, and so are those that [the project's own automations](#figures-from-your-agents) will publish.
 - **Preview**: your Instagram grid or TikTok profile as it is now, next to what it becomes with the planned posts. Drag a planned post to change its place, then save the new times to the calendar.
 - **Brand**: the art direction of the project: colours with their contrast ratios, fonts, logos and avatars, tone, writing rules and examples of posts to write or to avoid. The first opening fills it from the project's folder, its [brand documents](#brand-documents) first; you change everything afterwards. Its second view is the project's [design bible](#design-bible).
 - **Audit**: your last 20 posts ranked by engagement, reach or time, the formats, times and hashtags that work, and at least 3 recommendations written by the AI of your Noyau account every week. Each one shows the figures behind it.
@@ -269,6 +269,8 @@ Instagram, TikTok, X and YouTube do not let their public pages be read, so a com
 - When the answer of the service is lost, the post is marked as not confirmed. The plugin looks for it there before it sends anything again, so a post is not sent twice.
 - One post goes out through one service. Accounts that publish through different services need one post each.
 - Pick photos and videos on your device (images up to 20 MB, videos up to 100 MB), or add a public `https://` link. Picked files are sent to the service, which gives them the public address the networks download.
+- **From the project** adds an image or a video of the project's shared files, the ones of its Files page. The post only names it: the file is sent to the service when you schedule, so it must still be there. No service is needed to choose it.
+- A project without accounts has the same calendar. Its posts are drafts tagged with networks. When an account of a tagged network is added, opening the draft chooses it; with several, you choose. A post with a network that has no account cannot be scheduled.
 - **TikTok** posts go to your TikTok inbox with Zernio, where you finish them. To publish directly, choose it in the post and confirm.
 - The states are read again while the calendar is open, and every 15 minutes in the background. When a network refuses a post, Noyau sends you a notification that opens it.
 
@@ -286,6 +288,7 @@ Instagram, TikTok, X and YouTube do not let their public pages be read, so a com
 | `schedules` | Take the daily snapshots, check the posts whose time has come, and prepare the audit and the trends. |
 | `notifications` | Tell you when a planned post was not published. |
 | `files:device` | Receive the photos and videos you pick for a post. |
+| `projects:files` | Show the images and videos of a project's shared files, and use the ones you choose for a post. Read only. |
 | `media:thumbnail` | Make small images for the grid and the files of a post. |
 | `storage:large` | Keep more than a year of figures, the posts and their small images. |
 | `web:read` | Read public profile pages, and the public posts of the trends. |

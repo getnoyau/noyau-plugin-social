@@ -1,4 +1,4 @@
-// Files of a post: picked on the device and sent to the service that publishes, or added by public link.
+// Files of a post: picked on the device and sent to the service that publishes, chosen in the project's shared files, or added by public link.
 import { useId, useRef } from "react";
 import { noyau } from "./bridge.js";
 import { fileSize } from "./format.js";
@@ -40,7 +40,7 @@ const Row = ({ label, src, kind, name, note, error, progress, onRemove }) => <di
   <Button kind="ghost" icon="trash" label={`Remove ${name}`} onClick={onRemove} />
 </div>;
 
-export function MediaFields({ project, media, sending, uploads, error, onChange, onPick, onDrop }) {
+export function MediaFields({ project, media, sending, uploads, error, onChange, onPick, onDrop, onProject }) {
   const id = useId();
   const input = useRef(null);
   const thumbs = useThumbs(project, media.map(({ thumb }) => thumb));
@@ -50,7 +50,7 @@ export function MediaFields({ project, media, sending, uploads, error, onChange,
     <span className="field-label" id={id}>Files</span>
     {(media.length > 0 || sending.length > 0) && <div className="file-list">
       {media.map((item, index) => (item.name
-        ? <Row key={index} label={`File ${index + 1}`} src={thumbs.get(item.thumb)} kind={item.type} name={item.name} note={fileSize(item.size)} onRemove={() => remove(index)} />
+        ? <Row key={index} label={`File ${index + 1}`} src={thumbs.get(item.thumb)} kind={item.type} name={item.name} note={[fileSize(item.size), item.file && !item.url && "From the project"].filter(Boolean).join(" · ")} onRemove={() => remove(index)} />
         : <div key={index} className="media-row" role="group" aria-label={`File ${index + 1}`}>
           <input type="text" inputMode="url" aria-label="Link to the file" aria-invalid={error ? true : undefined} placeholder="https://example.com/image.jpg" value={item.url} onChange={(event) => set(index, { url: event.target.value, type: mediaType(event.target.value), thumb: undefined })} />
           <select aria-label="Type" value={item.type} onChange={(event) => set(index, { type: event.target.value })}><option value="image">Image</option><option value="video">Video</option><option value="gif">GIF</option><option value="document">Document</option></select>
@@ -61,8 +61,9 @@ export function MediaFields({ project, media, sending, uploads, error, onChange,
     <div className="file-actions">
       <input ref={input} type="file" accept={ACCEPT} multiple hidden aria-label="Photos and videos" onChange={(event) => { const files = [...event.target.files]; event.target.value = ""; if (files.length) onPick(files); }} />
       <Button icon="image" disabled={!uploads} onClick={() => input.current.click()}>Choose photos or videos</Button>
+      <Button icon="folder" onClick={onProject}>From the project</Button>
       <Button kind="ghost" icon="link" onClick={() => onChange([...media, { type: "image", url: "" }])}>Add by link</Button>
     </div>
-    {error ? <p className="field-error">{error}</p> : !uploads ? <p className="field-hint">Connect a service to add files from this device.</p> : media.some(({ name }) => !name) ? <p className="field-hint">Public links that start with https://. The networks download the files when the post goes out.</p> : !media.length && !sending.length && <p className="field-hint">Images up to 20 MB, videos up to 100 MB.</p>}
+    {error ? <p className="field-error">{error}</p> : !uploads ? <p className="field-hint">Connect a service to add files from this device. Files of the project can be added now.</p> : media.some(({ name }) => !name) ? <p className="field-hint">Public links that start with https://. The networks download the files when the post goes out.</p> : !media.length && !sending.length && <p className="field-hint">Images up to 20 MB, videos up to 100 MB.</p>}
   </div>;
 }

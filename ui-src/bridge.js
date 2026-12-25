@@ -46,6 +46,8 @@ const send = (method) => (path, body) => call("noyau:request", { path, method, .
 export const noyau = {
   context: () => call("noyau:context"),
   projects: async () => (await call("noyau:core", { op: "projects.list" })).projects,
+  // One image of a video of the project's files, drawn by Noyau. null when this browser cannot read it.
+  videoStill: async (projectId, name) => (await call("noyau:core", { op: "projects.videoStill", args: { projectId, name } })).still,
   download: (content, filename, mimeType) => call("noyau:download", { content, filename, mimeType }),
   // A photo or video picked on the device, handed to the plugin's server: { id, name, type, size }.
   upload: (file, progress) => call("noyau:upload", { file }, progress),

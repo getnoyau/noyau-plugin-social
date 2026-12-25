@@ -9,7 +9,7 @@ import { connect, disconnect, rename, use } from "./lib/connections.js";
 import { coverage } from "./lib/coverage.js";
 import { dashboard } from "./lib/dashboard.js";
 import { runInsights } from "./lib/insights.js";
-import { addMedia } from "./lib/media.js";
+import { addMedia, addProjectFile, projectFiles, projectFileThumb } from "./lib/media.js";
 import { NETWORKS, NETWORK_IDS } from "./lib/networks.js";
 import { openProject } from "./lib/opening.js";
 import { calendar, cancelPost, createPost, deletePost, getPost, movePost, schedulePost, syncCalendar, updatePost } from "./lib/posts.js";
@@ -88,6 +88,10 @@ const routes = {
   "DELETE /posts/:id": ({ params, query }, ctx) => deletePost(ctx, params.id, query.project),
 
   "POST /media": ({ body }, ctx) => addMedia(ctx, body || {}),
+  // POST: a file name can hold what Noyau refuses in the address of a request.
+  "POST /project-files": ({ body }, ctx) => projectFiles(ctx, body || {}),
+  "POST /project-files/thumb": ({ body }, ctx) => projectFileThumb(ctx, body || {}),
+  "POST /project-files/choose": ({ body }, ctx) => addProjectFile(ctx, body || {}),
   "POST /thumbs": ({ body }, ctx) => thumbs(ctx, body || {}),
 
   "GET /profiles": ({ query }, ctx) => profiles(ctx, query),
