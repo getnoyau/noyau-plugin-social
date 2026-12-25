@@ -25,9 +25,9 @@
     mod
   ));
 
-  // node_modules/react/cjs/react.production.js
+  // ../../getnoyau/noyau-plugin-social/node_modules/react/cjs/react.production.js
   var require_react_production = __commonJS({
-    "node_modules/react/cjs/react.production.js"(exports) {
+    "../../getnoyau/noyau-plugin-social/node_modules/react/cjs/react.production.js"(exports) {
       "use strict";
       /**
        * @license React
@@ -486,9 +486,9 @@
     }
   });
 
-  // node_modules/react/index.js
+  // ../../getnoyau/noyau-plugin-social/node_modules/react/index.js
   var require_react = __commonJS({
-    "node_modules/react/index.js"(exports, module) {
+    "../../getnoyau/noyau-plugin-social/node_modules/react/index.js"(exports, module) {
       "use strict";
       if (true) {
         module.exports = require_react_production();
@@ -498,9 +498,9 @@
     }
   });
 
-  // node_modules/scheduler/cjs/scheduler.production.js
+  // ../../getnoyau/noyau-plugin-social/node_modules/scheduler/cjs/scheduler.production.js
   var require_scheduler_production = __commonJS({
-    "node_modules/scheduler/cjs/scheduler.production.js"(exports) {
+    "../../getnoyau/noyau-plugin-social/node_modules/scheduler/cjs/scheduler.production.js"(exports) {
       "use strict";
       /**
        * @license React
@@ -780,9 +780,9 @@
     }
   });
 
-  // node_modules/scheduler/index.js
+  // ../../getnoyau/noyau-plugin-social/node_modules/scheduler/index.js
   var require_scheduler = __commonJS({
-    "node_modules/scheduler/index.js"(exports, module) {
+    "../../getnoyau/noyau-plugin-social/node_modules/scheduler/index.js"(exports, module) {
       "use strict";
       if (true) {
         module.exports = require_scheduler_production();
@@ -792,9 +792,9 @@
     }
   });
 
-  // node_modules/react-dom/cjs/react-dom.production.js
+  // ../../getnoyau/noyau-plugin-social/node_modules/react-dom/cjs/react-dom.production.js
   var require_react_dom_production = __commonJS({
-    "node_modules/react-dom/cjs/react-dom.production.js"(exports) {
+    "../../getnoyau/noyau-plugin-social/node_modules/react-dom/cjs/react-dom.production.js"(exports) {
       "use strict";
       /**
        * @license React
@@ -958,9 +958,9 @@
     }
   });
 
-  // node_modules/react-dom/index.js
+  // ../../getnoyau/noyau-plugin-social/node_modules/react-dom/index.js
   var require_react_dom = __commonJS({
-    "node_modules/react-dom/index.js"(exports, module) {
+    "../../getnoyau/noyau-plugin-social/node_modules/react-dom/index.js"(exports, module) {
       "use strict";
       function checkDCE() {
         if (typeof __REACT_DEVTOOLS_GLOBAL_HOOK__ === "undefined" || typeof __REACT_DEVTOOLS_GLOBAL_HOOK__.checkDCE !== "function") {
@@ -984,9 +984,9 @@
     }
   });
 
-  // node_modules/react-dom/cjs/react-dom-client.production.js
+  // ../../getnoyau/noyau-plugin-social/node_modules/react-dom/cjs/react-dom-client.production.js
   var require_react_dom_client_production = __commonJS({
-    "node_modules/react-dom/cjs/react-dom-client.production.js"(exports) {
+    "../../getnoyau/noyau-plugin-social/node_modules/react-dom/cjs/react-dom-client.production.js"(exports) {
       "use strict";
       /**
        * @license React
@@ -14539,9 +14539,9 @@
     }
   });
 
-  // node_modules/react-dom/client.js
+  // ../../getnoyau/noyau-plugin-social/node_modules/react-dom/client.js
   var require_client = __commonJS({
-    "node_modules/react-dom/client.js"(exports, module) {
+    "../../getnoyau/noyau-plugin-social/node_modules/react-dom/client.js"(exports, module) {
       "use strict";
       function checkDCE() {
         if (typeof __REACT_DEVTOOLS_GLOBAL_HOOK__ === "undefined" || typeof __REACT_DEVTOOLS_GLOBAL_HOOK__.checkDCE !== "function") {
@@ -14565,9 +14565,9 @@
     }
   });
 
-  // node_modules/react/cjs/react-jsx-runtime.production.js
+  // ../../getnoyau/noyau-plugin-social/node_modules/react/cjs/react-jsx-runtime.production.js
   var require_react_jsx_runtime_production = __commonJS({
-    "node_modules/react/cjs/react-jsx-runtime.production.js"(exports) {
+    "../../getnoyau/noyau-plugin-social/node_modules/react/cjs/react-jsx-runtime.production.js"(exports) {
       "use strict";
       /**
        * @license React
@@ -14604,9 +14604,9 @@
     }
   });
 
-  // node_modules/react/jsx-runtime.js
+  // ../../getnoyau/noyau-plugin-social/node_modules/react/jsx-runtime.js
   var require_jsx_runtime = __commonJS({
-    "node_modules/react/jsx-runtime.js"(exports, module) {
+    "../../getnoyau/noyau-plugin-social/node_modules/react/jsx-runtime.js"(exports, module) {
       "use strict";
       if (true) {
         module.exports = require_react_jsx_runtime_production();
@@ -14950,7 +14950,8 @@ Rules:
       return () => openers.delete(open);
     },
     open: (url) => call("noyau:open", { url }),
-    openPlaybook: (playbook, project) => call("noyau:navigate", { view: "playbooks", playbook, project }),
+    // What only a person may give (a consent, a network's key, the start of the comments): Noyau asks in its own window. { confirmed }
+    comments: (ask) => call("noyau:comments", ask),
     get: send("GET"),
     post: send("POST"),
     put: send("PUT"),
@@ -17639,6 +17640,116 @@ Rules:
   // ui-src/comments.jsx
   var import_react21 = __toESM(require_react(), 1);
   var import_jsx_runtime23 = __toESM(require_jsx_runtime(), 1);
+  var OTHER_ACCOUNT = "__other__";
+  var cleanHandle = (networkId, value) => {
+    let text = String(value || "").trim().replace(/^@/, "");
+    if (networkId === "reddit") text = text.replace(/^u\//i, "");
+    return text;
+  };
+  var sameHandle = (networkId, a, b) => cleanHandle(networkId, a).toLowerCase() === cleanHandle(networkId, b).toLowerCase();
+  var formatHandle = (networkId, value) => {
+    const clean = cleanHandle(networkId, value);
+    if (!clean) return "";
+    if (networkId === "reddit") return `u/${clean}`;
+    return clean.includes("/") ? clean : `@${clean}`;
+  };
+  var SOURCE_LABELS = {
+    api: "Connected API",
+    social: "Social",
+    folder: "Found in project files (not verified)",
+    saved: "Saved"
+  };
+  function buildKnownAccounts(network, candidates) {
+    const list2 = [];
+    const push = (handle, source) => {
+      const clean = cleanHandle(network.id, handle);
+      if (!clean || list2.some((item) => sameHandle(network.id, item.handle, clean))) return;
+      list2.push({ handle: clean, source });
+    };
+    for (const item of Array.isArray(candidates) ? candidates : []) {
+      if (item?.handle) push(item.handle, item.source || "folder");
+    }
+    if (network.handle && !list2.some((item) => sameHandle(network.id, item.handle, network.handle))) {
+      list2.unshift({ handle: cleanHandle(network.id, network.handle), source: "saved" });
+    }
+    return list2;
+  }
+  function Picker({ label, options, value, onChange }) {
+    const [open, setOpen] = (0, import_react21.useState)(false);
+    const [active, setActive] = (0, import_react21.useState)(0);
+    const box = (0, import_react21.useRef)(null);
+    const id = (0, import_react21.useId)();
+    const chosen = options.find((opt) => opt.value === value) || options[0];
+    (0, import_react21.useEffect)(() => {
+      if (!open) return void 0;
+      const away = (event2) => {
+        if (!box.current?.contains(event2.target)) setOpen(false);
+      };
+      document.addEventListener("pointerdown", away);
+      return () => document.removeEventListener("pointerdown", away);
+    }, [open]);
+    const show = () => {
+      setActive(Math.max(0, options.findIndex((opt) => opt.value === value)));
+      setOpen(true);
+    };
+    const pick = (index) => {
+      setOpen(false);
+      box.current?.querySelector("button")?.focus();
+      const next3 = options[index];
+      if (next3 && next3.value !== value) onChange(next3.value);
+    };
+    const onKey = (event2) => {
+      const last = options.length - 1;
+      const step = { ArrowDown: 1, ArrowUp: -1 }[event2.key];
+      if (!open) {
+        if (step || event2.key === "Enter" || event2.key === " ") {
+          event2.preventDefault();
+          show();
+        }
+        return;
+      }
+      if (step) setActive((before) => Math.min(last, Math.max(0, before + step)));
+      else if (event2.key === "Home") setActive(0);
+      else if (event2.key === "End") setActive(last);
+      else if (event2.key === "Enter" || event2.key === " ") pick(active);
+      else if (event2.key === "Escape" || event2.key === "Tab") {
+        setOpen(false);
+        if (event2.key === "Tab") return;
+      } else return;
+      event2.preventDefault();
+    };
+    return /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "cmt-account-picker", ref: box, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
+        "button",
+        {
+          type: "button",
+          className: "project-picker-button",
+          role: "combobox",
+          "aria-label": label,
+          "aria-haspopup": "listbox",
+          "aria-expanded": open,
+          "aria-controls": `${id}-list`,
+          "aria-activedescendant": open ? `${id}-${active}` : void 0,
+          onClick: () => open ? setOpen(false) : show(),
+          onKeyDown: onKey,
+          children: /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { className: "cmt-account-picker-label", children: chosen?.label || "" })
+        }
+      ),
+      open && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("ul", { className: "project-picker-list", id: `${id}-list`, role: "listbox", "aria-label": label, children: options.map((opt, index) => /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
+        "li",
+        {
+          id: `${id}-${index}`,
+          role: "option",
+          "aria-selected": opt.value === value,
+          "data-active": index === active || void 0,
+          onPointerMove: () => setActive(index),
+          onClick: () => pick(index),
+          children: /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { className: "cmt-account-picker-label", children: opt.label })
+        },
+        opt.value
+      )) })
+    ] });
+  }
   var MODE_LABELS = {
     copy: "Copy + open",
     tap: "Tap to send",
@@ -17646,15 +17757,15 @@ Rules:
     browser: "Prepared in browser",
     browserAuto: "Auto in browser"
   };
-  function modeBadge(mode) {
-    const value = mode || "copy";
-    if (value === "auto") return { label: "Automatic \xB7 sends alone", warn: true };
-    if (value === "browserAuto") return { label: "Auto in browser \xB7 sends alone", warn: true };
-    return { label: MODE_LABELS[value] || value, warn: false };
-  }
-  function isConsentError(failure) {
-    if (!failure) return false;
-    return failure.code === "consentInNoyau" || failure.code === "consentNotConfirmed" || failure.code === "riskNotConfirmed" || /confirm consent|confirm the risk warning|open useful comments in noyau/i.test(failure.message || "");
+  var SENDS_ALONE = /* @__PURE__ */ new Set(["auto", "browserAuto"]);
+  var NEEDS_CONSENT = /* @__PURE__ */ new Set(["auto", "browser", "browserAuto"]);
+  var USES_API = /* @__PURE__ */ new Set(["tap", "auto"]);
+  var modeOptions = (modes) => modes.map((mode) => ({ value: mode, label: `${MODE_LABELS[mode] || mode}${SENDS_ALONE.has(mode) ? " \xB7 sends alone" : ""}` }));
+  var isDailyNumber = (value) => Number.isSafeInteger(Number(value)) && Number(value) >= 1;
+  function dailyNote(value, advice, mostBySpacing) {
+    const count2 = Number(value);
+    if (mostBySpacing && count2 > mostBySpacing) return `Noyau leaves 30 minutes between two comments: at most ${mostBySpacing} can go out in a day.`;
+    return advice && count2 > advice ? `Above ${advice} a day, a new account can look like spam.` : "";
   }
   var STATUS_META = {
     sent: { label: "Sent", tone: "good" },
@@ -17673,8 +17784,37 @@ Rules:
       return new Date(ms).toISOString().slice(0, 16).replace("T", " ");
     }
   }
-  function NetworkQuotaRow({ project, network, onUpdate, onResume }) {
-    const [handle, setHandle] = (0, import_react21.useState)(network.handle || "");
+  function ModeBox({ title, count: count2, note, isOn, onToggle, toggleLabel, modeLabel, modes, mode, onMode, modeTestId, value, valueLabel, onValue }) {
+    return /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "cmt-quota-box", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "cmt-quota-top", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("label", { className: "cmt-toggle-label", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("input", { type: "checkbox", checked: isOn, "aria-label": toggleLabel, onChange: (event2) => onToggle(event2.target.checked) }),
+          /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { children: title })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { className: "cmt-ceiling", children: count2 })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("div", { "data-testid": modeTestId, children: /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Picker, { label: modeLabel, options: modeOptions(modes), value: mode, onChange: onMode }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "cmt-quota-input-row", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("input", { type: "number", inputMode: "numeric", min: 1, step: 1, "aria-label": valueLabel, value, onChange: (event2) => onValue(event2.target.value) }),
+        /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { className: "cmt-ceiling", children: "a day" })
+      ] }),
+      note && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("p", { className: "cmt-meta-line", role: "status", children: note })
+    ] });
+  }
+  function NetworkQuotaRow({ project, network, sender, candidates = [], onOpen, onUpdate, onResume, onConfirmed }) {
+    const knownText = JSON.stringify(buildKnownAccounts(network, candidates));
+    const known = (0, import_react21.useMemo)(() => JSON.parse(knownText), [knownText]);
+    const initialChoice = (0, import_react21.useCallback)(() => {
+      if (network.handle) {
+        const match = known.find((item) => sameHandle(network.id, item.handle, network.handle));
+        return match ? match.handle : OTHER_ACCOUNT;
+      }
+      if (known.length === 1) return known[0].handle;
+      if (known.length > 1) return "";
+      return OTHER_ACCOUNT;
+    }, [network.id, network.handle, known]);
+    const [choice, setChoice] = (0, import_react21.useState)(initialChoice);
+    const [customHandle, setCustomHandle] = (0, import_react21.useState)("");
     const [isOn, setIsOn] = (0, import_react21.useState)(Boolean(network.isOn));
     const [dailyMax, setDailyMax] = (0, import_react21.useState)(String(network.dailyMax ?? 2));
     const [ownAnswersOn, setOwnAnswersOn] = (0, import_react21.useState)(Boolean(network.ownAnswersOn));
@@ -17683,139 +17823,175 @@ Rules:
     const [error, setError] = (0, import_react21.useState)("");
     const [needsConsent, setNeedsConsent] = (0, import_react21.useState)(false);
     (0, import_react21.useEffect)(() => {
-      setHandle(network.handle || "");
+      setChoice(initialChoice());
+      setCustomHandle("");
       setIsOn(Boolean(network.isOn));
       setDailyMax(String(network.dailyMax ?? 2));
       setOwnAnswersOn(Boolean(network.ownAnswersOn));
       setOwnDailyMax(String(network.ownDailyMax ?? 20));
-    }, [network.handle, network.isOn, network.dailyMax, network.ownAnswersOn, network.ownDailyMax]);
-    const dirty = handle.trim() !== (network.handle || "") || isOn !== Boolean(network.isOn) || Number(dailyMax) !== Number(network.dailyMax) || ownAnswersOn !== Boolean(network.ownAnswersOn) || network.ownModes?.length > 0 && Number(ownDailyMax) !== Number(network.ownDailyMax ?? 20);
-    const save = async () => {
+    }, [initialChoice, network.isOn, network.dailyMax, network.ownAnswersOn, network.ownDailyMax]);
+    const effectiveHandle = choice === OTHER_ACCOUNT ? customHandle.trim() : choice;
+    const savedClean = cleanHandle(network.id, network.handle || "");
+    const effectiveClean = cleanHandle(network.id, effectiveHandle);
+    const handleDirty = (isOn || ownAnswersOn || Boolean(savedClean)) && effectiveClean.toLowerCase() !== savedClean.toLowerCase() && (Boolean(effectiveClean) || Boolean(savedClean));
+    const dirty = handleDirty || isOn !== Boolean(network.isOn) || Number(dailyMax) !== Number(network.dailyMax) || ownAnswersOn !== Boolean(network.ownAnswersOn) || network.ownModes?.length > 0 && Number(ownDailyMax) !== Number(network.ownDailyMax ?? 20);
+    const pickerOptions = (0, import_react21.useMemo)(() => {
+      const opts = [];
+      if (choice === "" && known.length > 1) opts.push({ value: "", label: "Choose an account" });
+      for (const item of known) opts.push({ value: item.handle, label: `${formatHandle(network.id, item.handle)} \xB7 ${SOURCE_LABELS[item.source] || item.source}` });
+      opts.push({ value: OTHER_ACCOUNT, label: "Another account" });
+      return opts;
+    }, [known, choice, network.id]);
+    const selectedKnown = known.find((item) => item.handle === choice) || null;
+    const run = async (work) => {
       setError("");
       setNeedsConsent(false);
-      const parsedMax = Number(dailyMax);
-      const parsedOwn = Number(ownDailyMax);
-      if ((isOn || ownAnswersOn) && !handle.trim()) return setError(`Enter the ${network.label} account handle first.`);
-      if (isOn && (!Number.isInteger(parsedMax) || parsedMax < 1 || parsedMax > network.highestDailyMax)) {
-        return setError(`Choose between 1 and ${network.highestDailyMax} comments/day.`);
-      }
-      const ownCeiling2 = network.ownHighestDailyMax || 50;
-      if (ownAnswersOn && (!Number.isInteger(parsedOwn) || parsedOwn < 1 || parsedOwn > ownCeiling2)) {
-        return setError(`Choose between 1 and ${ownCeiling2} own-post answers/day.`);
-      }
       setBusy(true);
       try {
-        await onUpdate(network.id, {
-          isOn,
-          handle: handle.trim(),
-          ...isOn ? { dailyMax: parsedMax } : {},
-          ...network.ownModes?.length > 0 ? { ownAnswersOn, ownDailyMax: parsedOwn } : {}
-        });
+        await work();
       } catch (failure) {
         setError(failure.message);
-        setNeedsConsent(isConsentError(failure));
+        setNeedsConsent(failure.code === "consentInNoyau");
       } finally {
         setBusy(false);
       }
     };
-    const ownCeiling = network.ownHighestDailyMax || 50;
-    const commentsMode = modeBadge(network.mode);
-    const ownModeInfo = modeBadge(network.ownMode);
+    const askNoyau = (op, change) => run(async () => {
+      const { confirmed } = await noyau.comments({ op, project, network: network.id, ...change ? { change } : {} });
+      if (confirmed) await onConfirmed();
+    });
+    const settings = {
+      isOn,
+      ...isOn ? { dailyMax: Number(dailyMax) } : {},
+      ...network.ownModes?.length > 0 ? { ownAnswersOn, ...ownAnswersOn ? { ownDailyMax: Number(ownDailyMax) } : {} } : {}
+    };
+    const askToSave = () => askNoyau("settings", { ...settings, account: effectiveHandle });
+    const rises = (value, saved, advice) => Number(value) > saved && Number(value) > advice;
+    const asksOthers = isOn && NEEDS_CONSENT.has(network.mode) && (handleDirty || !network.isOn || rises(dailyMax, network.dailyMax, network.adviceDailyMax));
+    const asksOwn = ownAnswersOn && NEEDS_CONSENT.has(network.ownMode) && (handleDirty || !network.ownAnswersOn || rises(ownDailyMax, network.ownDailyMax, network.ownAdviceDailyMax));
+    const save = () => {
+      setNeedsConsent(false);
+      if (isOn && !isDailyNumber(dailyMax) || ownAnswersOn && !isDailyNumber(ownDailyMax)) return setError("Enter a whole number, 1 or more.");
+      if (asksOthers || asksOwn) return askToSave();
+      if ((isOn || ownAnswersOn) && !effectiveHandle) return setError(`Choose or enter the ${network.label} account first.`);
+      return run(() => onUpdate(network.id, { ...settings, handle: effectiveHandle }));
+    };
+    const pickMode = (field, toggle) => (mode) => NEEDS_CONSENT.has(mode) ? askNoyau("settings", { [field]: mode, [toggle]: true, ...effectiveHandle ? { account: effectiveHandle } : {} }) : run(() => onUpdate(network.id, { [field]: mode }));
+    const needsApi = sender?.connected === false && (network.isOn && USES_API.has(network.mode) || network.ownAnswersOn && USES_API.has(network.ownMode));
     return /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "cmt-net-row", "data-testid": `cmt-net-${network.id}`, children: [
       /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "cmt-net-head", children: [
         /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "cmt-net-title", children: [
           /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { children: network.label }),
-          network.handle && /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("span", { className: "cmt-net-handle", children: [
-            "@",
-            network.handle
-          ] }),
+          network.handle && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { className: "cmt-net-handle", children: formatHandle(network.id, network.handle) }),
           network.blocked && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { className: "cmt-badge cmt-badge--warn", children: "Paused" })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "cmt-net-counts", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("span", { children: [
-            "Others' posts: ",
-            /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("strong", { children: [
-              network.sentTodayComments ?? 0,
-              "/",
-              network.dailyMax
-            ] }),
-            " today"
-          ] }),
-          network.ownModes?.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("span", { children: [
-            "Own posts: ",
-            /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("strong", { children: [
-              network.sentTodayOwn ?? 0,
-              "/",
-              network.ownDailyMax ?? 20
-            ] }),
-            " today"
-          ] }),
-          network.blocked && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Button, { size: "sm", onClick: () => onResume(network.id), children: "Resume" })
+        network.blocked && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Button, { size: "sm", onClick: () => onResume(network.id), children: "Resume" })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("div", { className: "cmt-account-row", children: known.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(import_jsx_runtime23.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("div", { className: "cmt-account-bar", children: /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
+          Picker,
+          {
+            label: `${network.label} account`,
+            options: pickerOptions,
+            value: choice,
+            onChange: (next3) => {
+              setChoice(next3);
+              setError("");
+              setNeedsConsent(false);
+            }
+          }
+        ) }),
+        selectedKnown?.source === "folder" && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("p", { className: "cmt-meta-line", children: "Found in project files (not verified). Make sure this is the exact account you own." }),
+        choice === OTHER_ACCOUNT && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("div", { className: "cmt-handle-row", children: /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
+          "input",
+          {
+            type: "text",
+            placeholder: `@${network.label.toLowerCase()} handle`,
+            "aria-label": `${network.label} other account`,
+            value: customHandle,
+            onChange: (e) => {
+              setCustomHandle(e.target.value);
+              setError("");
+            }
+          }
+        ) })
+      ] }) : /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "cmt-account-empty", "data-testid": `cmt-account-empty-${network.id}`, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("span", { children: [
+          "No ",
+          network.label,
+          " account found for this project yet."
+        ] }),
+        onOpen && network.id !== "reddit" && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Button, { size: "sm", onClick: () => onOpen("accounts"), children: "Add in Accounts" }),
+        (isOn || ownAnswersOn) && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("div", { className: "cmt-handle-row", children: /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
+          "input",
+          {
+            type: "text",
+            placeholder: `@${network.label.toLowerCase()} handle`,
+            "aria-label": `${network.label} account`,
+            value: customHandle,
+            onChange: (e) => {
+              setCustomHandle(e.target.value);
+              setError("");
+            }
+          }
+        ) })
+      ] }) }),
+      needsApi && /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "cmt-account-empty", "data-testid": `cmt-no-api-${network.id}`, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("span", { children: [
+          "The ",
+          network.label,
+          " API is not connected: nothing leaves this way yet."
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(Button, { size: "sm", disabled: busy, onClick: () => askNoyau("connect"), children: [
+          "Connect ",
+          network.label,
+          " API"
         ] })
       ] }),
-      (isOn || ownAnswersOn) && !network.handle && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("div", { className: "cmt-handle-row", children: /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("input", { type: "text", placeholder: `@${network.label.toLowerCase()} handle`, "aria-label": `${network.label} account`, value: handle, onChange: (e) => setHandle(e.target.value) }) }),
       /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "cmt-net-controls", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "cmt-quota-box", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "cmt-quota-top", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("label", { className: "cmt-toggle-label", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("input", { type: "checkbox", checked: isOn, "aria-label": `${network.label} comments on others' posts`, onChange: (e) => setIsOn(e.target.checked) }),
-              /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { children: "Comments on others' posts" })
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { className: `cmt-badge${commentsMode.warn ? " cmt-badge--warn" : ""}`, "data-testid": `cmt-mode-${network.id}`, children: commentsMode.label })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "cmt-quota-input-row", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
-              "input",
-              {
-                type: "number",
-                inputMode: "numeric",
-                min: 1,
-                max: network.highestDailyMax,
-                step: 1,
-                "aria-label": `${network.label} daily comments quota`,
-                value: dailyMax,
-                onChange: (e) => setDailyMax(e.target.value)
-              }
-            ),
-            /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("span", { className: "cmt-ceiling", children: [
-              "/ day \xB7 max ",
-              network.highestDailyMax
-            ] })
-          ] })
-        ] }),
-        network.ownModes?.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "cmt-quota-box", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "cmt-quota-top", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("label", { className: "cmt-toggle-label", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("input", { type: "checkbox", checked: ownAnswersOn, "aria-label": `${network.label} answers under own posts`, onChange: (e) => setOwnAnswersOn(e.target.checked) }),
-              /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { children: "Answers under own posts" })
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { className: `cmt-badge${ownModeInfo.warn ? " cmt-badge--warn" : ""}`, "data-testid": `cmt-own-mode-${network.id}`, children: ownModeInfo.label })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "cmt-quota-input-row", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
-              "input",
-              {
-                type: "number",
-                inputMode: "numeric",
-                min: 1,
-                max: ownCeiling,
-                step: 1,
-                "aria-label": `${network.label} daily own-post answers quota`,
-                value: ownDailyMax,
-                onChange: (e) => setOwnDailyMax(e.target.value)
-              }
-            ),
-            /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("span", { className: "cmt-ceiling", children: [
-              "/ day \xB7 max ",
-              ownCeiling
-            ] })
-          ] })
-        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
+          ModeBox,
+          {
+            title: "Comments on others\u2019 posts",
+            toggleLabel: `${network.label} comments on others' posts`,
+            count: `${network.sentTodayComments ?? 0}/${network.dailyMax} today`,
+            isOn,
+            onToggle: setIsOn,
+            modes: network.modes,
+            mode: network.mode,
+            modeLabel: `${network.label} comments mode`,
+            modeTestId: `cmt-mode-${network.id}`,
+            onMode: pickMode("mode", "isOn"),
+            value: dailyMax,
+            valueLabel: `${network.label} daily comments quota`,
+            onValue: setDailyMax,
+            note: dailyNote(dailyMax, network.adviceDailyMax, network.mostBySpacing)
+          }
+        ),
+        network.ownModes?.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
+          ModeBox,
+          {
+            title: "Answers under own posts",
+            toggleLabel: `${network.label} answers under own posts`,
+            count: `${network.sentTodayOwn ?? 0}/${network.ownDailyMax ?? 20} today`,
+            isOn: ownAnswersOn,
+            onToggle: setOwnAnswersOn,
+            modes: network.ownModes,
+            mode: network.ownMode,
+            modeLabel: `${network.label} answers mode`,
+            modeTestId: `cmt-own-mode-${network.id}`,
+            onMode: pickMode("ownMode", "ownAnswersOn"),
+            value: ownDailyMax,
+            valueLabel: `${network.label} daily own-post answers quota`,
+            onValue: setOwnDailyMax,
+            note: dailyNote(ownDailyMax, network.ownAdviceDailyMax)
+          }
+        ),
         dirty && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("div", { className: "cmt-card-actions", children: /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Button, { kind: "primary", busy, onClick: save, children: "Save" }) })
       ] }),
       error && (needsConsent ? /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "cmt-consent-notice", role: "alert", children: [
         /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("p", { className: "field-error", children: error }),
-        /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Button, { kind: "secondary", onClick: () => noyau.openPlaybook("useful-comments", project), children: "Open Useful comments in Noyau" })
+        /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Button, { kind: "secondary", busy, onClick: askToSave, children: "Confirm in Noyau" })
       ] }) : /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("p", { className: "field-error", role: "alert", children: error }))
     ] });
   }
@@ -17917,7 +18093,7 @@ Rules:
       error && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("p", { className: "field-error", role: "alert", children: error })
     ] });
   }
-  function Comments({ project, refreshed }) {
+  function Comments({ project, refreshed, onOpen }) {
     const [data, setData] = (0, import_react21.useState)(null);
     const [busy, setBusy] = (0, import_react21.useState)(true);
     const [pauseBusy, setPauseBusy] = (0, import_react21.useState)(false);
@@ -17961,6 +18137,17 @@ Rules:
     const filteredQueue = networkFilter === "all" ? queue : queue.filter((c) => c.network === networkFilter);
     const filteredHistory = networkFilter === "all" ? history : history.filter((c) => c.network === networkFilter);
     const totalSentToday = networks.reduce((sum2, n) => sum2 + (n.sentTodayComments || 0) + (n.sentTodayOwn || 0), 0);
+    const start = async () => {
+      setPauseBusy(true);
+      setError("");
+      try {
+        if ((await noyau.comments({ op: "start", project })).confirmed) await load();
+      } catch (failure) {
+        setError(failure.message);
+      } finally {
+        setPauseBusy(false);
+      }
+    };
     const isPaused = data.runStatus === "paused";
     const hasRun = data.runStatus === "active" || data.runStatus === "paused";
     const loadMoreHistory = async () => {
@@ -18017,7 +18204,10 @@ Rules:
               ] })
             ] })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("div", { className: "actions", children: hasRun && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Button, { kind: isPaused ? "primary" : "secondary", busy: pauseBusy, onClick: togglePause, "data-testid": "cmt-pause-btn", children: isPaused ? "Resume comments" : "Pause comments" }) })
+          /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "actions", children: [
+            !hasRun && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Button, { kind: "primary", busy: pauseBusy, onClick: start, "data-testid": "cmt-start-btn", children: "Start comments" }),
+            hasRun && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Button, { kind: isPaused ? "primary" : "secondary", busy: pauseBusy, onClick: togglePause, "data-testid": "cmt-pause-btn", children: isPaused ? "Resume comments" : "Pause comments" })
+          ] })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("div", { className: "panel-body", children: /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "chips", role: "group", "aria-label": "Filter by network", children: [
           /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("button", { type: "button", className: "chip", "aria-pressed": networkFilter === "all", onClick: () => setNetworkFilter("all"), children: [
@@ -18131,14 +18321,18 @@ Rules:
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "panel", children: [
         /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("div", { className: "panel-head", children: /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("h2", { children: "Daily quotas & switches" }),
-          /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("p", { children: "Turn each network on or off and adjust daily limits (bounded by Noyau's server ceilings)." })
+          /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("h2", { children: "Networks" }),
+          /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("p", { children: "For each network: the account, how comments leave, and how many a day. Noyau asks you before anything becomes automatic." })
         ] }) }),
         /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("div", { className: "cmt-quotas", children: filteredNetworks.map((net) => /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
           NetworkQuotaRow,
           {
             project,
             network: net,
+            sender: data.senders?.[net.id],
+            onConfirmed: load,
+            candidates: data.accountOptions?.[net.id] || [],
+            onOpen,
             onUpdate: (id, body) => apply(() => noyau.put(`/comments/networks/${encodeURIComponent(id)}`, { project, ...body })),
             onResume: (id) => apply(() => noyau.post(`/comments/networks/${encodeURIComponent(id)}/resume`, { project }))
           },
@@ -19447,7 +19641,7 @@ Rules:
       refreshError && /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(Banner, { action: /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(Button, { busy: asking, onClick: refresh, children: "Try again" }), children: refreshError }),
       tab === "overview" && /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(Overview, { linked, data, error: refreshError ? "" : error, busy, filters, refreshing: running3, onRetry: () => load(), onOpen: open, onFilter: (change) => setFilters((before) => ({ ...before, ...change })) }),
       tab === "calendar" && /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(Calendar, { project, refreshed, item: item?.project === project ? item : null, onOpen: open }, project),
-      tab === "comments" && /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(Comments, { project, refreshed }, project),
+      tab === "comments" && /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(Comments, { project, refreshed, onOpen: open }, project),
       tab === "preview" && /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(ProfilePreview, { project, refreshed, onOpen: open }, project),
       tab === "brand" && /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(Brand, { project, refreshed }, project),
       tab === "audit" && /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(Audit, { project, refreshed, onOpen: open }, project),

@@ -1103,19 +1103,11 @@ a.outside:hover > span {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.cmt-net-counts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s2);
-  font-size: var(--xs);
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
 .cmt-net-controls {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: var(--s3);
-  align-items: end;
+  align-items: start;
 }
 .cmt-quota-box {
   display: grid;
@@ -1187,6 +1179,7 @@ a.outside:hover > span {
 .cmt-ceiling {
   font-size: var(--xs);
   color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 .cmt-handle-row {
   display: flex;
@@ -1195,8 +1188,43 @@ a.outside:hover > span {
   gap: var(--s2);
 }
 .cmt-handle-row input[type=text] {
-  flex: 1 1 160px;
+  flex: 1 1 180px;
   min-width: 0;
+}
+.cmt-account-row {
+  display: grid;
+  gap: var(--s2);
+  min-width: 0;
+}
+.cmt-account-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+}
+.cmt-account-picker {
+  position: relative;
+  flex: 1 1 240px;
+  max-width: 420px;
+  min-width: 0;
+}
+.cmt-account-picker .project-picker-list {
+  z-index: 30;
+}
+.cmt-account-picker-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cmt-account-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  font-size: var(--xs);
+  color: var(--muted);
 }
 .cmt-queue {
   display: grid;

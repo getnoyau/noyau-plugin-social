@@ -61,7 +61,8 @@ export const noyau = {
   opened: (link, showing) => call("noyau:opened", { link, showing }, undefined, READ_MS),
   onItem: (open) => { openers.add(open); return () => openers.delete(open); },
   open: (url) => call("noyau:open", { url }),
-  openPlaybook: (playbook, project) => call("noyau:navigate", { view: "playbooks", playbook, project }),
+  // What only a person may give (a consent, a network's key, the start of the comments): Noyau asks in its own window. { confirmed }
+  comments: (ask) => call("noyau:comments", ask),
   get: send("GET"), post: send("POST"), put: send("PUT"), patch: send("PATCH"), delete: send("DELETE"),
 };
 

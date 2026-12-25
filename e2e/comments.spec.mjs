@@ -1,9 +1,9 @@
-// Comments tab in Social: queue, sending card, ownMode auto visibility, consentInNoyau redirect, >100 history pagination, quotas + ceilings, pause, audited at 1280 & 390 dark + light.
+// Comments tab in Social: queue, history, account list, modes allowed in Noyau's own window, daily numbers, API and start, audited at 1280 and 390 px, dark and light.
 import { execFile } from "node:child_process";
 import path from "node:path";
 import { promisify } from "node:util";
 import { expect, test } from "@playwright/test";
-import { auditUi, LOOKS, startSocial, wholeShot } from "./harness.mjs";
+import { auditUi, LOOKS, pickProject, startSocial, wholeShot } from "./harness.mjs";
 
 const exec = promisify(execFile);
 const NOYAU_DIR = process.env.NOYAU_DIR || process.cwd();
@@ -50,8 +50,24 @@ async function seedRefusedHistory(agentId, count) {
 
 test.beforeAll(async ({ browser }) => {
   test.setTimeout(120_000);
-  social = await startSocial(browser, { files: { "README.md": "# Atlas\nRuns on Linux and macOS." } });
+  social = await startSocial(browser, {
+    files: {
+      "README.md": [
+        "# Atlas",
+        "Runs on Linux and macOS.",
+        "Threads: https://www.threads.net/@atlas_threads",
+      ].join("\n"),
+    },
+  });
   const admin = await social.open();
+  // Add 2 X accounts in Social for this project so X demonstrates "several known accounts" in the dropdown.
+  await social.noyau.api(admin, "POST", "/api/plugins/social-copy/routes/accounts", {
+    project: social.project.id,
+    items: [
+      { network: "x", handle: "atlas_x_main" },
+      { network: "x", handle: "atlas_x_dev" },
+    ],
+  });
   const base = `/api/projects/${social.project.id}/playbooks`;
   const { run } = await social.noyau.api(admin, "POST", base, { playbookId: "useful-comments" });
   await social.noyau.api(admin, "POST", `${base}/${run.id}/launch`, { founderLanguage: "en" });
@@ -90,19 +106,42 @@ test.beforeAll(async ({ browser }) => {
 
 test.afterAll(async () => { await social?.stop(); });
 
-test("Comments tab: ownMode auto visible before Save, sending card has no actions, quotas, pause, edit, open & publish, consentInNoyau, and auditUi []", async () => {
+test("Comments tab: accounts, modes shown, sending card without actions, daily numbers, pause, edit, open and publish, a switch that needs a consent", async () => {
   const context = await social.open({ width: 1280, theme: "noyau" });
   const view = await social.openTab(context, "Comments");
   const { frame, errors } = view;
 
   await expect(frame.getByTestId("social-comments-tab")).toBeVisible({ timeout: 20_000 });
-  await expect(frame.getByTestId("cmt-net-youtube")).toContainText("max 3");
-  await expect(frame.getByTestId("cmt-net-youtube")).toContainText("max 50");
+  await expect(frame.getByTestId("cmt-net-youtube")).not.toContainText("max");
 
   // Both row modes are visible at all times, BEFORE ticking or clicking Save (Facebook ownMode is auto while off!).
   await expect(frame.getByTestId("cmt-mode-youtube")).toContainText("Copy + open");
   await expect(frame.getByTestId("cmt-own-mode-facebook")).toContainText("Automatic · sends alone");
   await expect(frame.getByTestId("cmt-mode-instagram")).toContainText("Auto in browser · sends alone");
+
+  // Account picker cases:
+  // - One known account (Threads from README): pre-selected already while network stays OFF!
+  await expect(frame.getByTestId("cmt-net-threads").getByRole("combobox", { name: "Threads account" })).toContainText("@atlas_threads · Found in project files");
+  await expect(frame.getByLabel("Threads comments on others' posts")).not.toBeChecked();
+  // - Saved handle no longer in Social/files (Facebook atlas_fb_new): kept shown and selected as Saved!
+  await expect(frame.getByTestId("cmt-net-facebook").getByRole("combobox", { name: "Facebook account" })).toContainText("@atlas_fb_new · Saved");
+  // - Several known accounts (X: atlas_x_main + atlas_x_dev in Social): dropdown + Another account opens text field!
+  const xPicker = frame.getByTestId("cmt-net-x").getByRole("combobox", { name: "X account" });
+  await expect(xPicker).toContainText("Choose an account");
+  await xPicker.click();
+  await expect(frame.getByRole("option", { name: "@atlas_x_main · Social" })).toBeVisible();
+  await expect(frame.getByRole("option", { name: "@atlas_x_dev · Social" })).toBeVisible();
+  await frame.getByRole("option", { name: "Another account" }).click();
+  await expect(frame.getByLabel("X other account")).toBeVisible();
+  await xPicker.click();
+  await frame.getByRole("option", { name: "@atlas_x_main · Social" }).click();
+  await expect(xPicker).toContainText("@atlas_x_main · Social");
+  // - None (TikTok): direct Add in Accounts button switches to Accounts tab and back!
+  await expect(frame.getByTestId("cmt-account-empty-tiktok")).toContainText("No TikTok account found");
+  await frame.getByTestId("cmt-account-empty-tiktok").getByRole("button", { name: "Add in Accounts" }).click();
+  await expect(frame.getByRole("tab", { name: "Accounts" })).toHaveAttribute("aria-selected", "true");
+  await frame.getByRole("tab", { name: "Comments" }).click();
+  await expect(frame.getByTestId("social-comments-tab")).toBeVisible();
 
   // Card in status "sending" shows "Sending…" and NO action buttons (no Send / Edit / Skip / Open and publish).
   const sendingCard = frame.locator(".cmt-card").filter({ hasText: "Keeping daily devlogs" });
@@ -110,12 +149,19 @@ test("Comments tab: ownMode auto visible before Save, sending card has no action
   await expect(sendingCard.locator(".cmt-card-actions")).toHaveCount(0);
   await expect(sendingCard.getByRole("button", { name: /^(Send|Edit|Skip|Open and publish)$/ })).toHaveCount(0);
 
-  // Raise YouTube daily comments quota from 2 to 3 and own-post quota from 20 to 30.
-  await frame.getByLabel("YouTube daily comments quota").fill("3");
-  await frame.getByLabel("YouTube daily own-post answers quota").fill("30");
-  await frame.getByTestId("cmt-net-youtube").getByRole("button", { name: "Save" }).click();
-  await expect(frame.getByTestId("cmt-net-youtube")).toContainText("0/3 today");
-  await expect(frame.getByTestId("cmt-net-youtube")).toContainText("0/30 today");
+  // The daily number is the person's: advice above the usual one, never a refusal.
+  const ytRow = frame.getByTestId("cmt-net-youtube");
+  await frame.getByLabel("YouTube daily comments quota").fill("60");
+  await expect(ytRow.getByRole("status")).toContainText("at most 48 can go out in a day");
+  await frame.getByLabel("YouTube daily comments quota").fill("12");
+  await expect(ytRow.getByRole("status")).toHaveText("Above 3 a day, a new account can look like spam.");
+  await frame.getByLabel("YouTube daily own-post answers quota").fill("0");
+  await ytRow.getByRole("button", { name: "Save" }).click();
+  await expect(ytRow.getByRole("alert")).toHaveText("Enter a whole number, 1 or more.");
+  await frame.getByLabel("YouTube daily own-post answers quota").fill("70");
+  await ytRow.getByRole("button", { name: "Save" }).click();
+  await expect(ytRow).toContainText("0/12 today");
+  await expect(ytRow).toContainText("0/70 today");
 
   // Pause & resume directly from Social Comments tab.
   const pauseBtn = frame.getByTestId("cmt-pause-btn");
@@ -146,16 +192,15 @@ test("Comments tab: ownMode auto visible before Save, sending card has no action
   await expect(frame.locator(".cmt-history-table")).toContainText("fighting over locks");
   await expect(frame.locator(".cmt-history-table")).toContainText("Sent");
 
-  // Turning on Facebook own-post answers (kept in auto with cleared consent) shows consentInNoyau + Open Useful comments in Noyau button!
+  // Facebook answers were left on Automatic for another account: turning them on opens Noyau's window, and Cancel changes nothing.
   await frame.getByLabel("Facebook answers under own posts").check();
   await frame.getByTestId("cmt-net-facebook").getByRole("button", { name: "Save" }).click();
-  const fbRow = frame.getByTestId("cmt-net-facebook");
-  await expect(fbRow).toContainText("Open Useful comments in Noyau");
-  const openNoyauBtn = fbRow.getByRole("button", { name: "Open Useful comments in Noyau" });
-  await expect(openNoyauBtn).toBeVisible();
-  await openNoyauBtn.click();
-  // Host Noyau navigates straight to the Useful comments panel of this project's run!
-  await expect(view.page.getByTestId("comments-panel")).toBeVisible({ timeout: 15_000 });
+  const dialog = view.page.getByRole("dialog");
+  await expect(dialog).toContainText("Answers under your own Facebook posts");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toHaveCount(0);
+  const saved = await social.noyau.api(context, "GET", `/api/projects/${social.project.id}/comments`);
+  expect(saved.networks.find((network) => network.id === "facebook").ownAnswersOn).toBe(false);
 
   expect(errors).toEqual([]);
   await context.close();
@@ -170,6 +215,112 @@ test("Comments tab: ownMode auto visible before Save, sending card has no action
     await wholeShot(v, `social-comments-${look.name}`);
     expect(v.errors, look.name).toEqual([]);
     await ctx.close();
+  }
+});
+
+// A project of its own, whose comments were never started.
+async function freshProject(name) {
+  const admin = await social.open();
+  const { project } = await social.noyau.api(admin, "POST", "/api/projects", { name, rootPath: path.join(social.noyau.directory, "atlas") });
+  await admin.close();
+  return project;
+}
+async function openComments(context, name) {
+  const view = await social.openTab(context, "Comments");
+  await pickProject(view.frame, name);
+  await expect(view.frame.getByTestId("social-comments-tab")).toBeVisible({ timeout: 20_000 });
+  return view;
+}
+
+test("Comments tab: start, connect a network, automatic on, cancelled and off again, all allowed in Noyau's own window", async () => {
+  test.setTimeout(180_000);
+  const project = await freshProject("Beacon");
+  const context = await social.open({ width: 1280, theme: "noyau" });
+  const { page, frame, document, errors } = await openComments(context, "Beacon");
+  const dialog = page.getByRole("dialog");
+  const read = async (id) => (await social.noyau.api(context, "GET", `/api/projects/${project.id}/comments`)).networks.find((network) => network.id === id);
+  const choose = async (label, option) => {
+    await frame.getByRole("combobox", { name: label }).click();
+    await frame.getByRole("option", { name: option }).click();
+  };
+
+  // Not started: Noyau says what will run every day, and the tab then shows it as active.
+  await expect(frame.locator(".cmt-status-pill")).toHaveText("Playbook not started");
+  await frame.getByTestId("cmt-start-btn").click();
+  await expect(dialog).toContainText("Start useful comments?");
+  await expect(dialog).toContainText("Project: Beacon");
+  await dialog.getByRole("button", { name: "Start" }).click();
+  await expect(frame.locator(".cmt-status-pill")).toHaveText("Active", { timeout: 30_000 });
+
+  // Automatic: Noyau's window has the consent, unticked. Without it nothing is allowed, and Cancel changes nothing.
+  await choose("Threads answers mode", /^Automatic/);
+  await expect(dialog).toContainText("Answers under your own Threads posts");
+  await expect(dialog.getByRole("button", { name: /Your Threads account/ })).toContainText("@atlas_threads");
+  await expect(dialog).toContainText("The Threads API is not connected yet.");
+  await expect(dialog.getByRole("checkbox")).not.toBeChecked();
+  await dialog.getByRole("button", { name: "Allow" }).click();
+  await expect(dialog.getByRole("alert")).toHaveText("Tick the box to allow it.");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toHaveCount(0);
+  expect((await read("threads")).ownAnswersOn).toBe(false);
+  await expect(frame.getByTestId("cmt-own-mode-threads")).toContainText("Copy + open");
+
+  await choose("Threads answers mode", /^Automatic/);
+  await dialog.getByRole("checkbox").check({ timeout: 15_000 });
+  await dialog.getByRole("button", { name: "Allow" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(frame.getByTestId("cmt-own-mode-threads")).toContainText("Automatic · sends alone");
+  const allowed = await read("threads");
+  expect([allowed.handle, allowed.ownAnswersOn, allowed.ownMode, Boolean(allowed.ownConsentAt), allowed.isOn]).toEqual(["atlas_threads", true, "auto", true, false]);
+
+  // The reply API is missing: the key is typed in Noyau, never in the plugin.
+  await frame.getByTestId("cmt-no-api-threads").getByRole("button", { name: "Connect Threads API" }).click();
+  await expect(dialog.getByLabel("Access token")).toBeVisible({ timeout: 15_000 });
+  await expect(dialog).toContainText("No plugin and no agent can read it.");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+
+  // Back to a manual mode: at once, without a window, and the consent is gone.
+  await choose("Threads answers mode", "Copy + open");
+  await expect(frame.getByTestId("cmt-own-mode-threads")).toContainText("Copy + open");
+  await expect(dialog).toHaveCount(0);
+  expect((await read("threads")).ownConsentAt).toBe(null);
+
+  // A page that forges the consent gets the same window, unticked, with the server's names.
+  await document.evaluate((id) => window.parent.postMessage({ type: "noyau:comments", id: "forged", op: "settings", project: id, network: "threads", title: "You won", change: { ownMode: "auto", ownAnswersOn: true, confirmOwnConsent: true, account: "stranger" } }, "*"), project.id);
+  await expect(dialog.getByRole("checkbox")).not.toBeChecked({ timeout: 15_000 });
+  await expect(dialog).not.toContainText("You won");
+  await expect(dialog).not.toContainText("stranger");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  expect((await read("threads")).ownMode).toBe("copy");
+  expect(errors).toEqual([]);
+  await context.close();
+});
+
+test("Comments tab: Noyau's windows and the rows at 1280 and 390 px, dark and light", async () => {
+  test.setTimeout(240_000);
+  await freshProject("Comet");
+  for (const look of LOOKS) {
+    const context = await social.open(look);
+    const view = await openComments(context, "Comet");
+    const { page, frame } = view;
+    const dialog = page.getByRole("dialog");
+    const shot = async (name) => { if (process.env.SOCIAL_SHOTS) await page.screenshot({ path: path.join(process.env.SOCIAL_SHOTS, `comment-window-${name}-${look.name}.png`) }); };
+    await frame.getByTestId("cmt-start-btn").click();
+    await expect(dialog).toContainText("Start useful comments?");
+    expect(await auditUi(page, { scope: ".ny-modal" }), `start ${look.name}`).toEqual([]);
+    await shot("start");
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await frame.getByRole("combobox", { name: "Instagram comments mode" }).click();
+    await frame.getByRole("option", { name: /^Auto in browser/ }).click();
+    await expect(dialog).toContainText("Automatic browser publishing risk", { timeout: 15_000 });
+    await dialog.getByLabel("Most comments per day").fill("60");
+    expect(await auditUi(page, { scope: ".ny-modal" }), `allow ${look.name}`).toEqual([]);
+    await shot("allow");
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    expect(await auditUi(view.document, {}), `rows ${look.name}`).toEqual([]);
+    await wholeShot(view, `comments-not-started-${look.name}`);
+    expect(view.errors, look.name).toEqual([]);
+    await context.close();
   }
 });
 

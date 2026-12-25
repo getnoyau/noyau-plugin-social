@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { commentsLog, commentsView, editCommentCard, openCommentCard, sendCommentCard, setCommentsPaused, settleCommentCard, skipCommentCard, updateCommentNetwork } from "../lib/comments.js";
+import { commentsLog, commentsView, editCommentCard, mergeCommentAccountOptions, openCommentCard, sendCommentCard, setCommentsPaused, settleCommentCard, skipCommentCard, updateCommentNetwork } from "../lib/comments.js";
 
 function makeFakeCtx(initial = {}) {
   const state = {
@@ -158,4 +158,41 @@ test("commentsView and commentsLog paginate accurately when history has more tha
   assert.equal(rest.total, 115);
   assert.equal(rest.items.length, 15);
   assert.equal(rest.items[0].id, many[100].id);
+});
+
+test("mergeCommentAccountOptions merges API, Social and folder links with case/@ dedup and project isolation", async () => {
+  const merged = mergeCommentAccountOptions({
+    senders: { youtube: { connected: true, handle: "@AcmeYT", title: "Acme" } },
+    socialAccounts: [
+      { network: "youtube", handle: "acmeyt" },
+      { network: "instagram", handle: "Acme_IG" },
+      { network: "instagram", handle: "second_ig" },
+    ],
+    folderLinks: [
+      { url: "https://www.instagram.com/acme_ig/", file: "README.md" },
+      { url: "https://www.instagram.com/folder_ig/", file: "docs.md" },
+      { url: "https://www.reddit.com/u/acme_red", file: "README.md" },
+      { url: "https://www.reddit.com/r/selfhosted", file: "README.md" },
+    ],
+  });
+  assert.deepEqual(merged.youtube.map((x) => `${x.handle}:${x.source}:${x.verified}`), ["AcmeYT:api:true"]);
+  assert.deepEqual(merged.instagram.map((x) => `${x.handle}:${x.source}`), ["Acme_IG:social", "second_ig:social", "folder_ig:folder"]);
+  assert.deepEqual(merged.reddit.map((x) => `${x.handle}:${x.source}`), ["acme_red:folder"]);
+
+  // commentsView scopes storage + links strictly to the requested projectId.
+  const store = new Map([
+    ["project.project-a-111111", { accounts: [{ network: "instagram", handle: "alpha_ig" }] }],
+    ["project.project-b-222222", { accounts: [{ network: "instagram", handle: "beta_secret" }] }],
+  ]);
+  const { ctx } = makeFakeCtx();
+  ctx.storage = { get: async (key) => store.get(key) };
+  ctx.noyau.projects = {
+    links: async ({ projectId }) => ({
+      links: projectId === "project-a-111111"
+        ? [{ url: "https://www.instagram.com/alpha_folder/", file: "README.md" }]
+        : [{ url: "https://www.instagram.com/beta_folder/", file: "README.md" }],
+    }),
+  };
+  const viewA = await commentsView(ctx, "project-a-111111");
+  assert.deepEqual(viewA.accountOptions.instagram.map((x) => `${x.handle}:${x.source}`), ["alpha_ig:social", "alpha_folder:folder"]);
 });

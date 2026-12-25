@@ -2,14 +2,14 @@
   "manifestVersion": 1,
   "id": "noyau-social",
   "name": "Social",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Followers, publishing calendar and profile preview for the social accounts of each project. Only publishes the posts you schedule.",
   "author": {
     "name": "Noyau"
   },
   "license": "MIT",
   "homepage": "https://github.com/getnoyau/noyau-plugin-social",
-  "noyau": ">=0.364.0",
+  "noyau": ">=0.365.0",
   "availability": "members",
   "icon": "icon.svg",
   "categories": [

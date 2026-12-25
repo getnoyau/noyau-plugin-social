@@ -1,8 +1,116 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { noyau, withQuery } from "./bridge.js";
 import { copyText } from "./copy.js";
 import { Banner, Button, Empty, Icon, Skeleton } from "./ui.jsx";
 import "./comments.css";
+
+const OTHER_ACCOUNT = "__other__";
+
+const cleanHandle = (networkId, value) => {
+  let text = String(value || "").trim().replace(/^@/, "");
+  if (networkId === "reddit") text = text.replace(/^u\//i, "");
+  return text;
+};
+const sameHandle = (networkId, a, b) => cleanHandle(networkId, a).toLowerCase() === cleanHandle(networkId, b).toLowerCase();
+const formatHandle = (networkId, value) => {
+  const clean = cleanHandle(networkId, value);
+  if (!clean) return "";
+  if (networkId === "reddit") return `u/${clean}`;
+  return clean.includes("/") ? clean : `@${clean}`;
+};
+const SOURCE_LABELS = {
+  api: "Connected API",
+  social: "Social",
+  folder: "Found in project files (not verified)",
+  saved: "Saved",
+};
+
+function buildKnownAccounts(network, candidates) {
+  const list = [];
+  const push = (handle, source) => {
+    const clean = cleanHandle(network.id, handle);
+    if (!clean || list.some((item) => sameHandle(network.id, item.handle, clean))) return;
+    list.push({ handle: clean, source });
+  };
+  for (const item of Array.isArray(candidates) ? candidates : []) {
+    if (item?.handle) push(item.handle, item.source || "folder");
+  }
+  if (network.handle && !list.some((item) => sameHandle(network.id, item.handle, network.handle))) {
+    list.unshift({ handle: cleanHandle(network.id, network.handle), source: "saved" });
+  }
+  return list;
+}
+
+// One choice in a list: the account of a network, or how it sends.
+function Picker({ label, options, value, onChange }) {
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const box = useRef(null);
+  const id = useId();
+  const chosen = options.find((opt) => opt.value === value) || options[0];
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const away = (event) => { if (!box.current?.contains(event.target)) setOpen(false); };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [open]);
+
+  const show = () => { setActive(Math.max(0, options.findIndex((opt) => opt.value === value))); setOpen(true); };
+  const pick = (index) => {
+    setOpen(false);
+    box.current?.querySelector("button")?.focus();
+    const next = options[index];
+    if (next && next.value !== value) onChange(next.value);
+  };
+  const onKey = (event) => {
+    const last = options.length - 1;
+    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    if (!open) {
+      if (step || event.key === "Enter" || event.key === " ") { event.preventDefault(); show(); }
+      return;
+    }
+    if (step) setActive((before) => Math.min(last, Math.max(0, before + step)));
+    else if (event.key === "Home") setActive(0);
+    else if (event.key === "End") setActive(last);
+    else if (event.key === "Enter" || event.key === " ") pick(active);
+    else if (event.key === "Escape" || event.key === "Tab") { setOpen(false); if (event.key === "Tab") return; }
+    else return;
+    event.preventDefault();
+  };
+
+  return <div className="cmt-account-picker" ref={box}>
+    <button
+      type="button"
+      className="project-picker-button"
+      role="combobox"
+      aria-label={label}
+      aria-haspopup="listbox"
+      aria-expanded={open}
+      aria-controls={`${id}-list`}
+      aria-activedescendant={open ? `${id}-${active}` : undefined}
+      onClick={() => (open ? setOpen(false) : show())}
+      onKeyDown={onKey}
+    >
+      <span className="cmt-account-picker-label">{chosen?.label || ""}</span>
+    </button>
+    {open && <ul className="project-picker-list" id={`${id}-list`} role="listbox" aria-label={label}>
+      {options.map((opt, index) => (
+        <li
+          key={opt.value}
+          id={`${id}-${index}`}
+          role="option"
+          aria-selected={opt.value === value}
+          data-active={index === active || undefined}
+          onPointerMove={() => setActive(index)}
+          onClick={() => pick(index)}
+        >
+          <span className="cmt-account-picker-label">{opt.label}</span>
+        </li>
+      ))}
+    </ul>}
+  </div>;
+}
 
 const MODE_LABELS = {
   copy: "Copy + open",
@@ -11,20 +119,17 @@ const MODE_LABELS = {
   browser: "Prepared in browser",
   browserAuto: "Auto in browser",
 };
+const SENDS_ALONE = new Set(["auto", "browserAuto"]);
+// Modes a person allows in Noyau's own window: this page only asks for them.
+const NEEDS_CONSENT = new Set(["auto", "browser", "browserAuto"]);
+const USES_API = new Set(["tap", "auto"]);
+const modeOptions = (modes) => modes.map((mode) => ({ value: mode, label: `${MODE_LABELS[mode] || mode}${SENDS_ALONE.has(mode) ? " · sends alone" : ""}` }));
 
-function modeBadge(mode) {
-  const value = mode || "copy";
-  if (value === "auto") return { label: "Automatic · sends alone", warn: true };
-  if (value === "browserAuto") return { label: "Auto in browser · sends alone", warn: true };
-  return { label: MODE_LABELS[value] || value, warn: false };
-}
-
-function isConsentError(failure) {
-  if (!failure) return false;
-  return failure.code === "consentInNoyau"
-    || failure.code === "consentNotConfirmed"
-    || failure.code === "riskNotConfirmed"
-    || /confirm consent|confirm the risk warning|open useful comments in noyau/i.test(failure.message || "");
+const isDailyNumber = (value) => Number.isSafeInteger(Number(value)) && Number(value) >= 1;
+function dailyNote(value, advice, mostBySpacing) {
+  const count = Number(value);
+  if (mostBySpacing && count > mostBySpacing) return `Noyau leaves 30 minutes between two comments: at most ${mostBySpacing} can go out in a day.`;
+  return advice && count > advice ? `Above ${advice} a day, a new account can look like spam.` : "";
 }
 
 const STATUS_META = {
@@ -44,8 +149,39 @@ function formatDate(ms) {
   } catch { return new Date(ms).toISOString().slice(0, 16).replace("T", " "); }
 }
 
-function NetworkQuotaRow({ project, network, onUpdate, onResume }) {
-  const [handle, setHandle] = useState(network.handle || "");
+function ModeBox({ title, count, note, isOn, onToggle, toggleLabel, modeLabel, modes, mode, onMode, modeTestId, value, valueLabel, onValue }) {
+  return <div className="cmt-quota-box">
+    <div className="cmt-quota-top">
+      <label className="cmt-toggle-label">
+        <input type="checkbox" checked={isOn} aria-label={toggleLabel} onChange={(event) => onToggle(event.target.checked)} />
+        <span>{title}</span>
+      </label>
+      <span className="cmt-ceiling">{count}</span>
+    </div>
+    <div data-testid={modeTestId}><Picker label={modeLabel} options={modeOptions(modes)} value={mode} onChange={onMode} /></div>
+    <div className="cmt-quota-input-row">
+      <input type="number" inputMode="numeric" min={1} step={1} aria-label={valueLabel} value={value} onChange={(event) => onValue(event.target.value)} />
+      <span className="cmt-ceiling">a day</span>
+    </div>
+    {note && <p className="cmt-meta-line" role="status">{note}</p>}
+  </div>;
+}
+
+function NetworkQuotaRow({ project, network, sender, candidates = [], onOpen, onUpdate, onResume, onConfirmed }) {
+  // Compared by content: reading the page again must not undo what is being typed in the other rows.
+  const knownText = JSON.stringify(buildKnownAccounts(network, candidates));
+  const known = useMemo(() => JSON.parse(knownText), [knownText]);
+  const initialChoice = useCallback(() => {
+    if (network.handle) {
+      const match = known.find((item) => sameHandle(network.id, item.handle, network.handle));
+      return match ? match.handle : OTHER_ACCOUNT;
+    }
+    if (known.length === 1) return known[0].handle;
+    if (known.length > 1) return "";
+    return OTHER_ACCOUNT;
+  }, [network.id, network.handle, known]);
+  const [choice, setChoice] = useState(initialChoice);
+  const [customHandle, setCustomHandle] = useState("");
   const [isOn, setIsOn] = useState(Boolean(network.isOn));
   const [dailyMax, setDailyMax] = useState(String(network.dailyMax ?? 2));
   const [ownAnswersOn, setOwnAnswersOn] = useState(Boolean(network.ownAnswersOn));
@@ -55,115 +191,150 @@ function NetworkQuotaRow({ project, network, onUpdate, onResume }) {
   const [needsConsent, setNeedsConsent] = useState(false);
 
   useEffect(() => {
-    setHandle(network.handle || "");
+    setChoice(initialChoice());
+    setCustomHandle("");
     setIsOn(Boolean(network.isOn));
     setDailyMax(String(network.dailyMax ?? 2));
     setOwnAnswersOn(Boolean(network.ownAnswersOn));
     setOwnDailyMax(String(network.ownDailyMax ?? 20));
-  }, [network.handle, network.isOn, network.dailyMax, network.ownAnswersOn, network.ownDailyMax]);
+  }, [initialChoice, network.isOn, network.dailyMax, network.ownAnswersOn, network.ownDailyMax]);
 
-  const dirty = handle.trim() !== (network.handle || "")
+  const effectiveHandle = choice === OTHER_ACCOUNT ? customHandle.trim() : choice;
+  const savedClean = cleanHandle(network.id, network.handle || "");
+  const effectiveClean = cleanHandle(network.id, effectiveHandle);
+  const handleDirty = (isOn || ownAnswersOn || Boolean(savedClean))
+    && effectiveClean.toLowerCase() !== savedClean.toLowerCase()
+    && (Boolean(effectiveClean) || Boolean(savedClean));
+
+  const dirty = handleDirty
     || isOn !== Boolean(network.isOn)
     || Number(dailyMax) !== Number(network.dailyMax)
     || ownAnswersOn !== Boolean(network.ownAnswersOn)
     || (network.ownModes?.length > 0 && Number(ownDailyMax) !== Number(network.ownDailyMax ?? 20));
 
-  const save = async () => {
+  const pickerOptions = useMemo(() => {
+    const opts = [];
+    if (choice === "" && known.length > 1) opts.push({ value: "", label: "Choose an account" });
+    for (const item of known) opts.push({ value: item.handle, label: `${formatHandle(network.id, item.handle)} · ${SOURCE_LABELS[item.source] || item.source}` });
+    opts.push({ value: OTHER_ACCOUNT, label: "Another account" });
+    return opts;
+  }, [known, choice, network.id]);
+
+  const selectedKnown = known.find((item) => item.handle === choice) || null;
+
+  const run = async (work) => {
     setError("");
     setNeedsConsent(false);
-    const parsedMax = Number(dailyMax);
-    const parsedOwn = Number(ownDailyMax);
-    if ((isOn || ownAnswersOn) && !handle.trim()) return setError(`Enter the ${network.label} account handle first.`);
-    if (isOn && (!Number.isInteger(parsedMax) || parsedMax < 1 || parsedMax > network.highestDailyMax)) {
-      return setError(`Choose between 1 and ${network.highestDailyMax} comments/day.`);
-    }
-    const ownCeiling = network.ownHighestDailyMax || 50;
-    if (ownAnswersOn && (!Number.isInteger(parsedOwn) || parsedOwn < 1 || parsedOwn > ownCeiling)) {
-      return setError(`Choose between 1 and ${ownCeiling} own-post answers/day.`);
-    }
     setBusy(true);
-    try {
-      await onUpdate(network.id, {
-        isOn,
-        handle: handle.trim(),
-        ...(isOn ? { dailyMax: parsedMax } : {}),
-        ...(network.ownModes?.length > 0 ? { ownAnswersOn, ownDailyMax: parsedOwn } : {}),
-      });
-    } catch (failure) {
+    try { await work(); } catch (failure) {
       setError(failure.message);
-      setNeedsConsent(isConsentError(failure));
-    } finally {
-      setBusy(false);
-    }
+      setNeedsConsent(failure.code === "consentInNoyau");
+    } finally { setBusy(false); }
+  };
+  const askNoyau = (op, change) => run(async () => {
+    const { confirmed } = await noyau.comments({ op, project, network: network.id, ...(change ? { change } : {}) });
+    if (confirmed) await onConfirmed();
+  });
+
+  const settings = {
+    isOn,
+    ...(isOn ? { dailyMax: Number(dailyMax) } : {}),
+    ...(network.ownModes?.length > 0 ? { ownAnswersOn, ...(ownAnswersOn ? { ownDailyMax: Number(ownDailyMax) } : {}) } : {}),
+  };
+  const askToSave = () => askNoyau("settings", { ...settings, account: effectiveHandle });
+  const rises = (value, saved, advice) => Number(value) > saved && Number(value) > advice;
+  const asksOthers = isOn && NEEDS_CONSENT.has(network.mode) && (handleDirty || !network.isOn || rises(dailyMax, network.dailyMax, network.adviceDailyMax));
+  const asksOwn = ownAnswersOn && NEEDS_CONSENT.has(network.ownMode) && (handleDirty || !network.ownAnswersOn || rises(ownDailyMax, network.ownDailyMax, network.ownAdviceDailyMax));
+
+  const save = () => {
+    setNeedsConsent(false);
+    if ((isOn && !isDailyNumber(dailyMax)) || (ownAnswersOn && !isDailyNumber(ownDailyMax))) return setError("Enter a whole number, 1 or more.");
+    if (asksOthers || asksOwn) return askToSave();
+    if ((isOn || ownAnswersOn) && !effectiveHandle) return setError(`Choose or enter the ${network.label} account first.`);
+    return run(() => onUpdate(network.id, { ...settings, handle: effectiveHandle }));
   };
 
-  const ownCeiling = network.ownHighestDailyMax || 50;
-  const commentsMode = modeBadge(network.mode);
-  const ownModeInfo = modeBadge(network.ownMode);
+  // A manual mode applies at once. Any other is allowed in Noyau's window, which also turns that kind on.
+  const pickMode = (field, toggle) => (mode) => (NEEDS_CONSENT.has(mode)
+    ? askNoyau("settings", { [field]: mode, [toggle]: true, ...(effectiveHandle ? { account: effectiveHandle } : {}) })
+    : run(() => onUpdate(network.id, { [field]: mode })));
+
+  const needsApi = sender?.connected === false && ((network.isOn && USES_API.has(network.mode)) || (network.ownAnswersOn && USES_API.has(network.ownMode)));
   return <div className="cmt-net-row" data-testid={`cmt-net-${network.id}`}>
     <div className="cmt-net-head">
       <div className="cmt-net-title">
         <span>{network.label}</span>
-        {network.handle && <span className="cmt-net-handle">@{network.handle}</span>}
+        {network.handle && <span className="cmt-net-handle">{formatHandle(network.id, network.handle)}</span>}
         {network.blocked && <span className="cmt-badge cmt-badge--warn">Paused</span>}
       </div>
-      <div className="cmt-net-counts">
-        <span>Others&apos; posts: <strong>{network.sentTodayComments ?? 0}/{network.dailyMax}</strong> today</span>
-        {network.ownModes?.length > 0 && <span>Own posts: <strong>{network.sentTodayOwn ?? 0}/{network.ownDailyMax ?? 20}</strong> today</span>}
-        {network.blocked && <Button size="sm" onClick={() => onResume(network.id)}>Resume</Button>}
-      </div>
+      {network.blocked && <Button size="sm" onClick={() => onResume(network.id)}>Resume</Button>}
     </div>
 
-    {(isOn || ownAnswersOn) && !network.handle && <div className="cmt-handle-row">
-      <input type="text" placeholder={`@${network.label.toLowerCase()} handle`} aria-label={`${network.label} account`} value={handle} onChange={(e) => setHandle(e.target.value)} />
+    <div className="cmt-account-row">
+      {known.length > 0 ? (
+        <>
+          <div className="cmt-account-bar">
+            <Picker
+              label={`${network.label} account`}
+              options={pickerOptions}
+              value={choice}
+              onChange={(next) => { setChoice(next); setError(""); setNeedsConsent(false); }}
+            />
+          </div>
+          {selectedKnown?.source === "folder" && (
+            <p className="cmt-meta-line">Found in project files (not verified). Make sure this is the exact account you own.</p>
+          )}
+          {choice === OTHER_ACCOUNT && (
+            <div className="cmt-handle-row">
+              <input
+                type="text"
+                placeholder={`@${network.label.toLowerCase()} handle`}
+                aria-label={`${network.label} other account`}
+                value={customHandle}
+                onChange={(e) => { setCustomHandle(e.target.value); setError(""); }}
+              />
+            </div>
+          )}
+        </>
+      ) : (
+        <div className="cmt-account-empty" data-testid={`cmt-account-empty-${network.id}`}>
+          <span>No {network.label} account found for this project yet.</span>
+          {onOpen && network.id !== "reddit" && (
+            <Button size="sm" onClick={() => onOpen("accounts")}>Add in Accounts</Button>
+          )}
+          {(isOn || ownAnswersOn) && (
+            <div className="cmt-handle-row">
+              <input
+                type="text"
+                placeholder={`@${network.label.toLowerCase()} handle`}
+                aria-label={`${network.label} account`}
+                value={customHandle}
+                onChange={(e) => { setCustomHandle(e.target.value); setError(""); }}
+              />
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+
+    {needsApi && <div className="cmt-account-empty" data-testid={`cmt-no-api-${network.id}`}>
+      <span>The {network.label} API is not connected: nothing leaves this way yet.</span>
+      <Button size="sm" disabled={busy} onClick={() => askNoyau("connect")}>Connect {network.label} API</Button>
     </div>}
 
     <div className="cmt-net-controls">
-      <div className="cmt-quota-box">
-        <div className="cmt-quota-top">
-          <label className="cmt-toggle-label">
-            <input type="checkbox" checked={isOn} aria-label={`${network.label} comments on others' posts`} onChange={(e) => setIsOn(e.target.checked)} />
-            <span>Comments on others&apos; posts</span>
-          </label>
-          <span className={`cmt-badge${commentsMode.warn ? " cmt-badge--warn" : ""}`} data-testid={`cmt-mode-${network.id}`}>{commentsMode.label}</span>
-        </div>
-        <div className="cmt-quota-input-row">
-          <input
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={network.highestDailyMax}
-            step={1}
-            aria-label={`${network.label} daily comments quota`}
-            value={dailyMax}
-            onChange={(e) => setDailyMax(e.target.value)}
-          />
-          <span className="cmt-ceiling">/ day · max {network.highestDailyMax}</span>
-        </div>
-      </div>
-
-      {network.ownModes?.length > 0 && <div className="cmt-quota-box">
-        <div className="cmt-quota-top">
-          <label className="cmt-toggle-label">
-            <input type="checkbox" checked={ownAnswersOn} aria-label={`${network.label} answers under own posts`} onChange={(e) => setOwnAnswersOn(e.target.checked)} />
-            <span>Answers under own posts</span>
-          </label>
-          <span className={`cmt-badge${ownModeInfo.warn ? " cmt-badge--warn" : ""}`} data-testid={`cmt-own-mode-${network.id}`}>{ownModeInfo.label}</span>
-        </div>
-        <div className="cmt-quota-input-row">
-          <input
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={ownCeiling}
-            step={1}
-            aria-label={`${network.label} daily own-post answers quota`}
-            value={ownDailyMax}
-            onChange={(e) => setOwnDailyMax(e.target.value)}
-          />
-          <span className="cmt-ceiling">/ day · max {ownCeiling}</span>
-        </div>
-      </div>}
+      <ModeBox
+        title="Comments on others’ posts" toggleLabel={`${network.label} comments on others' posts`} count={`${network.sentTodayComments ?? 0}/${network.dailyMax} today`}
+        isOn={isOn} onToggle={setIsOn}
+        modes={network.modes} mode={network.mode} modeLabel={`${network.label} comments mode`} modeTestId={`cmt-mode-${network.id}`} onMode={pickMode("mode", "isOn")}
+        value={dailyMax} valueLabel={`${network.label} daily comments quota`} onValue={setDailyMax} note={dailyNote(dailyMax, network.adviceDailyMax, network.mostBySpacing)}
+      />
+      {network.ownModes?.length > 0 && <ModeBox
+        title="Answers under own posts" toggleLabel={`${network.label} answers under own posts`} count={`${network.sentTodayOwn ?? 0}/${network.ownDailyMax ?? 20} today`}
+        isOn={ownAnswersOn} onToggle={setOwnAnswersOn}
+        modes={network.ownModes} mode={network.ownMode} modeLabel={`${network.label} answers mode`} modeTestId={`cmt-own-mode-${network.id}`} onMode={pickMode("ownMode", "ownAnswersOn")}
+        value={ownDailyMax} valueLabel={`${network.label} daily own-post answers quota`} onValue={setOwnDailyMax} note={dailyNote(ownDailyMax, network.ownAdviceDailyMax)}
+      />}
 
       {dirty && <div className="cmt-card-actions">
         <Button kind="primary" busy={busy} onClick={save}>Save</Button>
@@ -172,7 +343,7 @@ function NetworkQuotaRow({ project, network, onUpdate, onResume }) {
     {error && (needsConsent ? (
       <div className="cmt-consent-notice" role="alert">
         <p className="field-error">{error}</p>
-        <Button kind="secondary" onClick={() => noyau.openPlaybook("useful-comments", project)}>Open Useful comments in Noyau</Button>
+        <Button kind="secondary" busy={busy} onClick={askToSave}>Confirm in Noyau</Button>
       </div>
     ) : <p className="field-error" role="alert">{error}</p>)}
   </div>;
@@ -273,7 +444,7 @@ function QueueCard({ card, onEdit, onOpen, onSend, onSettle, onSkip }) {
   </article>;
 }
 
-export function Comments({ project, refreshed }) {
+export function Comments({ project, refreshed, onOpen }) {
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState(true);
   const [pauseBusy, setPauseBusy] = useState(false);
@@ -317,6 +488,13 @@ export function Comments({ project, refreshed }) {
   const filteredQueue = networkFilter === "all" ? queue : queue.filter((c) => c.network === networkFilter);
   const filteredHistory = networkFilter === "all" ? history : history.filter((c) => c.network === networkFilter);
   const totalSentToday = networks.reduce((sum, n) => sum + (n.sentTodayComments || 0) + (n.sentTodayOwn || 0), 0);
+  const start = async () => {
+    setPauseBusy(true);
+    setError("");
+    try { if ((await noyau.comments({ op: "start", project })).confirmed) await load(); }
+    catch (failure) { setError(failure.message); }
+    finally { setPauseBusy(false); }
+  };
   const isPaused = data.runStatus === "paused";
   const hasRun = data.runStatus === "active" || data.runStatus === "paused";
 
@@ -367,6 +545,7 @@ export function Comments({ project, refreshed }) {
           </div>
         </div>
         <div className="actions">
+          {!hasRun && <Button kind="primary" busy={pauseBusy} onClick={start} data-testid="cmt-start-btn">Start comments</Button>}
           {hasRun && (
             <Button kind={isPaused ? "primary" : "secondary"} busy={pauseBusy} onClick={togglePause} data-testid="cmt-pause-btn">
               {isPaused ? "Resume comments" : "Pause comments"}
@@ -495,8 +674,8 @@ export function Comments({ project, refreshed }) {
     <div className="panel">
       <div className="panel-head">
         <div>
-          <h2>Daily quotas &amp; switches</h2>
-          <p>Turn each network on or off and adjust daily limits (bounded by Noyau&apos;s server ceilings).</p>
+          <h2>Networks</h2>
+          <p>For each network: the account, how comments leave, and how many a day. Noyau asks you before anything becomes automatic.</p>
         </div>
       </div>
       <div className="cmt-quotas">
@@ -505,6 +684,10 @@ export function Comments({ project, refreshed }) {
             key={net.id}
             project={project}
             network={net}
+            sender={data.senders?.[net.id]}
+            onConfirmed={load}
+            candidates={data.accountOptions?.[net.id] || []}
+            onOpen={onOpen}
             onUpdate={(id, body) => apply(() => noyau.put(`/comments/networks/${encodeURIComponent(id)}`, { project, ...body }))}
             onResume={(id) => apply(() => noyau.post(`/comments/networks/${encodeURIComponent(id)}/resume`, { project }))}
           />
