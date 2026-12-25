@@ -54,7 +54,8 @@
         "id": "zernio",
         "title": "Zernio",
         "route": "PUT /connections/zernio",
-        "field": "key"
+        "field": "key",
+        "create": "zernio"
       },
       {
         "id": "instagram",

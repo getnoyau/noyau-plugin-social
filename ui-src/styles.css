@@ -464,3 +464,10 @@ progress::-moz-progress-bar { background: var(--accent); }
   .choice-kind { left: 4px; bottom: 4px; width: 18px; height: 18px; }
 }
 .video-reader { position: fixed; left: 0; top: 0; width: 2px; height: 2px; opacity: .01; pointer-events: none; }
+
+/* A key being made by an agent. */
+.agent-key { display: flex; align-items: center; gap: var(--s3); min-width: 0; font-size: var(--sm); }
+.agent-key > .icon { flex: none; color: var(--muted); }
+.agent-key > span { flex: 1; min-width: 0; }
+.agent-key > .btn { flex: none; }
+@media (max-width: 599px) { .actions--wide { flex-wrap: wrap; width: 100%; } .actions--wide > .btn { flex: 1; } .panel-head:has(> .actions--wide) { flex-wrap: wrap; } }

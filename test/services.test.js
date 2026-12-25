@@ -48,6 +48,7 @@ function bench(state = {}) {
 }
 
 test("each service can be connected from outside, and only with its declared host", () => {
+  assert.deepEqual(manifest.contributes.connections.map(({ id, create = null }) => [id, create]), PROVIDERS.map(({ id, creates }) => [id, creates ? id : null]), "the page offers exactly what the manifest declares");
   assert.deepEqual(manifest.contributes.connections.map(({ id, route, field }) => [id, route, field]), PROVIDERS.map(({ id }) => [id, `PUT /connections/${id}`, "key"]));
 });
 

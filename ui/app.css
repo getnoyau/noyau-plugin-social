@@ -3295,3 +3295,33 @@ progress::-moz-progress-bar {
   opacity: .01;
   pointer-events: none;
 }
+.agent-key {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-width: 0;
+  font-size: var(--sm);
+}
+.agent-key > .icon {
+  flex: none;
+  color: var(--muted);
+}
+.agent-key > span {
+  flex: 1;
+  min-width: 0;
+}
+.agent-key > .btn {
+  flex: none;
+}
+@media (max-width: 599px) {
+  .actions--wide {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .actions--wide > .btn {
+    flex: 1;
+  }
+  .panel-head:has(> .actions--wide) {
+    flex-wrap: wrap;
+  }
+}

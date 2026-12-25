@@ -53,6 +53,8 @@ export const noyau = {
   upload: (file, progress) => call("noyau:upload", { file }, progress),
   // What a notification asked this page to show, once. null most of the time.
   item: () => call("noyau:item"),
+  // The key of a service, created by an agent once Noyau has asked: { available, setup: { status, error } or null }. "start" lasts as long as Noyau's dialog.
+  connect: (op, service, project) => call("noyau:connect", { op, service, project }, undefined, op === "status" ? READ_MS : null),
   // Tells Noyau which voice link this page followed and what it shows now: only then does the assistant say it is open.
   opened: (link, showing) => call("noyau:opened", { link, showing }, undefined, READ_MS),
   onItem: (open) => { openers.add(open); return () => openers.delete(open); },
