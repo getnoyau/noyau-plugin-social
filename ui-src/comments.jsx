@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { noyau, withQuery } from "./bridge.js";
+import { leftToSave, needsConsent as isConsentMode } from "./comment-save.js";
 import { copyText } from "./copy.js";
 import { Banner, Button, Empty, Icon, Skeleton } from "./ui.jsx";
 import "./comments.css";
@@ -123,8 +124,6 @@ const MODE_LABELS = {
   browserAuto: "Auto in browser",
 };
 const SENDS_ALONE = new Set(["auto", "browserAuto"]);
-// Modes a person allows in Noyau's own window: this page only asks for them.
-const NEEDS_CONSENT = new Set(["auto", "browser", "browserAuto"]);
 const USES_API = new Set(["tap", "auto"]);
 const modeOptions = (modes) => modes.map((mode) => ({ value: mode, label: `${MODE_LABELS[mode] || mode}${SENDS_ALONE.has(mode) ? " · sends alone" : ""}` }));
 
@@ -238,30 +237,31 @@ function NetworkQuotaRow({ project, network, sender, candidates = [], onOpen, on
   const askNoyau = (op, change, rest = null) => run(async () => {
     const { confirmed } = await noyau.comments({ op, project, network: network.id, ...(change ? { change } : {}) });
     if (!confirmed) return;
-    // Noyau's window saves only the part it shows. The other part needs no consent: it is saved from here.
-    if (rest) await onUpdate(network.id, rest);
-    await onConfirmed();
+    // The rows are read again even when this second save fails: its error is then shown over what is really saved.
+    try { if (rest) await onUpdate(network.id, rest); } finally { await onConfirmed(); }
   });
 
-  const othersPart = { isOn, ...(isOn ? { dailyMax: Number(dailyMax) } : {}) };
-  const ownPart = network.ownModes?.length > 0 ? { ownAnswersOn, ...(ownAnswersOn ? { ownDailyMax: Number(ownDailyMax) } : {}) } : {};
-  const settings = { ...othersPart, ...ownPart };
+  const settings = {
+    isOn,
+    ...(isOn ? { dailyMax: Number(dailyMax) } : {}),
+    ...(network.ownModes?.length > 0 ? { ownAnswersOn, ...(ownAnswersOn ? { ownDailyMax: Number(ownDailyMax) } : {}) } : {}),
+  };
   const rises = (value, saved, advice) => Number(value) > saved && Number(value) > advice;
-  const asksOthers = isOn && NEEDS_CONSENT.has(network.mode) && (handleDirty || !network.isOn || rises(dailyMax, network.dailyMax, network.adviceDailyMax));
-  const asksOwn = ownAnswersOn && NEEDS_CONSENT.has(network.ownMode) && (handleDirty || !network.ownAnswersOn || rises(ownDailyMax, network.ownDailyMax, network.ownAdviceDailyMax));
+  const asksOthers = isOn && isConsentMode(network.mode) && (handleDirty || !network.isOn || rises(dailyMax, network.dailyMax, network.adviceDailyMax));
+  const asksOwn = ownAnswersOn && isConsentMode(network.ownMode) && (handleDirty || !network.ownAnswersOn || rises(ownDailyMax, network.ownDailyMax, network.ownAdviceDailyMax));
 
-  const askToSave = () => askNoyau("settings", { ...settings, account: effectiveHandle }, asksOthers === asksOwn ? null : asksOwn ? othersPart : ownPart);
+  const askToSave = () => askNoyau("settings", { ...settings, account: effectiveHandle }, leftToSave(network, { isOn, dailyMax, ownAnswersOn, ownDailyMax }));
 
   const save = () => {
     setNeedsConsent(false);
     if ((isOn && !isDailyNumber(dailyMax)) || (ownAnswersOn && !isDailyNumber(ownDailyMax))) return setError("Enter a whole number, 1 or more.");
     if (asksOthers || asksOwn) return askToSave();
     if ((isOn || ownAnswersOn) && !effectiveHandle) return setError(`Choose or enter the ${network.label} account first.`);
-    return run(() => onUpdate(network.id, { ...settings, handle: effectiveHandle }));
+    return run(() => onUpdate(network.id, { ...settings, handle: effectiveClean }));
   };
 
   // A manual mode applies at once. Any other is allowed in Noyau's window, which also turns that kind on.
-  const pickMode = (field, toggle) => (mode) => (NEEDS_CONSENT.has(mode)
+  const pickMode = (field, toggle) => (mode) => (isConsentMode(mode)
     ? askNoyau("settings", { [field]: mode, [toggle]: true, ...(effectiveHandle ? { account: effectiveHandle } : {}) })
     : run(() => onUpdate(network.id, { [field]: mode })));
 

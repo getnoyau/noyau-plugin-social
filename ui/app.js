@@ -17639,6 +17639,25 @@ Rules:
 
   // ui-src/comments.jsx
   var import_react21 = __toESM(require_react(), 1);
+
+  // ui-src/comment-save.js
+  var NEEDS_CONSENT = /* @__PURE__ */ new Set(["auto", "browser", "browserAuto"]);
+  var needsConsent = (mode) => NEEDS_CONSENT.has(mode);
+  function leftToSave(network, draft) {
+    const others = { isOn: draft.isOn, ...draft.isOn ? { dailyMax: Number(draft.dailyMax) } : {} };
+    const own = { ownAnswersOn: draft.ownAnswersOn, ...draft.ownAnswersOn ? { ownDailyMax: Number(draft.ownDailyMax) } : {} };
+    const isChanged = (part) => Object.entries(part).some(([name, value]) => value !== network[name]);
+    const isAutomatic = (isOn, mode) => isOn && needsConsent(mode);
+    const isOwnInWindow = isAutomatic(draft.ownAnswersOn, network.ownMode);
+    const left = {
+      // Comments that are on, even by hand, are in the window when the answers are not.
+      ...!isAutomatic(draft.isOn, network.mode) && !(draft.isOn && !isOwnInWindow) && isChanged(others) ? others : {},
+      ...network.ownModes?.length > 0 && !isOwnInWindow && isChanged(own) ? own : {}
+    };
+    return Object.keys(left).length ? left : null;
+  }
+
+  // ui-src/comments.jsx
   var import_jsx_runtime23 = __toESM(require_jsx_runtime(), 1);
   var OTHER_ACCOUNT = "__other__";
   var TYPED_ONLY = /* @__PURE__ */ new Set(["reddit"]);
@@ -17760,7 +17779,6 @@ Rules:
     browserAuto: "Auto in browser"
   };
   var SENDS_ALONE = /* @__PURE__ */ new Set(["auto", "browserAuto"]);
-  var NEEDS_CONSENT = /* @__PURE__ */ new Set(["auto", "browser", "browserAuto"]);
   var USES_API = /* @__PURE__ */ new Set(["tap", "auto"]);
   var modeOptions = (modes) => modes.map((mode) => ({ value: mode, label: `${MODE_LABELS[mode] || mode}${SENDS_ALONE.has(mode) ? " \xB7 sends alone" : ""}` }));
   var isDailyNumber = (value) => Number.isSafeInteger(Number(value)) && Number(value) >= 1;
@@ -17823,7 +17841,7 @@ Rules:
     const [ownDailyMax, setOwnDailyMax] = (0, import_react21.useState)(String(network.ownDailyMax ?? 20));
     const [busy, setBusy] = (0, import_react21.useState)(false);
     const [error, setError] = (0, import_react21.useState)("");
-    const [needsConsent, setNeedsConsent] = (0, import_react21.useState)(false);
+    const [needsConsent2, setNeedsConsent] = (0, import_react21.useState)(false);
     (0, import_react21.useEffect)(() => {
       setChoice(initialChoice());
       setCustomHandle("");
@@ -17862,24 +17880,29 @@ Rules:
     const askNoyau = (op, change, rest = null) => run(async () => {
       const { confirmed } = await noyau.comments({ op, project, network: network.id, ...change ? { change } : {} });
       if (!confirmed) return;
-      if (rest) await onUpdate(network.id, rest);
-      await onConfirmed();
+      try {
+        if (rest) await onUpdate(network.id, rest);
+      } finally {
+        await onConfirmed();
+      }
     });
-    const othersPart = { isOn, ...isOn ? { dailyMax: Number(dailyMax) } : {} };
-    const ownPart = network.ownModes?.length > 0 ? { ownAnswersOn, ...ownAnswersOn ? { ownDailyMax: Number(ownDailyMax) } : {} } : {};
-    const settings = { ...othersPart, ...ownPart };
+    const settings = {
+      isOn,
+      ...isOn ? { dailyMax: Number(dailyMax) } : {},
+      ...network.ownModes?.length > 0 ? { ownAnswersOn, ...ownAnswersOn ? { ownDailyMax: Number(ownDailyMax) } : {} } : {}
+    };
     const rises = (value, saved, advice) => Number(value) > saved && Number(value) > advice;
-    const asksOthers = isOn && NEEDS_CONSENT.has(network.mode) && (handleDirty || !network.isOn || rises(dailyMax, network.dailyMax, network.adviceDailyMax));
-    const asksOwn = ownAnswersOn && NEEDS_CONSENT.has(network.ownMode) && (handleDirty || !network.ownAnswersOn || rises(ownDailyMax, network.ownDailyMax, network.ownAdviceDailyMax));
-    const askToSave = () => askNoyau("settings", { ...settings, account: effectiveHandle }, asksOthers === asksOwn ? null : asksOwn ? othersPart : ownPart);
+    const asksOthers = isOn && needsConsent(network.mode) && (handleDirty || !network.isOn || rises(dailyMax, network.dailyMax, network.adviceDailyMax));
+    const asksOwn = ownAnswersOn && needsConsent(network.ownMode) && (handleDirty || !network.ownAnswersOn || rises(ownDailyMax, network.ownDailyMax, network.ownAdviceDailyMax));
+    const askToSave = () => askNoyau("settings", { ...settings, account: effectiveHandle }, leftToSave(network, { isOn, dailyMax, ownAnswersOn, ownDailyMax }));
     const save = () => {
       setNeedsConsent(false);
       if (isOn && !isDailyNumber(dailyMax) || ownAnswersOn && !isDailyNumber(ownDailyMax)) return setError("Enter a whole number, 1 or more.");
       if (asksOthers || asksOwn) return askToSave();
       if ((isOn || ownAnswersOn) && !effectiveHandle) return setError(`Choose or enter the ${network.label} account first.`);
-      return run(() => onUpdate(network.id, { ...settings, handle: effectiveHandle }));
+      return run(() => onUpdate(network.id, { ...settings, handle: effectiveClean }));
     };
-    const pickMode = (field, toggle) => (mode) => NEEDS_CONSENT.has(mode) ? askNoyau("settings", { [field]: mode, [toggle]: true, ...effectiveHandle ? { account: effectiveHandle } : {} }) : run(() => onUpdate(network.id, { [field]: mode }));
+    const pickMode = (field, toggle) => (mode) => needsConsent(mode) ? askNoyau("settings", { [field]: mode, [toggle]: true, ...effectiveHandle ? { account: effectiveHandle } : {} }) : run(() => onUpdate(network.id, { [field]: mode }));
     const needsApi = sender?.connected === false && (network.isOn && USES_API.has(network.mode) || network.ownAnswersOn && USES_API.has(network.ownMode));
     return /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "cmt-net-row", "data-testid": `cmt-net-${network.id}`, children: [
       /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "cmt-net-head", children: [
@@ -17992,7 +18015,7 @@ Rules:
         ),
         dirty && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("div", { className: "cmt-card-actions", children: /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Button, { kind: "primary", busy, onClick: save, children: "Save" }) })
       ] }),
-      error && (needsConsent ? /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "cmt-consent-notice", role: "alert", children: [
+      error && (needsConsent2 ? /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "cmt-consent-notice", role: "alert", children: [
         /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("p", { className: "field-error", children: error }),
         /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Button, { kind: "secondary", busy, onClick: askToSave, children: "Confirm in Noyau" })
       ] }) : /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("p", { className: "field-error", role: "alert", children: error }))

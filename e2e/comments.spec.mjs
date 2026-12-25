@@ -298,6 +298,40 @@ test("Comments tab: start, connect a network, automatic on, cancelled and off ag
   const allowed = await read("threads");
   expect([allowed.handle, allowed.ownAnswersOn, allowed.ownMode, Boolean(allowed.ownConsentAt), allowed.isOn]).toEqual(["atlas_threads", true, "auto", true, false]);
 
+  // One Save, two kinds: Noyau's window takes the automatic one with the number left there, the plugin saves the other one after it.
+  await social.noyau.api(context, "PUT", `/api/projects/${project.id}/comments/networks/threads`, { isOn: true, mode: "browserAuto", confirmRisk: true, ownAnswersOn: false });
+  await frame.getByRole("button", { name: "Refresh" }).click();
+  const others = frame.getByLabel("Threads comments on others' posts");
+  const own = frame.getByLabel("Threads answers under own posts");
+  const saveThreads = frame.getByTestId("cmt-net-threads").getByRole("button", { name: "Save" });
+  const allow = async (label, number) => {
+    await saveThreads.click();
+    await expect(dialog.getByRole("checkbox")).toHaveCount(1, { timeout: 15_000 });
+    await dialog.getByLabel(label).fill(number);
+    await dialog.getByRole("checkbox").check();
+    await dialog.getByRole("button", { name: "Allow" }).click();
+    await expect(dialog).toHaveCount(0);
+  };
+  const state = async () => { const { isOn, dailyMax, ownAnswersOn, ownDailyMax } = await read("threads"); return [isOn, dailyMax, ownAnswersOn, ownDailyMax]; };
+  await expect(others).toBeChecked();
+  await expect(own).not.toBeChecked();
+  await others.uncheck();
+  await own.check();
+  await allow("Most own-post answers per day", "5");
+  await expect.poll(state).toEqual([false, 2, true, 5]);
+  await expect(others).not.toBeChecked();
+  await own.uncheck();
+  await others.check();
+  await allow("Most comments per day", "1");
+  await expect.poll(state).toEqual([true, 1, false, 5]);
+  await choose("Threads comments mode", "Copy + open");
+  await expect(frame.getByTestId("cmt-mode-threads")).toContainText("Copy + open");
+  await frame.getByLabel("Threads daily comments quota").fill("7");
+  await own.check();
+  await allow("Most own-post answers per day", "4");
+  await expect.poll(state).toEqual([true, 7, true, 4]);
+  await expect(frame.getByLabel("Threads daily own-post answers quota")).toHaveValue("4");
+
   // The reply API is missing: the key is typed in Noyau, never in the plugin.
   await frame.getByTestId("cmt-no-api-threads").getByRole("button", { name: "Connect Threads API" }).click();
   await expect(dialog.getByLabel("Access token")).toBeVisible({ timeout: 15_000 });
