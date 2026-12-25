@@ -8,7 +8,7 @@ import { NetworkFilter, severalOf } from "./network-filter.jsx";
 import { NetworkMark } from "./network-tag.jsx";
 import { PostEditor } from "./post-editor.jsx";
 import { STATUS } from "./post-rules.js";
-import { Banner, Button, Empty, Icon, Segmented, Skeleton } from "./ui.jsx";
+import { Banner, Button, Icon, Segmented, Skeleton } from "./ui.jsx";
 
 const MODES = [{ value: "week", label: "Week" }, { value: "month", label: "Month" }, { value: "list", label: "List" }];
 const CELL_POSTS = 3;
@@ -153,7 +153,6 @@ export function Calendar({ project, refreshed, item, onOpen }) {
 
   const failed = error && <Banner action={<Button busy={syncing} onClick={() => load()}>Try again</Button>}>{error}</Banner>;
   if (!data) return failed || <div className="stack" aria-busy="true" aria-label="Reading the calendar"><Skeleton width="50%" height={32} /><Skeleton height={420} /></div>;
-  if (!data.accounts.length && !data.posts.length && !data.undated.length) return <>{failed}<Empty title="No accounts yet" action={<Button kind="primary" onClick={() => onOpen("accounts")}>Add accounts</Button>}>Add this project's social accounts to plan posts for them.</Empty></>;
   const all = [...data.posts, ...data.undated];
   const networks = [...new Map([...data.accounts.map((account) => [account.network, account.label]), ...all.flatMap((post) => post.targets.map((target) => [target.network, target.label]))]).entries()].map(([id, label]) => ({ id, label }));
   const active = [...networks, ...data.accounts].some(({ id }) => id === network) ? network : null;
@@ -170,9 +169,10 @@ export function Calendar({ project, refreshed, item, onOpen }) {
   return <div className="stack">
     {missing && <Banner action={<Button onClick={() => setMissing("")}>Close</Button>}>{missing}</Banner>}
     {failed}
-    {!data.connected && <Banner tone="warning" action={<Button onClick={() => onOpen("connections")}>Connect a service</Button>}>You can write drafts now. Connect a service to schedule them.</Banner>}
+    {!data.accounts.length ? <Banner tone="info" action={<Button onClick={() => onOpen("accounts")}>Add accounts</Button>}>Plan your posts now. They stay drafts until this project has a connected account.</Banner>
+      : !data.connected && <Banner tone="warning" action={<Button onClick={() => onOpen("connections")}>Connect a service</Button>}>You can write drafts now. Connect a service to schedule them.</Banner>}
     <div className="toolbar">
-      <NetworkFilter tagged networks={networks} accounts={data.accounts} value={active} onChange={(id) => setNetwork(active === id ? null : id)} />
+      {networks.length > 0 && <NetworkFilter tagged networks={networks} accounts={data.accounts} value={active} onChange={(id) => setNetwork(active === id ? null : id)} />}
       <Segmented label="View" options={MODES} value={mode} onChange={(value) => { setMode(value); put(selected, selected); }} />
     </div>
     <section className="panel" aria-label="Calendar">

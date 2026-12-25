@@ -1,6 +1,7 @@
 // The services that read figures and publish: connect, disconnect, and the accounts each one gives access to.
 import { useState } from "react";
 import { noyau, withQuery } from "./bridge.js";
+import { AgentKeyState, isUnderWay, useAgentKey } from "./agent-key.jsx";
 import { AgentsNotice } from "./agents-notice.jsx";
 import { at, count, list, plural, shortDate } from "./format.js";
 import { forget, usePage } from "./kept.js";
@@ -60,7 +61,9 @@ function Service({ service, project, projectOf, networks, alone, followed, onSta
   const { id, name, connected, connection, choices, accounts } = service;
   // The very first key of a service serves every project that does not choose, unless the user keeps it for this one.
   const first = !connected && !choices.length;
-  const form = mode || (alone && first ? FORMS.add : "");
+  const agent = useAgentKey(id, project, service.creates && !connected, () => run("agent", () => noyau.get(withQuery("/connections", { project }))));
+  const making = agent.available && !connected;
+  const form = mode || (alone && first && !making ? FORMS.add : "");
   const go = (next) => { setMode(next); setError(""); };
   const run = async (what, work) => {
     setBusy(what);
@@ -77,17 +80,22 @@ function Service({ service, project, projectOf, networks, alone, followed, onSta
   return <section className="panel" aria-label={name}>
     <header className="panel-head">
       <div><h2>{name}{connected && <span className="state" data-status="published">Connected</span>}</h2><p>{service.description}</p></div>
-      {form !== FORMS.add && form !== FORMS.replace && <div className="actions">{form === FORMS.leave
+      {form !== FORMS.add && form !== FORMS.replace && <div className={making ? "actions actions--wide" : "actions"}>{form === FORMS.leave
         ? <><Button onClick={() => go("")}>Keep</Button><Button kind="danger" busy={busy === "leave"} onClick={() => run("leave", () => noyau.delete(withQuery(`/connections/${connection.id}`, { project })))}>Delete the key</Button></>
         : connected ? <><Button onClick={() => go(FORMS.replace)}>Replace key</Button><Button onClick={() => go(FORMS.leave)}>Disconnect</Button></>
-          : <Button kind={first ? "primary" : "secondary"} onClick={() => go(FORMS.add)}>{first ? "Connect" : "Add a separate key"}</Button>}</div>}
+          : making ? <>
+            <Button onClick={() => go(FORMS.add)}>I already have a key</Button>
+            {!isUnderWay(agent) && <Button kind={first ? "primary" : "secondary"} busy={agent.busy || busy === "agent"} onClick={agent.start}>{agent.setup?.status === "failed" ? "Try again" : first ? `Connect ${name}` : "Create a separate key"}</Button>}
+          </>
+          : <Button kind={first ? "primary" : "secondary"} disabled={agent.asking} onClick={() => go(FORMS.add)}>{first ? "Connect" : "Add a separate key"}</Button>}</div>}
     </header>
     {optional(service, networks) && <p className="panel-body note">{optional(service, networks)}</p>}
     {form === FORMS.leave && (sharedWith.length > 0 || service.can.includes("publish")) && <p className="panel-body note">{[
       sharedWith.length > 0 && `${list(sharedWith.map(({ name: other }) => other))} ${sharedWith.length > 1 ? "use" : "uses"} this connection too and will lose it.`,
-      service.can.includes("publish") && `Posts already scheduled stay in ${name} and will still be published. Cancel them first if you do not want them.`,
+      service.can.includes("publish") && (service.holds ? "Posts already scheduled with this key will not be published: Social sends them itself, at their time." : `Posts already scheduled stay in ${name} and will still be published. Cancel them first if you do not want them.`),
     ].filter(Boolean).join(" ")}</p>}
-    {left.map((item) => <p key={item.id} className="panel-body note">{plural(item.count, "scheduled post")} of this project {item.count > 1 ? "stay" : "stays"} with {item.name} and will still be published from there.</p>)}
+    {left.map((item) => <p key={item.id} className="panel-body note">{item.lost ? `${plural(item.count, "scheduled post")} of this project will not be published: the key was deleted. Schedule ${item.count > 1 ? "them" : "it"} again once ${name} is connected.` : `${plural(item.count, "scheduled post")} of this project ${item.count > 1 ? "stay" : "stays"} with ${item.name} and will still be published from there.`}</p>)}
+    {making && form === "" && <AgentKeyState name={name} agent={agent} />}
     {(form === FORMS.add || form === FORMS.replace) && <KeyForm key={form} service={service} replace={form === FORMS.replace} first={first} busy={busy === "save"} error={error} onSave={saveKey} onCancel={mode ? () => go("") : null} />}
     {form === FORMS.name && <NameForm connection={connection} busy={busy === "save"} error={error} onSave={(next) => run("save", () => noyau.patch(`/connections/${connection.id}`, { name: next, project }))} onCancel={() => go("")} />}
     {(service.error || (error && ["", FORMS.leave].includes(form))) && <div className="panel-body"><Banner>{service.error || error}</Banner></div>}
@@ -99,7 +107,7 @@ function Service({ service, project, projectOf, networks, alone, followed, onSta
       <Button kind={connected ? "secondary" : "primary"} label={`Use for this project: ${item.name}`} busy={busy === item.id} disabled={Boolean(busy)} onClick={() => use(item.id)}>Use for this project</Button>
     </ConnectionRow>)}</ul>}
     {connected && service.byHandle && <p className="panel-body panel-body--first note">Reads the accounts of this project by their handle. There is nothing to link.</p>}
-    {accounts.length > 0 && <ul className="rows" aria-label={`Accounts in ${name}`}>{accounts.map((item) => <li key={item.id} className="row"><NetworkIcon network={item.network} size={18} /><div className="row-text"><strong>{at(item.handle.replace(/^@/, ""))}</strong><span>{[item.group, item.followers !== null && `${count(item.followers)} followers`, followed(item.id) && "In this project"].filter(Boolean).join(" · ") || item.name}</span>{item.lost && <span className="row-error">Reconnect this account in {name}</span>}</div></li>)}</ul>}
+    {accounts.length > 0 && <ul className="rows" aria-label={`Accounts in ${name}`}>{accounts.map((item) => <li key={item.id} className="row"><NetworkIcon network={item.network} size={18} /><div className="row-text"><strong>{item.handle ? at(item.handle.replace(/^@/, "")) : item.name}</strong><span>{[item.group, item.followers !== null && `${count(item.followers)} followers`, followed(item.id) && "In this project"].filter(Boolean).join(" · ") || item.name}</span>{item.lost && <span className="row-error">Reconnect this account in {name}</span>}</div></li>)}</ul>}
     <footer className="strip strip--wrap"><span>{[...service.can.map((ability) => ABILITIES[ability]), ...(service.can.length === 1 ? ["Read only"] : []), ...(service.paid ? ["Billed per read"] : [])].join("\u00a0· ")}</span>
       {connected ? <Button kind="ghost" onClick={() => onOpen("accounts")}>Choose this project's accounts</Button> : <Button kind="ghost" onClick={() => noyau.open(service.site).catch(() => {})}>Open {name}'s site</Button>}</footer>
   </section>;

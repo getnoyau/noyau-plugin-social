@@ -5,6 +5,7 @@ import { Audit } from "./audit.jsx";
 import { Brand } from "./brand.jsx";
 import { applyContext, noyau, withQuery } from "./bridge.js";
 import { Calendar } from "./calendar.jsx";
+import { Comments } from "./comments.jsx";
 import { Connections } from "./connections.jsx";
 import { usePage } from "./kept.js";
 import { linkOf } from "./link.js";
@@ -15,7 +16,7 @@ import { Trends } from "./trends.jsx";
 import { Banner, Button, Empty, Skeleton } from "./ui.jsx";
 import "./styles.css";
 
-const TABS = [["overview", "Overview"], ["calendar", "Calendar"], ["preview", "Preview"], ["brand", "Brand"], ["audit", "Audit"], ["trends", "Trends"], ["accounts", "Accounts"], ["connections", "Connections"]];
+const TABS = [["overview", "Overview"], ["calendar", "Calendar"], ["comments", "Comments"], ["preview", "Preview"], ["brand", "Brand"], ["audit", "Audit"], ["trends", "Trends"], ["accounts", "Accounts"], ["connections", "Connections"]];
 const POLL_MS = 1500;
 
 function Tabs({ value, onChange }) {
@@ -117,6 +118,7 @@ function App() {
     {refreshError && <Banner action={<Button busy={asking} onClick={refresh}>Try again</Button>}>{refreshError}</Banner>}
     {tab === "overview" && <Overview linked={linked} data={data} error={refreshError ? "" : error} busy={busy} filters={filters} refreshing={running} onRetry={() => load()} onOpen={open} onFilter={(change) => setFilters((before) => ({ ...before, ...change }))} />}
     {tab === "calendar" && <Calendar key={project} project={project} refreshed={refreshed} item={item?.project === project ? item : null} onOpen={open} />}
+    {tab === "comments" && <Comments key={project} project={project} refreshed={refreshed} />}
     {tab === "preview" && <ProfilePreview key={project} project={project} refreshed={refreshed} onOpen={open} />}
     {tab === "brand" && <Brand key={project} project={project} refreshed={refreshed} />}
     {tab === "audit" && <Audit key={project} project={project} refreshed={refreshed} onOpen={open} />}

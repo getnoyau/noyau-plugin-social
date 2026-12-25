@@ -26,7 +26,7 @@ export async function startFakeZernio({ port = Number(process.env.SOCIAL_ZERNIO_
   await exec("openssl", ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj", "/CN=127.0.0.1", "-addext", "subjectAltName=IP:127.0.0.1", "-keyout", key, "-out", cert]);
   const origin = `https://127.0.0.1:${port}`;
   // Pictures of the accounts and their posts, and the place where picked files go: all on this machine.
-  const state = { requests: [], media: `${origin}/temp`, storage: `${origin}/store`, picture: (seed) => `${origin}/pictures/${seed}.png` };
+  const state = { requests: [], media: `${origin}/temp`, storage: `${origin}/store`, linkedinHost: `${origin}/services/api.linkedin.com`, picture: (seed) => `${origin}/pictures/${seed}.png` };
   state.buffer = bufferState({ media: `${origin}/temp` });
   state.accounts = ACCOUNTS.map((account, index) => ({ ...account, profilePicture: state.picture(40 + index) }));
   const server = https.createServer({ key: await fs.readFile(key), cert: await fs.readFile(cert) }, async (request, response) => {
@@ -36,7 +36,7 @@ export async function startFakeZernio({ port = Number(process.env.SOCIAL_ZERNIO_
     const url = new URL(request.url, origin);
     if (/^\/(?:pictures|temp)\//.test(url.pathname)) { response.writeHead(200, { "content-type": "image/png" }).end(png(Number.parseInt(url.pathname.split("/").at(-1), 10) || 1)); return; }
     const [, host, rest] = /^\/services\/([\w.]+)(\/.*)$/.exec(url.pathname) || [];
-    if (host) { const { status, body } = answerService(new URL(`https://${host}${rest}${url.search}`), request.headers, state); response.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(body)); return; }
+    if (host) { const { status, body } = answerService(new URL(`https://${host}${rest}${url.search}`), request.headers, state, { method: request.method, body: sent }); response.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(body)); return; }
     const [, part, place] = /^\/buffer\/(api|uploads)(\/.*)$/.exec(url.pathname) || [];
     if (part) { const { status, body } = answerBuffer(new URL(`https://${part}.buffer.com${place}`), request.headers, state.buffer, place === "/uploads" ? sent : sent.toString("utf8")); response.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(body)); return; }
     const json = !url.pathname.startsWith("/store") && (request.headers["content-type"] || "application/json").startsWith("application/json");

@@ -41,10 +41,16 @@ export async function previewOf(file) {
   const node = document.createElement(video ? "video" : "img");
   try {
     if (video) {
-      Object.assign(node, { muted: true, playsInline: true, preload: "auto" });
+      Object.assign(node, { muted: true, playsInline: true, preload: "auto", tabIndex: -1 });
+      // WebKit only paints a video that is in the page.
+      node.setAttribute("aria-hidden", "true");
+      node.className = "video-reader";
+      document.body.append(node);
       const ready = event(node, "loadeddata");
       node.src = url;
       await ready;
+      // Only its sound can be read here, as for HEVC in most Chromium browsers.
+      if (!node.videoWidth) return null;
       // TikTok uses the first second as the cover.
       if (node.duration > 1.2) { const moved = event(node, "seeked"); node.currentTime = 1; await moved; }
     } else { const ready = event(node, "load"); node.src = url; await ready; }
@@ -57,5 +63,5 @@ export async function previewOf(file) {
     pen.drawImage(node, 0, 0, canvas.width, canvas.height);
     return canvas.toDataURL("image/jpeg", 0.75);
   } catch { return null; }
-  finally { if (video) node.removeAttribute("src"); URL.revokeObjectURL(url); }
+  finally { if (video) { node.removeAttribute("src"); node.remove(); } URL.revokeObjectURL(url); }
 }

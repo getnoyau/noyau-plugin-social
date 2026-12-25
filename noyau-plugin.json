@@ -2,14 +2,14 @@
   "manifestVersion": 1,
   "id": "noyau-social",
   "name": "Social",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Followers, publishing calendar and profile preview for the social accounts of each project. Only publishes the posts you schedule.",
   "author": {
     "name": "Noyau"
   },
   "license": "MIT",
   "homepage": "https://github.com/getnoyau/noyau-plugin-social",
-  "noyau": ">=0.360.0",
+  "noyau": ">=0.364.0",
   "availability": "members",
   "icon": "icon.svg",
   "categories": [
@@ -27,6 +27,8 @@
     "ai:complete",
     "ai:web",
     "files:device",
+    "projects:files",
+    "projects:comments",
     "media:thumbnail",
     "notifications",
     "voice:read",
@@ -38,6 +40,8 @@
     "network:api.twitterapis.com",
     "network:api.buffer.com",
     "network:uploads.buffer.com",
+    "network:api.linkedin.com",
+    "network:www.linkedin.com",
     "network:media.zernio.com",
     "network:*.r2.cloudflarestorage.com",
     "network:*.cdninstagram.com",
@@ -53,31 +57,36 @@
         "id": "zernio",
         "title": "Zernio",
         "route": "PUT /connections/zernio",
-        "field": "key"
+        "field": "key",
+        "create": "zernio"
       },
       {
         "id": "instagram",
         "title": "Instagram",
         "route": "PUT /connections/instagram",
-        "field": "key"
+        "field": "key",
+        "create": "instagram"
       },
       {
         "id": "facebook",
         "title": "Facebook",
         "route": "PUT /connections/facebook",
-        "field": "key"
+        "field": "key",
+        "create": "facebook"
       },
       {
         "id": "youtube",
         "title": "YouTube",
         "route": "PUT /connections/youtube",
-        "field": "key"
+        "field": "key",
+        "create": "youtube"
       },
       {
         "id": "x",
         "title": "X",
         "route": "PUT /connections/x",
-        "field": "key"
+        "field": "key",
+        "create": "x"
       },
       {
         "id": "twitterapis",
@@ -90,6 +99,13 @@
         "title": "Buffer",
         "route": "PUT /connections/buffer",
         "field": "key"
+      },
+      {
+        "id": "linkedin",
+        "title": "LinkedIn",
+        "route": "PUT /connections/linkedin",
+        "field": "key",
+        "create": "linkedin"
       }
     ],
     "views": [
@@ -181,6 +197,7 @@
             "brand",
             "audit",
             "trends",
+            "comments",
             "social accounts",
             "social connections"
           ],
@@ -192,6 +209,7 @@
               "brand",
               "audit",
               "trends",
+              "comments",
               "accounts",
               "connections"
             ],

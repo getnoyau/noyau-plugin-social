@@ -1,6 +1,7 @@
 // Social: figures and publishing calendar of each project's social accounts.
 import { definePlugin } from "@getnoyau/plugin-sdk";
 import { addAccounts, byNetwork, linkAccounts, listAccounts, proposals, removeAccount, updateAccount } from "./lib/accounts.js";
+import { commentsLog, commentsView, editCommentCard, openCommentCard, resumeCommentNetwork, sendCommentCard, setCommentsPaused, settleCommentCard, skipCommentCard, updateCommentNetwork } from "./lib/comments.js";
 import { readFile } from "./lib/agents.js";
 import { audit, auditJob, requestAudit } from "./lib/audit.js";
 import { designBibleImage, readDesignBible } from "./lib/design-bible.js";
@@ -9,7 +10,7 @@ import { connect, disconnect, rename, use } from "./lib/connections.js";
 import { coverage } from "./lib/coverage.js";
 import { dashboard } from "./lib/dashboard.js";
 import { runInsights } from "./lib/insights.js";
-import { addMedia } from "./lib/media.js";
+import { addMedia, addProjectFile, projectFiles, projectFileThumb } from "./lib/media.js";
 import { NETWORKS, NETWORK_IDS } from "./lib/networks.js";
 import { openProject } from "./lib/opening.js";
 import { calendar, cancelPost, createPost, deletePost, getPost, movePost, schedulePost, syncCalendar, updatePost } from "./lib/posts.js";
@@ -88,6 +89,10 @@ const routes = {
   "DELETE /posts/:id": ({ params, query }, ctx) => deletePost(ctx, params.id, query.project),
 
   "POST /media": ({ body }, ctx) => addMedia(ctx, body || {}),
+  // POST: a file name can hold what Noyau refuses in the address of a request.
+  "POST /project-files": ({ body }, ctx) => projectFiles(ctx, body || {}),
+  "POST /project-files/thumb": ({ body }, ctx) => projectFileThumb(ctx, body || {}),
+  "POST /project-files/choose": ({ body }, ctx) => addProjectFile(ctx, body || {}),
   "POST /thumbs": ({ body }, ctx) => thumbs(ctx, body || {}),
 
   "GET /profiles": ({ query }, ctx) => profiles(ctx, query),
@@ -131,6 +136,17 @@ const routes = {
   "PATCH /connections/:id": async ({ params, body }, ctx) => { await rename(ctx, params.id, body?.name); return services(ctx, body.project); },
   "DELETE /connections/:id": async ({ params, query }, ctx) => { await disconnect(ctx, params.id); return servicesChanged(ctx, query.project); },
   "PUT /connections/:id/use": async ({ params, body }, ctx) => { await use(ctx, params.id, body || {}); return servicesChanged(ctx, body.project); },
+
+  "GET /comments": ({ query }, ctx) => commentsView(ctx, query.project),
+  "GET /comments/log": ({ query }, ctx) => commentsLog(ctx, query.project, query),
+  "PUT /comments/networks/:network": ({ params, body }, ctx) => updateCommentNetwork(ctx, body?.project, params.network, body || {}),
+  "POST /comments/networks/:network/resume": ({ params, body }, ctx) => resumeCommentNetwork(ctx, body?.project, params.network),
+  "POST /comments/pause": ({ body }, ctx) => setCommentsPaused(ctx, body?.project, body?.paused === true),
+  "PATCH /comments/cards/:card": ({ params, body }, ctx) => editCommentCard(ctx, body?.project, params.card, body?.text),
+  "POST /comments/cards/:card/open": ({ params, body }, ctx) => openCommentCard(ctx, body?.project, params.card),
+  "POST /comments/cards/:card/send": ({ params, body }, ctx) => sendCommentCard(ctx, body?.project, params.card),
+  "POST /comments/cards/:card/outcome": ({ params, body }, ctx) => settleCommentCard(ctx, body?.project, params.card, body?.outcome),
+  "POST /comments/cards/:card/skip": ({ params, body }, ctx) => skipCommentCard(ctx, body?.project, params.card),
 };
 
 export default definePlugin({

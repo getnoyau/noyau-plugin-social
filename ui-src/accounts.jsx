@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AgentsNotice } from "./agents-notice.jsx";
 import { AgentInstructions } from "./agent-instructions.jsx";
+import { readsFigures } from "./abilities.js";
 import { noyau, withQuery } from "./bridge.js";
 import { readAccounts, readServices } from "./connections.jsx";
 import { ago, at, plural } from "./format.js";
@@ -47,7 +48,7 @@ function AccountForm({ project, account, networks, services, agents, onSaved, on
     <div className="form-grid">
       <Field label="Network">{(props) => <select {...props} value={network} onChange={(event) => { setNetwork(event.target.value); setLinks({}); setPrefer({}); }}>{networks.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}</select>}</Field>
       <Field label="Handle or profile link" error={error}>{(props) => <input {...props} type="text" value={handle} onChange={(event) => setHandle(event.target.value)} placeholder="@atlas" autoCapitalize="none" autoCorrect="off" spellCheck="false" />}</Field>
-      {usable.map((service) => { const options = optionsOf(service); return <Field key={service.id} label={`${service.name} account`} hint={options.length ? undefined : `No account of this network in ${service.name}`}>{(props) => <select {...props} value={linkIn(links, service) || ""} onChange={(event) => link(service, event.target.value)} disabled={!options.length}><option value="">Not linked</option>{options.map((item) => <option key={item.id} value={item.id}>{item.handle ? at(item.handle) : "Linked by handle"}{item.group ? ` · ${item.group}` : ""}</option>)}</select>}</Field>; })}
+      {usable.map((service) => { const options = optionsOf(service); return <Field key={service.id} label={`${service.name} account`} hint={options.length ? undefined : `No account of this network in ${service.name}`}>{(props) => <select {...props} value={linkIn(links, service) || ""} onChange={(event) => link(service, event.target.value)} disabled={!options.length}><option value="">Not linked</option>{options.map((item) => <option key={item.id} value={item.id}>{item.handle ? at(item.handle) : item.name || "Linked by handle"}{item.group ? ` · ${item.group}` : ""}</option>)}</select>}</Field>; })}
       {choices.map(({ use, label, able }) => <Field key={use} label={label}>{(props) => <select {...props} value={able.some(({ id }) => id === prefer[use]) ? prefer[use] : able[0].id} onChange={(event) => setPrefer((before) => ({ ...before, [use]: event.target.value }))}>{able.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}</select>}</Field>)}
     </div>
     {account?.status?.source === "agents" && agents?.source && <p className="note">Figures written by {agents.source}.</p>}
@@ -98,7 +99,7 @@ function AccountRow({ account, services, onEdit, onRemove }) {
   const { status } = account;
   const connected = services.filter((service) => service.connected && linkIn(account.links, service));
   const gone = services.filter((service) => !service.connected && Object.keys(account.links).some((id) => id.split(".")[0] === service.id));
-  const linked = connected.length ? `${connected.map(({ name, paid }) => `${name === account.label ? "Official API" : name}${paid ? ", billed per read" : ""}`).join(" and ")}${status?.partial ? ", some figures missing" : status?.code === "no-followers" ? ", no follower count" : ""}` : gone.length ? `${gone[0].name} not connected` : status?.source === "agents" ? "From your agents" : status?.note || "Public page";
+  const linked = connected.length ? `${connected.map((service) => `${service.name === account.label ? "Official API" : service.name}${service.paid ? ", billed per read" : ""}${readsFigures(service) ? "" : ", publishes only"}`).join(" and ")}${status?.partial ? ", some figures missing" : status?.code === "no-followers" ? ", no follower count" : ""}` : gone.length ? `${gone[0].name} not connected` : status?.source === "agents" ? "From your agents" : status?.note || "Public page";
   return <li className="row">
     <NetworkIcon network={account.network} size={18} />
     <div className="row-text"><strong>{at(account.handle)}</strong><span>{account.label} · {linked}</span>{status?.error && <span className="row-error">{status.error}</span>}</div>

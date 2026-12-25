@@ -20,6 +20,7 @@ const ICONS = {
   calendar: "M5 6h14v14H5zM5 10.5h14M9 3.5V7M15 3.5V7",
   image: "M4 5h16v14H4zM4 16l5-5 4 4 2.5-2.5L20 17M15 9.2v.01",
   video: "M4 6h11v12H4zM15 10.5l5-3v9l-5-3",
+  folder: "M3.5 6h6l2 2.5h9V19h-17z",
   link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
   album: "M8 8h12v12H8zM16 8V4H4v12h4",
   grid: "M4 4h16v16H4zM4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16",

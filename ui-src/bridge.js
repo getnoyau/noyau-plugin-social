@@ -9,7 +9,7 @@ window.addEventListener("message", (event) => {
   if (data?.type === "noyau:result" && pending.has(data.id)) {
     const { resolve, reject } = pending.get(data.id);
     pending.delete(data.id);
-    if (data.error) reject(Object.assign(new Error(data.error), { status: data.status }));
+    if (data.error) reject(Object.assign(new Error(data.error), { status: data.status, code: data.code }));
     else resolve(data.result);
   } else if (data?.type === "noyau:progress") pending.get(data.id)?.progress?.(data.progress);
   // Without an id: a notification was opened while this page was already shown.
@@ -20,6 +20,8 @@ window.addEventListener("message", (event) => {
 // A reply that never comes (Noyau restarting, a page replaced under it) must end in an error the page can retry.
 export const READ_MS = 30_000;
 export const WRITE_MS = 150_000;
+// The buttons of a service wait for this answer.
+const CONNECT_MS = 5000;
 export const TIMEOUT_TEXT = "Noyau did not answer. Try again in a moment.";
 const LIMITS = { "noyau:context": READ_MS, "noyau:item": READ_MS, "noyau:core": READ_MS };
 
@@ -46,15 +48,20 @@ const send = (method) => (path, body) => call("noyau:request", { path, method, .
 export const noyau = {
   context: () => call("noyau:context"),
   projects: async () => (await call("noyau:core", { op: "projects.list" })).projects,
+  // One image of a video of the project's files, drawn by Noyau. null when this browser cannot read it.
+  videoStill: async (projectId, name) => (await call("noyau:core", { op: "projects.videoStill", args: { projectId, name } })).still,
   download: (content, filename, mimeType) => call("noyau:download", { content, filename, mimeType }),
   // A photo or video picked on the device, handed to the plugin's server: { id, name, type, size }.
   upload: (file, progress) => call("noyau:upload", { file }, progress),
   // What a notification asked this page to show, once. null most of the time.
   item: () => call("noyau:item"),
+  // The key of a service, created by an agent once Noyau has asked: { available, setup: { status, error } or null }. "start" lasts as long as Noyau's dialog.
+  connect: (op, service, project) => call("noyau:connect", { op, service, project }, undefined, op === "status" ? CONNECT_MS : null),
   // Tells Noyau which voice link this page followed and what it shows now: only then does the assistant say it is open.
   opened: (link, showing) => call("noyau:opened", { link, showing }, undefined, READ_MS),
   onItem: (open) => { openers.add(open); return () => openers.delete(open); },
   open: (url) => call("noyau:open", { url }),
+  openPlaybook: (playbook, project) => call("noyau:navigate", { view: "playbooks", playbook, project }),
   get: send("GET"), post: send("POST"), put: send("PUT"), patch: send("PATCH"), delete: send("DELETE"),
 };
 

@@ -32,7 +32,7 @@ function Month({ value, onPick, onClose }) {
   </div>;
 }
 
-export function DateTime({ date, time, error, onChange }) {
+export function DateTime({ date, time, error, note, onChange }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef(null);
   const [hour, minute] = time.split(":");
@@ -50,6 +50,7 @@ export function DateTime({ date, time, error, onChange }) {
         </div>
       </div>
     </div>
+    {note && <p className="field-hint">{note}</p>}
     {open && <Month value={date} onClose={close} onPick={(day) => { onChange({ date: day }); close(); }} />}
   </div>;
 }
