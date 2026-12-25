@@ -17641,6 +17641,8 @@ Rules:
   var import_react21 = __toESM(require_react(), 1);
   var import_jsx_runtime23 = __toESM(require_jsx_runtime(), 1);
   var OTHER_ACCOUNT = "__other__";
+  var TYPED_ONLY = /* @__PURE__ */ new Set(["reddit"]);
+  var handleExample = (network) => network.id === "reddit" ? "u/username" : `@${network.label.toLowerCase()} handle`;
   var cleanHandle = (networkId, value) => {
     let text = String(value || "").trim().replace(/^@/, "");
     if (networkId === "reddit") text = text.replace(/^u\//i, "");
@@ -17833,7 +17835,8 @@ Rules:
     const effectiveHandle = choice === OTHER_ACCOUNT ? customHandle.trim() : choice;
     const savedClean = cleanHandle(network.id, network.handle || "");
     const effectiveClean = cleanHandle(network.id, effectiveHandle);
-    const handleDirty = (isOn || ownAnswersOn || Boolean(savedClean)) && effectiveClean.toLowerCase() !== savedClean.toLowerCase() && (Boolean(effectiveClean) || Boolean(savedClean));
+    const isTyped = choice === OTHER_ACCOUNT && Boolean(effectiveClean);
+    const handleDirty = (isOn || ownAnswersOn || Boolean(savedClean) || isTyped) && effectiveClean.toLowerCase() !== savedClean.toLowerCase() && (Boolean(effectiveClean) || Boolean(savedClean));
     const dirty = handleDirty || isOn !== Boolean(network.isOn) || Number(dailyMax) !== Number(network.dailyMax) || ownAnswersOn !== Boolean(network.ownAnswersOn) || network.ownModes?.length > 0 && Number(ownDailyMax) !== Number(network.ownDailyMax ?? 20);
     const pickerOptions = (0, import_react21.useMemo)(() => {
       const opts = [];
@@ -17906,7 +17909,7 @@ Rules:
           "input",
           {
             type: "text",
-            placeholder: `@${network.label.toLowerCase()} handle`,
+            placeholder: handleExample(network),
             "aria-label": `${network.label} other account`,
             value: customHandle,
             onChange: (e) => {
@@ -17921,12 +17924,12 @@ Rules:
           network.label,
           " account found for this project yet."
         ] }),
-        onOpen && network.id !== "reddit" && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Button, { size: "sm", onClick: () => onOpen("accounts"), children: "Add in Accounts" }),
-        (isOn || ownAnswersOn) && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("div", { className: "cmt-handle-row", children: /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
+        onOpen && !TYPED_ONLY.has(network.id) && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Button, { size: "sm", onClick: () => onOpen("accounts"), children: "Add in Accounts" }),
+        (isOn || ownAnswersOn || TYPED_ONLY.has(network.id)) && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("div", { className: "cmt-handle-row", children: /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
           "input",
           {
             type: "text",
-            placeholder: `@${network.label.toLowerCase()} handle`,
+            placeholder: handleExample(network),
             "aria-label": `${network.label} account`,
             value: customHandle,
             onChange: (e) => {

@@ -5,6 +5,9 @@ import { Banner, Button, Empty, Icon, Skeleton } from "./ui.jsx";
 import "./comments.css";
 
 const OTHER_ACCOUNT = "__other__";
+// Social's Accounts tab does not hold these: their account is typed on the row itself.
+const TYPED_ONLY = new Set(["reddit"]);
+const handleExample = (network) => (network.id === "reddit" ? "u/username" : `@${network.label.toLowerCase()} handle`);
 
 const cleanHandle = (networkId, value) => {
   let text = String(value || "").trim().replace(/^@/, "");
@@ -202,7 +205,8 @@ function NetworkQuotaRow({ project, network, sender, candidates = [], onOpen, on
   const effectiveHandle = choice === OTHER_ACCOUNT ? customHandle.trim() : choice;
   const savedClean = cleanHandle(network.id, network.handle || "");
   const effectiveClean = cleanHandle(network.id, effectiveHandle);
-  const handleDirty = (isOn || ownAnswersOn || Boolean(savedClean))
+  const isTyped = choice === OTHER_ACCOUNT && Boolean(effectiveClean);
+  const handleDirty = (isOn || ownAnswersOn || Boolean(savedClean) || isTyped)
     && effectiveClean.toLowerCase() !== savedClean.toLowerCase()
     && (Boolean(effectiveClean) || Boolean(savedClean));
 
@@ -231,20 +235,22 @@ function NetworkQuotaRow({ project, network, sender, candidates = [], onOpen, on
       setNeedsConsent(failure.code === "consentInNoyau");
     } finally { setBusy(false); }
   };
-  const askNoyau = (op, change) => run(async () => {
+  const askNoyau = (op, change, rest = null) => run(async () => {
     const { confirmed } = await noyau.comments({ op, project, network: network.id, ...(change ? { change } : {}) });
-    if (confirmed) await onConfirmed();
+    if (!confirmed) return;
+    // Noyau's window saves only the part it shows. The other part needs no consent: it is saved from here.
+    if (rest) await onUpdate(network.id, rest);
+    await onConfirmed();
   });
 
-  const settings = {
-    isOn,
-    ...(isOn ? { dailyMax: Number(dailyMax) } : {}),
-    ...(network.ownModes?.length > 0 ? { ownAnswersOn, ...(ownAnswersOn ? { ownDailyMax: Number(ownDailyMax) } : {}) } : {}),
-  };
-  const askToSave = () => askNoyau("settings", { ...settings, account: effectiveHandle });
+  const othersPart = { isOn, ...(isOn ? { dailyMax: Number(dailyMax) } : {}) };
+  const ownPart = network.ownModes?.length > 0 ? { ownAnswersOn, ...(ownAnswersOn ? { ownDailyMax: Number(ownDailyMax) } : {}) } : {};
+  const settings = { ...othersPart, ...ownPart };
   const rises = (value, saved, advice) => Number(value) > saved && Number(value) > advice;
   const asksOthers = isOn && NEEDS_CONSENT.has(network.mode) && (handleDirty || !network.isOn || rises(dailyMax, network.dailyMax, network.adviceDailyMax));
   const asksOwn = ownAnswersOn && NEEDS_CONSENT.has(network.ownMode) && (handleDirty || !network.ownAnswersOn || rises(ownDailyMax, network.ownDailyMax, network.ownAdviceDailyMax));
+
+  const askToSave = () => askNoyau("settings", { ...settings, account: effectiveHandle }, asksOthers === asksOwn ? null : asksOwn ? othersPart : ownPart);
 
   const save = () => {
     setNeedsConsent(false);
@@ -288,7 +294,7 @@ function NetworkQuotaRow({ project, network, sender, candidates = [], onOpen, on
             <div className="cmt-handle-row">
               <input
                 type="text"
-                placeholder={`@${network.label.toLowerCase()} handle`}
+                placeholder={handleExample(network)}
                 aria-label={`${network.label} other account`}
                 value={customHandle}
                 onChange={(e) => { setCustomHandle(e.target.value); setError(""); }}
@@ -299,14 +305,14 @@ function NetworkQuotaRow({ project, network, sender, candidates = [], onOpen, on
       ) : (
         <div className="cmt-account-empty" data-testid={`cmt-account-empty-${network.id}`}>
           <span>No {network.label} account found for this project yet.</span>
-          {onOpen && network.id !== "reddit" && (
+          {onOpen && !TYPED_ONLY.has(network.id) && (
             <Button size="sm" onClick={() => onOpen("accounts")}>Add in Accounts</Button>
           )}
-          {(isOn || ownAnswersOn) && (
+          {(isOn || ownAnswersOn || TYPED_ONLY.has(network.id)) && (
             <div className="cmt-handle-row">
               <input
                 type="text"
-                placeholder={`@${network.label.toLowerCase()} handle`}
+                placeholder={handleExample(network)}
                 aria-label={`${network.label} account`}
                 value={customHandle}
                 onChange={(e) => { setCustomHandle(e.target.value); setError(""); }}

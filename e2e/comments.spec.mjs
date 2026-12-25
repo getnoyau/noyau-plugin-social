@@ -143,6 +143,18 @@ test("Comments tab: accounts, modes shown, sending card without actions, daily n
   await frame.getByRole("tab", { name: "Comments" }).click();
   await expect(frame.getByTestId("social-comments-tab")).toBeVisible();
 
+  // - None (Reddit, which Social's Accounts tab does not hold): typed on the row and saved, while the network stays OFF.
+  const reddit = frame.getByTestId("cmt-net-reddit");
+  await expect(reddit).toContainText("No Reddit account found");
+  await expect(reddit.getByRole("button", { name: "Add in Accounts" })).toHaveCount(0);
+  await expect(reddit.getByRole("button", { name: "Save" })).toHaveCount(0);
+  await reddit.getByRole("textbox", { name: "Reddit account" }).fill("u/atlas_dev");
+  await reddit.getByRole("button", { name: "Save" }).click();
+  await expect(reddit.getByRole("combobox", { name: "Reddit account" })).toContainText("u/atlas_dev · Saved");
+  await expect(frame.getByLabel("Reddit comments on others' posts")).not.toBeChecked();
+  const redditSaved = (await social.noyau.api(context, "GET", `/api/projects/${social.project.id}/comments`)).networks.find((network) => network.id === "reddit");
+  expect([redditSaved.handle, redditSaved.isOn, redditSaved.ownAnswersOn]).toEqual(["atlas_dev", false, false]);
+
   // Card in status "sending" shows "Sending…" and NO action buttons (no Send / Edit / Skip / Open and publish).
   const sendingCard = frame.locator(".cmt-card").filter({ hasText: "Keeping daily devlogs" });
   await expect(sendingCard).toContainText("Sending…");
@@ -201,6 +213,19 @@ test("Comments tab: accounts, modes shown, sending card without actions, daily n
   await expect(dialog).toHaveCount(0);
   const saved = await social.noyau.api(context, "GET", `/api/projects/${social.project.id}/comments`);
   expect(saved.networks.find((network) => network.id === "facebook").ownAnswersOn).toBe(false);
+  // Noyau's window shows and saves the answers only; the manual comments ticked with them are saved too, by the plugin.
+  await frame.getByLabel("Facebook comments on others' posts").check();
+  await frame.getByTestId("cmt-net-facebook").getByRole("button", { name: "Save" }).click();
+  await expect(dialog.getByRole("checkbox")).toHaveCount(1, { timeout: 15_000 });
+  await expect(dialog.getByLabel("Most comments per day")).toHaveCount(0);
+  await dialog.getByRole("checkbox").check();
+  await dialog.getByRole("button", { name: "Allow" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(async () => {
+    const { networks } = await social.noyau.api(context, "GET", `/api/projects/${social.project.id}/comments`);
+    const { isOn, mode, ownAnswersOn, ownMode } = networks.find((network) => network.id === "facebook");
+    return [isOn, mode, ownAnswersOn, ownMode];
+  }).toEqual([true, "copy", true, "auto"]);
 
   expect(errors).toEqual([]);
   await context.close();
@@ -291,6 +316,7 @@ test("Comments tab: start, connect a network, automatic on, cancelled and off ag
   await expect(dialog).not.toContainText("You won");
   await expect(dialog).not.toContainText("stranger");
   await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toHaveCount(0);
   expect((await read("threads")).ownMode).toBe("copy");
   expect(errors).toEqual([]);
   await context.close();
