@@ -264,7 +264,7 @@ Follow: t.me/pianonews, @rival.bsky.social, magazine.example
 ### Channel trends
 
 1. **Niche**: the AI reads the project's brand documents, the site they name, its accounts and their recent posts, and writes one sentence. You can correct it; yours is kept until you clear it.
-2. **Each network** the project has accounts on: the AI searches public pages (articles, public trend reports, public posts) with Noyau's web search, never signed in, for sources of the last 120 days. It gives up to 3 formats of the whole network and up to 3 of the niche.
+2. **Each network** the project has accounts on: the AI searches public pages (articles, public trend reports, public posts) with Noyau's web search, never signed in, for sources of the last 120 days. It gives up to 3 formats of the whole network and up to 3 of the niche. **AI used for research** chooses which AI searches, for the button and the weekly run of the project: Codex by default, or Claude, among those connected to this Noyau. Neither can do anything but search and read public pages. When the chosen one has no quota left, the other searches, and each card says which one did. Antigravity is not offered: it cannot be limited to web search. Without this choice in Noyau (0.364 and before), Claude searches.
 3. **Checked here**: every source is read again by this plugin. A finding is kept only with at least one source that answers and shows a date; a post on the network itself, which its site does not let robots read, is kept as an example next to it and marked as not read. A network that cannot be read publicly says so on its card.
 4. **Kept**: findings stay with their date. A network that fails keeps what the last search found.
 
