@@ -25,9 +25,9 @@
     mod
   ));
 
-  // ../../getnoyau/noyau-plugin-social/node_modules/react/cjs/react.production.js
+  // node_modules/react/cjs/react.production.js
   var require_react_production = __commonJS({
-    "../../getnoyau/noyau-plugin-social/node_modules/react/cjs/react.production.js"(exports) {
+    "node_modules/react/cjs/react.production.js"(exports) {
       "use strict";
       /**
        * @license React
@@ -486,9 +486,9 @@
     }
   });
 
-  // ../../getnoyau/noyau-plugin-social/node_modules/react/index.js
+  // node_modules/react/index.js
   var require_react = __commonJS({
-    "../../getnoyau/noyau-plugin-social/node_modules/react/index.js"(exports, module) {
+    "node_modules/react/index.js"(exports, module) {
       "use strict";
       if (true) {
         module.exports = require_react_production();
@@ -498,9 +498,9 @@
     }
   });
 
-  // ../../getnoyau/noyau-plugin-social/node_modules/scheduler/cjs/scheduler.production.js
+  // node_modules/scheduler/cjs/scheduler.production.js
   var require_scheduler_production = __commonJS({
-    "../../getnoyau/noyau-plugin-social/node_modules/scheduler/cjs/scheduler.production.js"(exports) {
+    "node_modules/scheduler/cjs/scheduler.production.js"(exports) {
       "use strict";
       /**
        * @license React
@@ -780,9 +780,9 @@
     }
   });
 
-  // ../../getnoyau/noyau-plugin-social/node_modules/scheduler/index.js
+  // node_modules/scheduler/index.js
   var require_scheduler = __commonJS({
-    "../../getnoyau/noyau-plugin-social/node_modules/scheduler/index.js"(exports, module) {
+    "node_modules/scheduler/index.js"(exports, module) {
       "use strict";
       if (true) {
         module.exports = require_scheduler_production();
@@ -792,9 +792,9 @@
     }
   });
 
-  // ../../getnoyau/noyau-plugin-social/node_modules/react-dom/cjs/react-dom.production.js
+  // node_modules/react-dom/cjs/react-dom.production.js
   var require_react_dom_production = __commonJS({
-    "../../getnoyau/noyau-plugin-social/node_modules/react-dom/cjs/react-dom.production.js"(exports) {
+    "node_modules/react-dom/cjs/react-dom.production.js"(exports) {
       "use strict";
       /**
        * @license React
@@ -958,9 +958,9 @@
     }
   });
 
-  // ../../getnoyau/noyau-plugin-social/node_modules/react-dom/index.js
+  // node_modules/react-dom/index.js
   var require_react_dom = __commonJS({
-    "../../getnoyau/noyau-plugin-social/node_modules/react-dom/index.js"(exports, module) {
+    "node_modules/react-dom/index.js"(exports, module) {
       "use strict";
       function checkDCE() {
         if (typeof __REACT_DEVTOOLS_GLOBAL_HOOK__ === "undefined" || typeof __REACT_DEVTOOLS_GLOBAL_HOOK__.checkDCE !== "function") {
@@ -984,9 +984,9 @@
     }
   });
 
-  // ../../getnoyau/noyau-plugin-social/node_modules/react-dom/cjs/react-dom-client.production.js
+  // node_modules/react-dom/cjs/react-dom-client.production.js
   var require_react_dom_client_production = __commonJS({
-    "../../getnoyau/noyau-plugin-social/node_modules/react-dom/cjs/react-dom-client.production.js"(exports) {
+    "node_modules/react-dom/cjs/react-dom-client.production.js"(exports) {
       "use strict";
       /**
        * @license React
@@ -14539,9 +14539,9 @@
     }
   });
 
-  // ../../getnoyau/noyau-plugin-social/node_modules/react-dom/client.js
+  // node_modules/react-dom/client.js
   var require_client = __commonJS({
-    "../../getnoyau/noyau-plugin-social/node_modules/react-dom/client.js"(exports, module) {
+    "node_modules/react-dom/client.js"(exports, module) {
       "use strict";
       function checkDCE() {
         if (typeof __REACT_DEVTOOLS_GLOBAL_HOOK__ === "undefined" || typeof __REACT_DEVTOOLS_GLOBAL_HOOK__.checkDCE !== "function") {
@@ -14565,9 +14565,9 @@
     }
   });
 
-  // ../../getnoyau/noyau-plugin-social/node_modules/react/cjs/react-jsx-runtime.production.js
+  // node_modules/react/cjs/react-jsx-runtime.production.js
   var require_react_jsx_runtime_production = __commonJS({
-    "../../getnoyau/noyau-plugin-social/node_modules/react/cjs/react-jsx-runtime.production.js"(exports) {
+    "node_modules/react/cjs/react-jsx-runtime.production.js"(exports) {
       "use strict";
       /**
        * @license React
@@ -14604,9 +14604,9 @@
     }
   });
 
-  // ../../getnoyau/noyau-plugin-social/node_modules/react/jsx-runtime.js
+  // node_modules/react/jsx-runtime.js
   var require_jsx_runtime = __commonJS({
-    "../../getnoyau/noyau-plugin-social/node_modules/react/jsx-runtime.js"(exports, module) {
+    "node_modules/react/jsx-runtime.js"(exports, module) {
       "use strict";
       if (true) {
         module.exports = require_react_jsx_runtime_production();
@@ -17859,19 +17859,19 @@ Rules:
         setBusy(false);
       }
     };
-    const askNoyau = (op, change) => run(async () => {
+    const askNoyau = (op, change, rest = null) => run(async () => {
       const { confirmed } = await noyau.comments({ op, project, network: network.id, ...change ? { change } : {} });
-      if (confirmed) await onConfirmed();
+      if (!confirmed) return;
+      if (rest) await onUpdate(network.id, rest);
+      await onConfirmed();
     });
-    const settings = {
-      isOn,
-      ...isOn ? { dailyMax: Number(dailyMax) } : {},
-      ...network.ownModes?.length > 0 ? { ownAnswersOn, ...ownAnswersOn ? { ownDailyMax: Number(ownDailyMax) } : {} } : {}
-    };
-    const askToSave = () => askNoyau("settings", { ...settings, account: effectiveHandle });
+    const othersPart = { isOn, ...isOn ? { dailyMax: Number(dailyMax) } : {} };
+    const ownPart = network.ownModes?.length > 0 ? { ownAnswersOn, ...ownAnswersOn ? { ownDailyMax: Number(ownDailyMax) } : {} } : {};
+    const settings = { ...othersPart, ...ownPart };
     const rises = (value, saved, advice) => Number(value) > saved && Number(value) > advice;
     const asksOthers = isOn && NEEDS_CONSENT.has(network.mode) && (handleDirty || !network.isOn || rises(dailyMax, network.dailyMax, network.adviceDailyMax));
     const asksOwn = ownAnswersOn && NEEDS_CONSENT.has(network.ownMode) && (handleDirty || !network.ownAnswersOn || rises(ownDailyMax, network.ownDailyMax, network.ownAdviceDailyMax));
+    const askToSave = () => askNoyau("settings", { ...settings, account: effectiveHandle }, asksOthers === asksOwn ? null : asksOwn ? othersPart : ownPart);
     const save = () => {
       setNeedsConsent(false);
       if (isOn && !isDailyNumber(dailyMax) || ownAnswersOn && !isDailyNumber(ownDailyMax)) return setError("Enter a whole number, 1 or more.");
