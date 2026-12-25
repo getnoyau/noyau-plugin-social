@@ -1128,6 +1128,7 @@ a.outside:hover > span {
 }
 .cmt-quota-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--s2);
@@ -1140,6 +1141,32 @@ a.outside:hover > span {
   font-weight: var(--medium);
   cursor: pointer;
   min-width: 0;
+}
+.cmt-consent-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  padding: var(--s2) var(--s3);
+  border: 1px solid color-mix(in srgb, var(--bad) 40%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--bad) 8%, transparent);
+}
+.cmt-consent-notice .field-error {
+  margin: 0;
+  flex: 1 1 200px;
+}
+.cmt-history-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  padding: var(--s3) var(--s4);
+  border-top: 1px solid var(--hairline);
+  font-size: var(--xs);
+  color: var(--muted);
 }
 .cmt-quota-input-row {
   display: flex;

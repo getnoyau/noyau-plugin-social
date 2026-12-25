@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { commentsView, editCommentCard, openCommentCard, sendCommentCard, setCommentsPaused, settleCommentCard, skipCommentCard, updateCommentNetwork } from "../lib/comments.js";
+import { commentsLog, commentsView, editCommentCard, openCommentCard, sendCommentCard, setCommentsPaused, settleCommentCard, skipCommentCard, updateCommentNetwork } from "../lib/comments.js";
 
 function makeFakeCtx(initial = {}) {
   const state = {
@@ -23,9 +23,15 @@ function makeFakeCtx(initial = {}) {
     noyau: {
       comments: {
         view: async ({ projectId }) => { calls.push(["view", projectId]); return { runStatus: state.runStatus, networks: state.networks, queue: state.queue }; },
-        log: async ({ projectId }) => { calls.push(["log", projectId]); return { total: state.log.length, items: state.log }; },
+        log: async ({ projectId, offset = 0, limit = 100 }) => {
+          calls.push(["log", projectId, offset, limit]);
+          return { total: state.log.length, items: state.log.slice(offset, offset + limit) };
+        },
         setNetwork: async ({ projectId, network, ...body }) => {
           calls.push(["setNetwork", projectId, network, body]);
+          if (state.refuseConsent) {
+            throw Object.assign(new Error("Open Useful comments in Noyau to confirm consent."), { statusCode: 403, code: "consentInNoyau" });
+          }
           const net = state.networks.find((n) => n.id === network);
           Object.assign(net, body);
           return state;
@@ -109,4 +115,47 @@ test("comments bridge reads view + log, updates quotas, toggles pause, edits, op
   const skipped = await skipCommentCard(skipFixture.ctx, "project-a-111111", "cc_000000000002");
   assert.equal(skipped.log[0].status, "skipped");
   assert.ok(calls.length > 0);
+});
+
+test("updateCommentNetwork strips consent/risk flags and propagates consentInNoyau error", async () => {
+  const { ctx, calls } = makeFakeCtx();
+  await updateCommentNetwork(ctx, "project-a-111111", "youtube", {
+    project: "project-a-111111",
+    isOn: true,
+    confirmRisk: true,
+    confirmConsent: true,
+    confirmOwnConsent: true,
+  });
+  const setCall = calls.find(([name]) => name === "setNetwork");
+  assert.deepEqual(setCall[3], { isOn: true });
+
+  const blocked = makeFakeCtx({ refuseConsent: true });
+  await assert.rejects(
+    updateCommentNetwork(blocked.ctx, "project-a-111111", "youtube", { ownAnswersOn: true }),
+    (error) => error.statusCode === 403 && error.code === "consentInNoyau",
+  );
+});
+
+test("commentsView and commentsLog paginate accurately when history has more than 100 entries", async () => {
+  const many = Array.from({ length: 115 }, (_, index) => ({
+    id: `cc_${String(index).padStart(12, "0")}`,
+    network: "youtube",
+    account: "acme",
+    mode: "copy",
+    status: "skipped",
+    title: `Video ${index}`,
+    url: `https://www.youtube.com/watch?v=v${index}`,
+    text: `Comment ${index}`,
+    decidedAt: Date.now() - index * 1000,
+    decidedBy: "Owner",
+  }));
+  const { ctx } = makeFakeCtx({ log: many });
+  const first = await commentsView(ctx, "project-a-111111");
+  assert.equal(first.log.length, 100);
+  assert.equal(first.logTotal, 115);
+
+  const rest = await commentsLog(ctx, "project-a-111111", { offset: 100, limit: 100 });
+  assert.equal(rest.total, 115);
+  assert.equal(rest.items.length, 15);
+  assert.equal(rest.items[0].id, many[100].id);
 });

@@ -9,7 +9,7 @@ window.addEventListener("message", (event) => {
   if (data?.type === "noyau:result" && pending.has(data.id)) {
     const { resolve, reject } = pending.get(data.id);
     pending.delete(data.id);
-    if (data.error) reject(Object.assign(new Error(data.error), { status: data.status }));
+    if (data.error) reject(Object.assign(new Error(data.error), { status: data.status, code: data.code }));
     else resolve(data.result);
   } else if (data?.type === "noyau:progress") pending.get(data.id)?.progress?.(data.progress);
   // Without an id: a notification was opened while this page was already shown.
@@ -61,6 +61,7 @@ export const noyau = {
   opened: (link, showing) => call("noyau:opened", { link, showing }, undefined, READ_MS),
   onItem: (open) => { openers.add(open); return () => openers.delete(open); },
   open: (url) => call("noyau:open", { url }),
+  openPlaybook: (playbook, project) => call("noyau:navigate", { view: "playbooks", playbook, project }),
   get: send("GET"), post: send("POST"), put: send("PUT"), patch: send("PATCH"), delete: send("DELETE"),
 };
 

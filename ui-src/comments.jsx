@@ -12,6 +12,21 @@ const MODE_LABELS = {
   browserAuto: "Auto in browser",
 };
 
+function modeBadge(mode) {
+  const value = mode || "copy";
+  if (value === "auto") return { label: "Automatic · sends alone", warn: true };
+  if (value === "browserAuto") return { label: "Auto in browser · sends alone", warn: true };
+  return { label: MODE_LABELS[value] || value, warn: false };
+}
+
+function isConsentError(failure) {
+  if (!failure) return false;
+  return failure.code === "consentInNoyau"
+    || failure.code === "consentNotConfirmed"
+    || failure.code === "riskNotConfirmed"
+    || /confirm consent|confirm the risk warning|open useful comments in noyau/i.test(failure.message || "");
+}
+
 const STATUS_META = {
   sent: { label: "Sent", tone: "good" },
   skipped: { label: "Skipped", tone: "" },
@@ -29,7 +44,7 @@ function formatDate(ms) {
   } catch { return new Date(ms).toISOString().slice(0, 16).replace("T", " "); }
 }
 
-function NetworkQuotaRow({ network, onUpdate, onResume }) {
+function NetworkQuotaRow({ project, network, onUpdate, onResume }) {
   const [handle, setHandle] = useState(network.handle || "");
   const [isOn, setIsOn] = useState(Boolean(network.isOn));
   const [dailyMax, setDailyMax] = useState(String(network.dailyMax ?? 2));
@@ -37,6 +52,7 @@ function NetworkQuotaRow({ network, onUpdate, onResume }) {
   const [ownDailyMax, setOwnDailyMax] = useState(String(network.ownDailyMax ?? 20));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [needsConsent, setNeedsConsent] = useState(false);
 
   useEffect(() => {
     setHandle(network.handle || "");
@@ -54,6 +70,7 @@ function NetworkQuotaRow({ network, onUpdate, onResume }) {
 
   const save = async () => {
     setError("");
+    setNeedsConsent(false);
     const parsedMax = Number(dailyMax);
     const parsedOwn = Number(ownDailyMax);
     if ((isOn || ownAnswersOn) && !handle.trim()) return setError(`Enter the ${network.label} account handle first.`);
@@ -74,18 +91,20 @@ function NetworkQuotaRow({ network, onUpdate, onResume }) {
       });
     } catch (failure) {
       setError(failure.message);
+      setNeedsConsent(isConsentError(failure));
     } finally {
       setBusy(false);
     }
   };
 
   const ownCeiling = network.ownHighestDailyMax || 50;
+  const commentsMode = modeBadge(network.mode);
+  const ownModeInfo = modeBadge(network.ownMode);
   return <div className="cmt-net-row" data-testid={`cmt-net-${network.id}`}>
     <div className="cmt-net-head">
       <div className="cmt-net-title">
         <span>{network.label}</span>
         {network.handle && <span className="cmt-net-handle">@{network.handle}</span>}
-        {network.isOn && <span className="cmt-badge">{MODE_LABELS[network.mode] || network.mode}</span>}
         {network.blocked && <span className="cmt-badge cmt-badge--warn">Paused</span>}
       </div>
       <div className="cmt-net-counts">
@@ -106,6 +125,7 @@ function NetworkQuotaRow({ network, onUpdate, onResume }) {
             <input type="checkbox" checked={isOn} aria-label={`${network.label} comments on others' posts`} onChange={(e) => setIsOn(e.target.checked)} />
             <span>Comments on others&apos; posts</span>
           </label>
+          <span className={`cmt-badge${commentsMode.warn ? " cmt-badge--warn" : ""}`} data-testid={`cmt-mode-${network.id}`}>{commentsMode.label}</span>
         </div>
         <div className="cmt-quota-input-row">
           <input
@@ -128,6 +148,7 @@ function NetworkQuotaRow({ network, onUpdate, onResume }) {
             <input type="checkbox" checked={ownAnswersOn} aria-label={`${network.label} answers under own posts`} onChange={(e) => setOwnAnswersOn(e.target.checked)} />
             <span>Answers under own posts</span>
           </label>
+          <span className={`cmt-badge${ownModeInfo.warn ? " cmt-badge--warn" : ""}`} data-testid={`cmt-own-mode-${network.id}`}>{ownModeInfo.label}</span>
         </div>
         <div className="cmt-quota-input-row">
           <input
@@ -148,7 +169,12 @@ function NetworkQuotaRow({ network, onUpdate, onResume }) {
         <Button kind="primary" busy={busy} onClick={save}>Save</Button>
       </div>}
     </div>
-    {error && <p className="field-error" role="alert">{error}</p>}
+    {error && (needsConsent ? (
+      <div className="cmt-consent-notice" role="alert">
+        <p className="field-error">{error}</p>
+        <Button kind="secondary" onClick={() => noyau.openPlaybook("useful-comments", project)}>Open Useful comments in Noyau</Button>
+      </div>
+    ) : <p className="field-error" role="alert">{error}</p>)}
   </div>;
 }
 
@@ -176,6 +202,7 @@ function QueueCard({ card, onEdit, onOpen, onSend, onSettle, onSkip }) {
 
   const isTapOrAuto = card.mode === "tap" || card.mode === "auto";
   const isWaitingOutcome = card.status === "opened" || card.status === "prepared";
+  const isSending = card.status === "sending";
 
   return <article className="cmt-card" data-testid={`cmt-card-${card.id}`}>
     <div className="cmt-card-top">
@@ -185,6 +212,7 @@ function QueueCard({ card, onEdit, onOpen, onSend, onSettle, onSkip }) {
         <span className="cmt-badge">{MODE_LABELS[card.mode] || card.mode}</span>
         {card.kind === "ownAnswer" && <span className="cmt-badge cmt-badge--accent">Own post answer</span>}
         {card.needsPerson && <span className="cmt-badge cmt-badge--warn">Needs your review</span>}
+        {isSending && <span className="cmt-badge cmt-badge--accent">Sending…</span>}
       </div>
       <span className="cmt-meta-line">{formatDate(card.createdAt)}</span>
     </div>
@@ -213,28 +241,32 @@ function QueueCard({ card, onEdit, onOpen, onSend, onSettle, onSkip }) {
       <p className="cmt-text">{card.text}</p>
     )}
 
-    {!editing && <div className="cmt-card-actions">
-      {isWaitingOutcome ? (
-        <>
-          <Button kind="primary" busy={busy} onClick={() => run(() => onSettle(card.id, "sent"))}>Sent</Button>
-          <Button busy={busy} onClick={() => run(() => onSettle(card.id, "notSent"))}>Not sent</Button>
-          <Button kind="danger" busy={busy} onClick={() => run(() => onSettle(card.id, "refused"))}>Site refused</Button>
-          <Button kind="ghost" icon="external" onClick={() => noyau.open(card.url)}>Open post</Button>
-        </>
-      ) : (
-        <>
-          {isTapOrAuto ? (
-            <Button kind="primary" busy={busy} disabled={Boolean(card.wait)} onClick={() => run(() => onSend(card.id))}>Send</Button>
-          ) : (
-            <Button kind="primary" icon="copy" busy={busy} disabled={Boolean(card.wait)} onClick={handleOpenAndPublish}>
-              {copied ? "Copied — open post" : "Open and publish"}
-            </Button>
-          )}
-          <Button icon="edit" onClick={() => setEditing(true)}>Edit</Button>
-          <Button kind="ghost" busy={busy} onClick={() => run(() => onSkip(card.id))}>Skip</Button>
-        </>
-      )}
-    </div>}
+    {!editing && (isSending ? (
+      <p className="cmt-meta-line" role="status">Sending… Waiting for confirmation from Noyau.</p>
+    ) : (
+      <div className="cmt-card-actions">
+        {isWaitingOutcome ? (
+          <>
+            <Button kind="primary" busy={busy} onClick={() => run(() => onSettle(card.id, "sent"))}>Sent</Button>
+            <Button busy={busy} onClick={() => run(() => onSettle(card.id, "notSent"))}>Not sent</Button>
+            <Button kind="danger" busy={busy} onClick={() => run(() => onSettle(card.id, "refused"))}>Site refused</Button>
+            <Button kind="ghost" icon="external" onClick={() => noyau.open(card.url)}>Open post</Button>
+          </>
+        ) : (
+          <>
+            {isTapOrAuto ? (
+              <Button kind="primary" busy={busy} disabled={Boolean(card.wait)} onClick={() => run(() => onSend(card.id))}>Send</Button>
+            ) : (
+              <Button kind="primary" icon="copy" busy={busy} disabled={Boolean(card.wait)} onClick={handleOpenAndPublish}>
+                {copied ? "Copied — open post" : "Open and publish"}
+              </Button>
+            )}
+            <Button icon="edit" onClick={() => setEditing(true)}>Edit</Button>
+            <Button kind="ghost" busy={busy} onClick={() => run(() => onSkip(card.id))}>Skip</Button>
+          </>
+        )}
+      </div>
+    ))}
 
     {card.wait && <p className="cmt-meta-line">Waiting ({card.wait.code}){card.wait.until ? ` until ${formatDate(card.wait.until)}` : ""}.</p>}
     {error && <p className="field-error" role="alert">{error}</p>}
@@ -245,6 +277,7 @@ export function Comments({ project, refreshed }) {
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState(true);
   const [pauseBusy, setPauseBusy] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
   const [networkFilter, setNetworkFilter] = useState("all");
 
@@ -278,12 +311,37 @@ export function Comments({ project, refreshed }) {
   const networks = data.networks || [];
   const queue = data.queue || [];
   const history = data.log || [];
+  const logTotal = Math.max(Number(data.logTotal || 0), history.length);
+  const hasMoreHistory = history.length < logTotal;
   const filteredNetworks = networkFilter === "all" ? networks : networks.filter((n) => n.id === networkFilter);
   const filteredQueue = networkFilter === "all" ? queue : queue.filter((c) => c.network === networkFilter);
   const filteredHistory = networkFilter === "all" ? history : history.filter((c) => c.network === networkFilter);
   const totalSentToday = networks.reduce((sum, n) => sum + (n.sentTodayComments || 0) + (n.sentTodayOwn || 0), 0);
   const isPaused = data.runStatus === "paused";
   const hasRun = data.runStatus === "active" || data.runStatus === "paused";
+
+  const loadMoreHistory = async () => {
+    setLoadingMore(true);
+    setError("");
+    try {
+      const page = await noyau.get(withQuery("/comments/log", { project, offset: history.length, limit: 100 }));
+      setData((current) => {
+        if (!current) return current;
+        const existing = current.log || [];
+        const seen = new Set(existing.map((item) => item.id));
+        const added = (page?.items || []).filter((item) => !seen.has(item.id));
+        return {
+          ...current,
+          log: [...existing, ...added],
+          logTotal: Math.max(Number(page?.total ?? current.logTotal ?? 0), existing.length + added.length),
+        };
+      });
+    } catch (failure) {
+      setError(failure.message);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const togglePause = async () => {
     setPauseBusy(true);
@@ -305,7 +363,7 @@ export function Comments({ project, refreshed }) {
             </span>
             <span>{queue.length} waiting</span>
             <span>{totalSentToday} sent today</span>
-            <span>{history.length} in history</span>
+            <span>{logTotal} in history</span>
           </div>
         </div>
         <div className="actions">
@@ -361,7 +419,7 @@ export function Comments({ project, refreshed }) {
     <div className="panel">
       <div className="panel-head">
         <div>
-          <h2>History ({filteredHistory.length})</h2>
+          <h2>History ({networkFilter === "all" ? logTotal : filteredHistory.length})</h2>
           <p>Everything commented or answered across all networks, with mode, status and sender.</p>
         </div>
       </div>
@@ -424,6 +482,12 @@ export function Comments({ project, refreshed }) {
               </div>;
             })}
           </div>
+          {hasMoreHistory && (
+            <div className="cmt-history-footer">
+              <span>Showing {history.length} of {logTotal} entries</span>
+              <Button kind="secondary" busy={loadingMore} onClick={loadMoreHistory}>Load more</Button>
+            </div>
+          )}
         </>
       )}
     </div>
@@ -439,6 +503,7 @@ export function Comments({ project, refreshed }) {
         {filteredNetworks.map((net) => (
           <NetworkQuotaRow
             key={net.id}
+            project={project}
             network={net}
             onUpdate={(id, body) => apply(() => noyau.put(`/comments/networks/${encodeURIComponent(id)}`, { project, ...body }))}
             onResume={(id) => apply(() => noyau.post(`/comments/networks/${encodeURIComponent(id)}/resume`, { project }))}

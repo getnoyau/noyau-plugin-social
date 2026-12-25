@@ -14900,7 +14900,7 @@ Rules:
     if (data?.type === "noyau:result" && pending.has(data.id)) {
       const { resolve, reject } = pending.get(data.id);
       pending.delete(data.id);
-      if (data.error) reject(Object.assign(new Error(data.error), { status: data.status }));
+      if (data.error) reject(Object.assign(new Error(data.error), { status: data.status, code: data.code }));
       else resolve(data.result);
     } else if (data?.type === "noyau:progress") pending.get(data.id)?.progress?.(data.progress);
     else if (data?.type === "noyau:item") openers.forEach((open) => open());
@@ -14950,6 +14950,7 @@ Rules:
       return () => openers.delete(open);
     },
     open: (url) => call("noyau:open", { url }),
+    openPlaybook: (playbook, project) => call("noyau:navigate", { view: "playbooks", playbook, project }),
     get: send("GET"),
     post: send("POST"),
     put: send("PUT"),
@@ -17645,6 +17646,16 @@ Rules:
     browser: "Prepared in browser",
     browserAuto: "Auto in browser"
   };
+  function modeBadge(mode) {
+    const value = mode || "copy";
+    if (value === "auto") return { label: "Automatic \xB7 sends alone", warn: true };
+    if (value === "browserAuto") return { label: "Auto in browser \xB7 sends alone", warn: true };
+    return { label: MODE_LABELS[value] || value, warn: false };
+  }
+  function isConsentError(failure) {
+    if (!failure) return false;
+    return failure.code === "consentInNoyau" || failure.code === "consentNotConfirmed" || failure.code === "riskNotConfirmed" || /confirm consent|confirm the risk warning|open useful comments in noyau/i.test(failure.message || "");
+  }
   var STATUS_META = {
     sent: { label: "Sent", tone: "good" },
     skipped: { label: "Skipped", tone: "" },
@@ -17662,7 +17673,7 @@ Rules:
       return new Date(ms).toISOString().slice(0, 16).replace("T", " ");
     }
   }
-  function NetworkQuotaRow({ network, onUpdate, onResume }) {
+  function NetworkQuotaRow({ project, network, onUpdate, onResume }) {
     const [handle, setHandle] = (0, import_react21.useState)(network.handle || "");
     const [isOn, setIsOn] = (0, import_react21.useState)(Boolean(network.isOn));
     const [dailyMax, setDailyMax] = (0, import_react21.useState)(String(network.dailyMax ?? 2));
@@ -17670,6 +17681,7 @@ Rules:
     const [ownDailyMax, setOwnDailyMax] = (0, import_react21.useState)(String(network.ownDailyMax ?? 20));
     const [busy, setBusy] = (0, import_react21.useState)(false);
     const [error, setError] = (0, import_react21.useState)("");
+    const [needsConsent, setNeedsConsent] = (0, import_react21.useState)(false);
     (0, import_react21.useEffect)(() => {
       setHandle(network.handle || "");
       setIsOn(Boolean(network.isOn));
@@ -17680,6 +17692,7 @@ Rules:
     const dirty = handle.trim() !== (network.handle || "") || isOn !== Boolean(network.isOn) || Number(dailyMax) !== Number(network.dailyMax) || ownAnswersOn !== Boolean(network.ownAnswersOn) || network.ownModes?.length > 0 && Number(ownDailyMax) !== Number(network.ownDailyMax ?? 20);
     const save = async () => {
       setError("");
+      setNeedsConsent(false);
       const parsedMax = Number(dailyMax);
       const parsedOwn = Number(ownDailyMax);
       if ((isOn || ownAnswersOn) && !handle.trim()) return setError(`Enter the ${network.label} account handle first.`);
@@ -17700,11 +17713,14 @@ Rules:
         });
       } catch (failure) {
         setError(failure.message);
+        setNeedsConsent(isConsentError(failure));
       } finally {
         setBusy(false);
       }
     };
     const ownCeiling = network.ownHighestDailyMax || 50;
+    const commentsMode = modeBadge(network.mode);
+    const ownModeInfo = modeBadge(network.ownMode);
     return /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "cmt-net-row", "data-testid": `cmt-net-${network.id}`, children: [
       /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "cmt-net-head", children: [
         /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "cmt-net-title", children: [
@@ -17713,7 +17729,6 @@ Rules:
             "@",
             network.handle
           ] }),
-          network.isOn && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { className: "cmt-badge", children: MODE_LABELS[network.mode] || network.mode }),
           network.blocked && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { className: "cmt-badge cmt-badge--warn", children: "Paused" })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "cmt-net-counts", children: [
@@ -17741,10 +17756,13 @@ Rules:
       (isOn || ownAnswersOn) && !network.handle && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("div", { className: "cmt-handle-row", children: /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("input", { type: "text", placeholder: `@${network.label.toLowerCase()} handle`, "aria-label": `${network.label} account`, value: handle, onChange: (e) => setHandle(e.target.value) }) }),
       /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "cmt-net-controls", children: [
         /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "cmt-quota-box", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("div", { className: "cmt-quota-top", children: /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("label", { className: "cmt-toggle-label", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("input", { type: "checkbox", checked: isOn, "aria-label": `${network.label} comments on others' posts`, onChange: (e) => setIsOn(e.target.checked) }),
-            /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { children: "Comments on others' posts" })
-          ] }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "cmt-quota-top", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("label", { className: "cmt-toggle-label", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("input", { type: "checkbox", checked: isOn, "aria-label": `${network.label} comments on others' posts`, onChange: (e) => setIsOn(e.target.checked) }),
+              /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { children: "Comments on others' posts" })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { className: `cmt-badge${commentsMode.warn ? " cmt-badge--warn" : ""}`, "data-testid": `cmt-mode-${network.id}`, children: commentsMode.label })
+          ] }),
           /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "cmt-quota-input-row", children: [
             /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
               "input",
@@ -17766,10 +17784,13 @@ Rules:
           ] })
         ] }),
         network.ownModes?.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "cmt-quota-box", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("div", { className: "cmt-quota-top", children: /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("label", { className: "cmt-toggle-label", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("input", { type: "checkbox", checked: ownAnswersOn, "aria-label": `${network.label} answers under own posts`, onChange: (e) => setOwnAnswersOn(e.target.checked) }),
-            /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { children: "Answers under own posts" })
-          ] }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "cmt-quota-top", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("label", { className: "cmt-toggle-label", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("input", { type: "checkbox", checked: ownAnswersOn, "aria-label": `${network.label} answers under own posts`, onChange: (e) => setOwnAnswersOn(e.target.checked) }),
+              /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { children: "Answers under own posts" })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { className: `cmt-badge${ownModeInfo.warn ? " cmt-badge--warn" : ""}`, "data-testid": `cmt-own-mode-${network.id}`, children: ownModeInfo.label })
+          ] }),
           /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "cmt-quota-input-row", children: [
             /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
               "input",
@@ -17792,7 +17813,10 @@ Rules:
         ] }),
         dirty && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("div", { className: "cmt-card-actions", children: /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Button, { kind: "primary", busy, onClick: save, children: "Save" }) })
       ] }),
-      error && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("p", { className: "field-error", role: "alert", children: error })
+      error && (needsConsent ? /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "cmt-consent-notice", role: "alert", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("p", { className: "field-error", children: error }),
+        /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Button, { kind: "secondary", onClick: () => noyau.openPlaybook("useful-comments", project), children: "Open Useful comments in Noyau" })
+      ] }) : /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("p", { className: "field-error", role: "alert", children: error }))
     ] });
   }
   function QueueCard({ card, onEdit, onOpen, onSend, onSettle, onSkip }) {
@@ -17823,6 +17847,7 @@ Rules:
     });
     const isTapOrAuto = card.mode === "tap" || card.mode === "auto";
     const isWaitingOutcome = card.status === "opened" || card.status === "prepared";
+    const isSending = card.status === "sending";
     return /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("article", { className: "cmt-card", "data-testid": `cmt-card-${card.id}`, children: [
       /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "cmt-card-top", children: [
         /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "cmt-card-badges", children: [
@@ -17833,7 +17858,8 @@ Rules:
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { className: "cmt-badge", children: MODE_LABELS[card.mode] || card.mode }),
           card.kind === "ownAnswer" && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { className: "cmt-badge cmt-badge--accent", children: "Own post answer" }),
-          card.needsPerson && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { className: "cmt-badge cmt-badge--warn", children: "Needs your review" })
+          card.needsPerson && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { className: "cmt-badge cmt-badge--warn", children: "Needs your review" }),
+          isSending && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { className: "cmt-badge cmt-badge--accent", children: "Sending\u2026" })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { className: "cmt-meta-line", children: formatDate(card.createdAt) })
       ] }),
@@ -17871,7 +17897,7 @@ Rules:
           }, children: "Cancel" })
         ] })
       ] }) : /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("p", { className: "cmt-text", children: card.text }),
-      !editing && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("div", { className: "cmt-card-actions", children: isWaitingOutcome ? /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(import_jsx_runtime23.Fragment, { children: [
+      !editing && (isSending ? /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("p", { className: "cmt-meta-line", role: "status", children: "Sending\u2026 Waiting for confirmation from Noyau." }) : /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("div", { className: "cmt-card-actions", children: isWaitingOutcome ? /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(import_jsx_runtime23.Fragment, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Button, { kind: "primary", busy, onClick: () => run(() => onSettle(card.id, "sent")), children: "Sent" }),
         /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Button, { busy, onClick: () => run(() => onSettle(card.id, "notSent")), children: "Not sent" }),
         /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Button, { kind: "danger", busy, onClick: () => run(() => onSettle(card.id, "refused")), children: "Site refused" }),
@@ -17880,7 +17906,7 @@ Rules:
         isTapOrAuto ? /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Button, { kind: "primary", busy, disabled: Boolean(card.wait), onClick: () => run(() => onSend(card.id)), children: "Send" }) : /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Button, { kind: "primary", icon: "copy", busy, disabled: Boolean(card.wait), onClick: handleOpenAndPublish, children: copied ? "Copied \u2014 open post" : "Open and publish" }),
         /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Button, { icon: "edit", onClick: () => setEditing(true), children: "Edit" }),
         /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Button, { kind: "ghost", busy, onClick: () => run(() => onSkip(card.id)), children: "Skip" })
-      ] }) }),
+      ] }) })),
       card.wait && /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("p", { className: "cmt-meta-line", children: [
         "Waiting (",
         card.wait.code,
@@ -17895,6 +17921,7 @@ Rules:
     const [data, setData] = (0, import_react21.useState)(null);
     const [busy, setBusy] = (0, import_react21.useState)(true);
     const [pauseBusy, setPauseBusy] = (0, import_react21.useState)(false);
+    const [loadingMore, setLoadingMore] = (0, import_react21.useState)(false);
     const [error, setError] = (0, import_react21.useState)("");
     const [networkFilter, setNetworkFilter] = (0, import_react21.useState)("all");
     const load = (0, import_react21.useCallback)(async () => {
@@ -17928,12 +17955,36 @@ Rules:
     const networks = data.networks || [];
     const queue = data.queue || [];
     const history = data.log || [];
+    const logTotal = Math.max(Number(data.logTotal || 0), history.length);
+    const hasMoreHistory = history.length < logTotal;
     const filteredNetworks = networkFilter === "all" ? networks : networks.filter((n) => n.id === networkFilter);
     const filteredQueue = networkFilter === "all" ? queue : queue.filter((c) => c.network === networkFilter);
     const filteredHistory = networkFilter === "all" ? history : history.filter((c) => c.network === networkFilter);
     const totalSentToday = networks.reduce((sum2, n) => sum2 + (n.sentTodayComments || 0) + (n.sentTodayOwn || 0), 0);
     const isPaused = data.runStatus === "paused";
     const hasRun = data.runStatus === "active" || data.runStatus === "paused";
+    const loadMoreHistory = async () => {
+      setLoadingMore(true);
+      setError("");
+      try {
+        const page = await noyau.get(withQuery("/comments/log", { project, offset: history.length, limit: 100 }));
+        setData((current) => {
+          if (!current) return current;
+          const existing = current.log || [];
+          const seen = new Set(existing.map((item) => item.id));
+          const added = (page?.items || []).filter((item) => !seen.has(item.id));
+          return {
+            ...current,
+            log: [...existing, ...added],
+            logTotal: Math.max(Number(page?.total ?? current.logTotal ?? 0), existing.length + added.length)
+          };
+        });
+      } catch (failure) {
+        setError(failure.message);
+      } finally {
+        setLoadingMore(false);
+      }
+    };
     const togglePause = async () => {
       setPauseBusy(true);
       try {
@@ -17961,7 +18012,7 @@ Rules:
                 " sent today"
               ] }),
               /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("span", { children: [
-                history.length,
+                logTotal,
                 " in history"
               ] })
             ] })
@@ -18009,7 +18060,7 @@ Rules:
         /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("div", { className: "panel-head", children: /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { children: [
           /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("h2", { children: [
             "History (",
-            filteredHistory.length,
+            networkFilter === "all" ? logTotal : filteredHistory.length,
             ")"
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("p", { children: "Everything commented or answered across all networks, with mode, status and sender." })
@@ -18065,7 +18116,17 @@ Rules:
                 item.decidedBy || "\u2014"
               ] })
             ] }, item.id);
-          }) })
+          }) }),
+          hasMoreHistory && /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "cmt-history-footer", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("span", { children: [
+              "Showing ",
+              history.length,
+              " of ",
+              logTotal,
+              " entries"
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Button, { kind: "secondary", busy: loadingMore, onClick: loadMoreHistory, children: "Load more" })
+          ] })
         ] })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "panel", children: [
@@ -18076,6 +18137,7 @@ Rules:
         /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("div", { className: "cmt-quotas", children: filteredNetworks.map((net) => /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
           NetworkQuotaRow,
           {
+            project,
             network: net,
             onUpdate: (id, body) => apply(() => noyau.put(`/comments/networks/${encodeURIComponent(id)}`, { project, ...body })),
             onResume: (id) => apply(() => noyau.post(`/comments/networks/${encodeURIComponent(id)}/resume`, { project }))
