@@ -463,3 +463,4 @@ progress::-moz-progress-bar { background: var(--accent); }
   .choice-name { align-self: end; }
   .choice-kind { left: 4px; bottom: 4px; width: 18px; height: 18px; }
 }
+.video-reader { position: fixed; left: 0; top: 0; width: 2px; height: 2px; opacity: .01; pointer-events: none; }

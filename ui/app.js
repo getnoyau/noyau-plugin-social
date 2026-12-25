@@ -16684,10 +16684,14 @@ Rules:
     const node = document.createElement(video ? "video" : "img");
     try {
       if (video) {
-        Object.assign(node, { muted: true, playsInline: true, preload: "auto" });
+        Object.assign(node, { muted: true, playsInline: true, preload: "auto", tabIndex: -1 });
+        node.setAttribute("aria-hidden", "true");
+        node.className = "video-reader";
+        document.body.append(node);
         const ready = event(node, "loadeddata");
         node.src = url;
         await ready;
+        if (!node.videoWidth) return null;
         if (node.duration > 1.2) {
           const moved = event(node, "seeked");
           node.currentTime = 1;
@@ -16709,7 +16713,10 @@ Rules:
     } catch {
       return null;
     } finally {
-      if (video) node.removeAttribute("src");
+      if (video) {
+        node.removeAttribute("src");
+        node.remove();
+      }
       URL.revokeObjectURL(url);
     }
   }

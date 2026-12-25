@@ -3286,3 +3286,12 @@ progress::-moz-progress-bar {
     height: 18px;
   }
 }
+.video-reader {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 2px;
+  height: 2px;
+  opacity: .01;
+  pointer-events: none;
+}
