@@ -5,6 +5,7 @@ import { pathToFileURL } from "node:url";
 import { expect, test } from "@playwright/test";
 import { KEY } from "../test/fake-zernio.js";
 import { png } from "../test/png.js";
+import { keyFormOnly } from "./harness.mjs";
 import { startFakeZernio } from "./zernio-server.mjs";
 const pickProject = async (frame, name) => { await frame.getByRole("combobox", { name: "Project" }).click(); await frame.getByRole("option", { name, exact: true }).first().click(); };
 
@@ -26,6 +27,7 @@ let atlas;
 async function openContext(browser, { width = 1280, theme = "noyau", ...options } = {}) {
   const context = await browser.newContext({ viewport: { width, height: width < 600 ? 844 : 900 }, hasTouch: width < 600, ...options });
   await noyau.login(context);
+  await keyFormOnly(context);
   await context.addInitScript((value) => { localStorage.setItem("noyau:lang", "en"); localStorage.setItem("noyau:theme", value); }, theme);
   // The account's own theme wins over the one of the browser.
   const { activeProfileId } = await noyau.api(context, "GET", "/api/profiles");

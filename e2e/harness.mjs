@@ -71,6 +71,16 @@ async function startFakeAi() {
   return { state, url: `http://127.0.0.1:${server.address().port}/v1/chat/completions`, stop: () => { server.closeAllConnections(); return new Promise((resolve) => { server.close(resolve); }); } };
 }
 
+// The same buttons whatever this Noyau can do: no agent creates a key here. agent-key.spec.mjs is about the ones that do.
+export const keyFormOnly = (context) => context.addInitScript(() => {
+  if (window.top !== window) return;
+  window.addEventListener("message", (event) => {
+    if (event.data?.type !== "noyau:connect") return;
+    event.stopImmediatePropagation();
+    event.source.postMessage({ type: "noyau:result", id: event.data.id, result: { available: false, setup: null } }, "*");
+  });
+});
+
 // The project picker shows logos, so it is not a native select.
 export async function pickProject(frame, name) {
   await frame.getByRole("combobox", { name: "Project" }).click();
@@ -86,9 +96,10 @@ export async function startSocial(browser, { files, rootPath, name = "Atlas", cl
   if (!process.env.SOCIAL_REAL_WEB) await fakeWeb(zernio.plugin);
   const noyau = await startIsolatedNoyau({ claudeScript, env: { NODE_EXTRA_CA_CERTS: zernio.cert, NOYAU_LLM_PROXY_URL: process.env.SOCIAL_AI_URL || ai.url } });
   const stop = async () => { await noyau.stop(); await Promise.all([zernio.stop(), ai.stop()]); };
-  const open = async ({ width = 1280, theme = "noyau" } = {}) => {
+  const open = async ({ width = 1280, theme = "noyau", agentKeys = false } = {}) => {
     const context = await browser.newContext({ viewport: { width, height: width < 600 ? 844 : 900 }, hasTouch: width < 600 });
     await noyau.login(context);
+    if (!agentKeys) await keyFormOnly(context);
     await context.addInitScript((value) => { localStorage.setItem("noyau:lang", "en"); localStorage.setItem("noyau:theme", value); }, theme);
     const { activeProfileId } = await noyau.api(context, "GET", "/api/profiles");
     await noyau.api(context, "PATCH", `/api/profiles/${activeProfileId}`, { theme });

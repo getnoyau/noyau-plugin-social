@@ -5,12 +5,13 @@ import { Banner, Button, Icon } from "./ui.jsx";
 
 const POLL_MS = 5000;
 const NONE = { available: false, setup: null };
+const UNKNOWN = { ...NONE, asking: true };
 const UNDER_WAY = ["working", "vault-locked"];
 export const isUnderWay = ({ setup }) => UNDER_WAY.includes(setup?.status);
 
 // `offered`: the service has such a flow and this project has no connection to it. A Noyau that does not know it answers with an error: the form is all there is.
 export function useAgentKey(service, project, offered, onConnected) {
-  const [state, setState] = useState(NONE);
+  const [state, setState] = useState(UNKNOWN);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const done = useRef(onConnected);
@@ -24,10 +25,10 @@ export function useAgentKey(service, project, offered, onConnected) {
     setState(next);
   }, []);
   useEffect(() => {
-    setState(NONE);
+    setState(UNKNOWN);
     if (!offered) return undefined;
     let active = true;
-    noyau.connect("status", service, project).then((reply) => { if (active) take(reply); }, () => {});
+    noyau.connect("status", service, project).then((reply) => { if (active) take(reply); }, () => { if (active) setState(NONE); });
     return () => { active = false; };
   }, [service, project, offered, take]);
   const waiting = offered && isUnderWay(state);
@@ -52,7 +53,8 @@ export function useAgentKey(service, project, offered, onConnected) {
     try { take(await noyau.connect("start", service, project)); } catch (failure) { setError(failure.message); }
     setBusy(false);
   };
-  return { ...state, busy, error, start };
+  // `asking`: the buttons are not known yet, so none can be pressed by mistake.
+  return { ...state, asking: offered && state.asking === true, busy, error, start };
 }
 
 const Progress = ({ name, locked, busy, onShow }) => <div className="agent-key" role="status">

@@ -20,6 +20,8 @@ window.addEventListener("message", (event) => {
 // A reply that never comes (Noyau restarting, a page replaced under it) must end in an error the page can retry.
 export const READ_MS = 30_000;
 export const WRITE_MS = 150_000;
+// The buttons of a service wait for this answer.
+const CONNECT_MS = 5000;
 export const TIMEOUT_TEXT = "Noyau did not answer. Try again in a moment.";
 const LIMITS = { "noyau:context": READ_MS, "noyau:item": READ_MS, "noyau:core": READ_MS };
 
@@ -54,7 +56,7 @@ export const noyau = {
   // What a notification asked this page to show, once. null most of the time.
   item: () => call("noyau:item"),
   // The key of a service, created by an agent once Noyau has asked: { available, setup: { status, error } or null }. "start" lasts as long as Noyau's dialog.
-  connect: (op, service, project) => call("noyau:connect", { op, service, project }, undefined, op === "status" ? READ_MS : null),
+  connect: (op, service, project) => call("noyau:connect", { op, service, project }, undefined, op === "status" ? CONNECT_MS : null),
   // Tells Noyau which voice link this page followed and what it shows now: only then does the assistant say it is open.
   opened: (link, showing) => call("noyau:opened", { link, showing }, undefined, READ_MS),
   onItem: (open) => { openers.add(open); return () => openers.delete(open); },

@@ -73,7 +73,8 @@
         "id": "youtube",
         "title": "YouTube",
         "route": "PUT /connections/youtube",
-        "field": "key"
+        "field": "key",
+        "create": "youtube"
       },
       {
         "id": "x",

@@ -87,7 +87,7 @@ function Service({ service, project, projectOf, networks, alone, followed, onSta
             <Button onClick={() => go(FORMS.add)}>I already have a key</Button>
             {!isUnderWay(agent) && <Button kind={first ? "primary" : "secondary"} busy={agent.busy || busy === "agent"} onClick={agent.start}>{agent.setup?.status === "failed" ? "Try again" : first ? `Connect ${name}` : "Create a separate key"}</Button>}
           </>
-          : <Button kind={first ? "primary" : "secondary"} onClick={() => go(FORMS.add)}>{first ? "Connect" : "Add a separate key"}</Button>}</div>}
+          : <Button kind={first ? "primary" : "secondary"} disabled={agent.asking} onClick={() => go(FORMS.add)}>{first ? "Connect" : "Add a separate key"}</Button>}</div>}
     </header>
     {optional(service, networks) && <p className="panel-body note">{optional(service, networks)}</p>}
     {form === FORMS.leave && (sharedWith.length > 0 || service.can.includes("publish")) && <p className="panel-body note">{[

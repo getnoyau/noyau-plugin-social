@@ -14904,6 +14904,7 @@ Rules:
   });
   var READ_MS = 3e4;
   var WRITE_MS = 15e4;
+  var CONNECT_MS = 5e3;
   var TIMEOUT_TEXT = "Noyau did not answer. Try again in a moment.";
   var LIMITS = { "noyau:context": READ_MS, "noyau:item": READ_MS, "noyau:core": READ_MS };
   function call(type, payload = {}, progress, limit = LIMITS[type] ?? null) {
@@ -14937,7 +14938,7 @@ Rules:
     // What a notification asked this page to show, once. null most of the time.
     item: () => call("noyau:item"),
     // The key of a service, created by an agent once Noyau has asked: { available, setup: { status, error } or null }. "start" lasts as long as Noyau's dialog.
-    connect: (op, service, project) => call("noyau:connect", { op, service, project }, void 0, op === "status" ? READ_MS : null),
+    connect: (op, service, project) => call("noyau:connect", { op, service, project }, void 0, op === "status" ? CONNECT_MS : null),
     // Tells Noyau which voice link this page followed and what it shows now: only then does the assistant say it is open.
     opened: (link, showing) => call("noyau:opened", { link, showing }, void 0, READ_MS),
     onItem: (open) => {
@@ -14961,10 +14962,11 @@ Rules:
   var import_jsx_runtime4 = __toESM(require_jsx_runtime(), 1);
   var POLL_MS = 5e3;
   var NONE = { available: false, setup: null };
+  var UNKNOWN = { ...NONE, asking: true };
   var UNDER_WAY = ["working", "vault-locked"];
   var isUnderWay = ({ setup }) => UNDER_WAY.includes(setup?.status);
   function useAgentKey(service, project, offered, onConnected) {
-    const [state, setState] = (0, import_react3.useState)(NONE);
+    const [state, setState] = (0, import_react3.useState)(UNKNOWN);
     const [busy, setBusy] = (0, import_react3.useState)(false);
     const [error, setError] = (0, import_react3.useState)("");
     const done = (0, import_react3.useRef)(onConnected);
@@ -14980,12 +14982,13 @@ Rules:
       setState(next3);
     }, []);
     (0, import_react3.useEffect)(() => {
-      setState(NONE);
+      setState(UNKNOWN);
       if (!offered) return void 0;
       let active = true;
       noyau.connect("status", service, project).then((reply) => {
         if (active) take2(reply);
       }, () => {
+        if (active) setState(NONE);
       });
       return () => {
         active = false;
@@ -15020,7 +15023,7 @@ Rules:
       }
       setBusy(false);
     };
-    return { ...state, busy, error, start };
+    return { ...state, asking: offered && state.asking === true, busy, error, start };
   }
   var Progress = ({ name, locked, busy, onShow }) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "agent-key", role: "status", children: [
     /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: locked ? "lock" : "clock" }),
@@ -15339,7 +15342,7 @@ Rules:
         ] }) : making ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
           /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Button, { onClick: () => go(FORMS.add), children: "I already have a key" }),
           !isUnderWay(agent) && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Button, { kind: first ? "primary" : "secondary", busy: agent.busy || busy === "agent", onClick: agent.start, children: agent.setup?.status === "failed" ? "Try again" : first ? `Connect ${name}` : "Create a separate key" })
-        ] }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Button, { kind: first ? "primary" : "secondary", onClick: () => go(FORMS.add), children: first ? "Connect" : "Add a separate key" }) })
+        ] }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Button, { kind: first ? "primary" : "secondary", disabled: agent.asking, onClick: () => go(FORMS.add), children: first ? "Connect" : "Add a separate key" }) })
       ] }),
       optional(service, networks) && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "panel-body note", children: optional(service, networks) }),
       form === FORMS.leave && (sharedWith.length > 0 || service.can.includes("publish")) && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "panel-body note", children: [

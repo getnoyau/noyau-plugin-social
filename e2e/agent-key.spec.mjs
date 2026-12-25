@@ -16,9 +16,9 @@ async function clean({ document }, what) {
   expect(await document.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), what).toBeLessThanOrEqual(0);
 }
 // Answers noyau:connect before Noyau's own page does. `connect.reply` is what it says now.
-const played = (context) => context.addInitScript(() => {
+const played = (context, error = "") => context.addInitScript((refused) => {
   if (window.top !== window) return;
-  window.connect = { asked: [], reply: { available: true, setup: null } };
+  window.connect = { asked: [], reply: { available: true, setup: null }, error: refused };
   window.addEventListener("message", (event) => {
     if (event.data?.type !== "noyau:connect") return;
     event.stopImmediatePropagation();
@@ -26,23 +26,25 @@ const played = (context) => context.addInitScript(() => {
     window.connect.asked.push({ op, service, project });
     event.source.postMessage({ type: "noyau:result", id, ...(window.connect.error ? { error: window.connect.error } : { result: window.connect.reply }) }, "*");
   });
-});
+}, error);
 const say = (page, setup) => page.evaluate((value) => { window.connect.reply = { available: true, setup: value }; }, setup);
 const asked = (page, op) => page.evaluate((name) => window.connect.asked.filter((item) => item.op === name), op);
 
 test("from nothing: a Noyau that does not know this flow shows the form only", async () => {
-  const context = await social.open();
+  const context = await social.open({ agentKeys: true });
+  await played(context, "Unknown message.");
   const view = await social.openTab(context, "Connections");
   await button(part(view.frame), "Connect").click();
   await expect(part(view.frame).getByLabel("API key")).toBeVisible();
   await expect(button(view.frame, "I already have a key")).toHaveCount(0);
+  expect((await asked(view.page, "status")).map(({ service }) => service).sort()).toEqual(["youtube", "zernio"]);
   expect(view.errors).toEqual([]);
   await context.close();
 });
 
 for (const look of LOOKS) {
   test(`an agent creates the key, ${look.name}`, async () => {
-    const context = await social.open(look);
+    const context = await social.open({ ...look, agentKeys: true });
     await social.noyau.api(context, "PUT", route("connections/zernio"), { key: KEY, project: social.project.id });
     await social.noyau.api(context, "DELETE", route(`connections/${(await social.noyau.api(context, "GET", route(`connections?project=${social.project.id}`))).services.find(({ id }) => id === "zernio").connection.id}?project=${social.project.id}`));
     await played(context);
@@ -50,7 +52,8 @@ for (const look of LOOKS) {
     const { frame, page } = view;
     const zernio = part(frame);
     await expect(button(zernio, "Connect Zernio")).toBeVisible();
-    await expect(button(frame, "I already have a key")).toHaveCount(1);
+    await expect(button(frame, "I already have a key")).toHaveCount(2);
+    await expect(button(frame.getByRole("region", { name: "YouTube", exact: true }), "Connect YouTube")).toBeVisible();
     await expect(button(frame.getByRole("region", { name: "Buffer", exact: true }), "Connect")).toBeVisible();
     await clean(view, "offered");
     await wholeShot(view, `agent-key-offered-${look.name}`);
