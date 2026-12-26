@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "noyau-social",
   "name": "Social",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Followers, publishing calendar and profile preview for the social accounts of each project. Only publishes the posts you schedule.",
   "author": {
     "name": "Noyau"
