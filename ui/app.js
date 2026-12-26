@@ -17683,6 +17683,8 @@ Rules:
     apiConnected: "Official API",
     byHand: "You post each one",
     linksUnread: "Needs Noyau for Chrome",
+    answersUnread: "Cannot be read on this computer",
+    screenUndecided: "Computer control not decided yet",
     ownPostsUnread: "Own posts could not be read",
     refusedPause: "Resting after a refusal",
     refusedTwice: "Refused twice",
@@ -17706,8 +17708,22 @@ Rules:
     resume: "Resume",
     account: "Connect",
     byHand: "Answer by hand",
-    chrome: "Connect Chrome"
+    chrome: "Connect Chrome",
+    allowScreen: "Allow computer control"
   };
+  var WAYS = { screen: "Computer control", extension: "Noyau for Chrome" };
+  var SCREEN_NOTES = {
+    on: "Noyau reads and types on the real screen. The computer must be unlocked and not in use meanwhile.",
+    undecided: "Comments use the mouse and the screen of your computer. Noyau asks you once for this project.",
+    projectOff: "Computer control is turned off for this project.",
+    off: "Computer control is turned off in the settings of Noyau.",
+    unavailable: "Computer control is not available for this project on this computer."
+  };
+  function wayOf({ chromeWay, screenState } = {}) {
+    if (!Object.hasOwn(SCREEN_NOTES, screenState || "")) return null;
+    const title = screenState === "undecided" ? "Computer control is not decided yet" : WAYS[chromeWay] ? `Used now: ${WAYS[chromeWay]}` : "Chrome is not connected";
+    return { title, note: SCREEN_NOTES[screenState] };
+  }
   var hasAccount = (network, candidates = []) => Boolean(network.handle) || candidates.length > 0;
   var isOn = (network) => Boolean(network.isOn || network.ownAnswersOn);
   function sortNetworks(networks, accountOptions = {}) {
@@ -18078,7 +18094,7 @@ Rules:
             " sent today"
           ] })
         ] }),
-        setup.action && ACTIONS[setup.action] && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("div", { className: `cmt-net-action${["useComputer", "chrome"].includes(setup.action) || setup.action === "account" && isKnown ? " cmt-net-action--wide" : ""}`, children: /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Button, { busy, onClick: () => act(setup.action), children: actionLabel(setup.action) }) })
+        setup.action && ACTIONS[setup.action] && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("div", { className: `cmt-net-action${["useComputer", "chrome", "allowScreen"].includes(setup.action) || setup.action === "account" && isKnown ? " cmt-net-action--wide" : ""}`, children: /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Button, { busy, onClick: () => act(setup.action), children: actionLabel(setup.action) }) })
       ] }),
       error && !isOpen && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("p", { className: "field-error cmt-net-error", role: "alert", children: error }),
       isOpen && /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("div", { className: "cmt-net-row", id: bodyId, role: "group", "aria-label": `${network.label} settings`, children: [
@@ -18324,6 +18340,7 @@ Rules:
     if (!data) return null;
     if (data.available === false) return /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Empty, { title: "Comments require a newer Noyau", children: data.reason });
     const networks = sortNetworks(data.networks || [], data.accountOptions);
+    const way = wayOf(data);
     const queue = data.queue || [];
     const history = data.log || [];
     const logTotal = Math.max(Number(data.logTotal || 0), history.length);
@@ -18455,7 +18472,10 @@ Rules:
       /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("div", { className: "panel", "data-testid": "cmt-networks", children: [
         /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("div", { className: "panel-head", children: /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("div", { children: [
           /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("h2", { children: "Networks" }),
-          /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("p", { children: "Open one to change its account, how comments leave, and how many a day." })
+          way ? /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("p", { className: "cmt-way", "data-testid": "cmt-way", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("strong", { children: way.title }),
+            /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("span", { children: way.note })
+          ] }) : /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("p", { children: "Open one to change its account, how comments leave, and how many a day." })
         ] }) }),
         withAccount.map(row),
         withoutAccount.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("div", { className: "cmt-net cmt-net-group", children: [

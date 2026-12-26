@@ -1200,6 +1200,15 @@ a.outside:hover > span {
 .cmt-net-nested .cmt-net-toggle {
   padding-left: var(--s6);
 }
+.cmt-way {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s2);
+}
+.cmt-way strong {
+  color: var(--ink);
+  font-weight: var(--medium);
+}
 .cmt-net-row {
   display: grid;
   gap: var(--s3);
