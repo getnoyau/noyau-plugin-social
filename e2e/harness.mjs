@@ -112,6 +112,8 @@ export async function startSocial(browser, { files, rootPath, name = "Atlas", cl
   // Opens one tab of the plugin on the project.
   const openTab = async (context, tab) => {
     const page = await context.newPage();
+    // Noyau shows a claimed comment over every page: put it aside, as a person would.
+    await page.addLocatorHandler(page.getByTestId("comment-action-hide"), (button) => button.click());
     const errors = [];
     // The scripts above also run in the frame, which has no localStorage. The plugin itself never uses it.
     page.on("pageerror", (error) => { if (!error.message.includes("localStorage")) errors.push(error.message); });

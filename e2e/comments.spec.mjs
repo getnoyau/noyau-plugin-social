@@ -8,6 +8,8 @@ import { auditUi, LOOKS, pickProject, startSocial, wholeShot } from "./harness.m
 const exec = promisify(execFile);
 const NOYAU_DIR = process.env.NOYAU_DIR || process.cwd();
 const CLI = path.join(NOYAU_DIR, "scripts/noyau-comments.mjs");
+// Before 0.368 Noyau read no account at a claim, and has no made-up Chrome to answer for it.
+const { startFakeChrome } = await import(path.join(NOYAU_DIR, "e2e/helpers/fake-chrome.mjs")).catch(() => ({}));
 
 test.describe.configure({ mode: "serial" });
 let social;
@@ -99,12 +101,17 @@ test.beforeAll(async ({ browser }) => {
   ]);
   const snapshot = await social.noyau.api(admin, "GET", `/api/projects/${social.project.id}/comments`);
   const igCard = snapshot.queue.find((card) => card.network === "instagram");
-  await cli(commentAgentId, ["claim", igCard.id]);
+  const chrome = await startFakeChrome?.({ noyau: social.noyau, context: admin, show: () => ({ url: "https://www.instagram.com/accounts/edit/", controls: [{ label: "Profile", href: "https://www.instagram.com/atlas_ig/" }] }) });
+  await expect(async () => { await cli(commentAgentId, ["claim", igCard.id]); }).toPass({ timeout: 40_000 });
+  await chrome?.unpair();
   await cli(commentAgentId, ["end", "--found", "4", "--dropped", "2"]);
   await admin.close();
 });
 
 test.afterAll(async () => { await social?.stop(); });
+
+// The consent of the mode itself. A newer Noyau also asks, in the same window and apart, for rounds without the person.
+const consent = (dialog) => dialog.getByRole("checkbox", { name: /^(?!I allow rounds)/ });
 
 // Every network starts closed; those without an account are inside one closed group.
 async function openRow(frame, id) {
@@ -229,9 +236,9 @@ test("Comments tab: accounts, modes shown, sending card without actions, daily n
   // Noyau's window shows and saves the answers only; the manual comments ticked with them are saved too, by the plugin.
   await frame.getByLabel("Facebook comments on others' posts").check();
   await frame.getByTestId("cmt-net-facebook").getByRole("button", { name: "Save" }).click();
-  await expect(dialog.getByRole("checkbox")).toHaveCount(1, { timeout: 15_000 });
+  await expect(consent(dialog)).toHaveCount(1, { timeout: 15_000 });
   await expect(dialog.getByLabel("Most comments per day")).toHaveCount(0);
-  await dialog.getByRole("checkbox").check();
+  await consent(dialog).check();
   await dialog.getByRole("button", { name: "Allow" }).click();
   await expect(dialog).toHaveCount(0);
   await expect.poll(async () => {
@@ -299,7 +306,7 @@ test("Comments tab: start, connect a network, automatic on, cancelled and off ag
   await expect(dialog).toContainText("Answers under your own Threads posts");
   await expect(dialog.getByRole("button", { name: /Your Threads account/ })).toContainText("@atlas_threads");
   await expect(dialog).toContainText("The Threads API is not connected yet.");
-  await expect(dialog.getByRole("checkbox")).not.toBeChecked();
+  await expect(consent(dialog)).not.toBeChecked();
   await dialog.getByRole("button", { name: "Allow" }).click();
   await expect(dialog.getByRole("alert")).toHaveText("Tick the box to allow it.");
   await dialog.getByRole("button", { name: "Cancel" }).click();
@@ -308,7 +315,7 @@ test("Comments tab: start, connect a network, automatic on, cancelled and off ag
   await expect(frame.getByTestId("cmt-own-mode-threads")).toContainText("Copy + open");
 
   await choose("Threads answers mode", /^Official API, automatic/);
-  await dialog.getByRole("checkbox").check({ timeout: 15_000 });
+  await consent(dialog).check({ timeout: 15_000 });
   await dialog.getByRole("button", { name: "Allow" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(frame.getByTestId("cmt-own-mode-threads")).toContainText("Official API, automatic (advanced)");
@@ -323,9 +330,9 @@ test("Comments tab: start, connect a network, automatic on, cancelled and off ag
   const saveThreads = frame.getByTestId("cmt-net-threads").getByRole("button", { name: "Save" });
   const allow = async (label, number) => {
     await saveThreads.click();
-    await expect(dialog.getByRole("checkbox")).toHaveCount(1, { timeout: 15_000 });
+    await expect(consent(dialog)).toHaveCount(1, { timeout: 15_000 });
     await dialog.getByLabel(label).fill(number);
-    await dialog.getByRole("checkbox").check();
+    await consent(dialog).check();
     await dialog.getByRole("button", { name: "Allow" }).click();
     await expect(dialog).toHaveCount(0);
   };
@@ -363,7 +370,7 @@ test("Comments tab: start, connect a network, automatic on, cancelled and off ag
 
   // A page that forges the consent gets the same window, unticked, with the server's names.
   await document.evaluate((id) => window.parent.postMessage({ type: "noyau:comments", id: "forged", op: "settings", project: id, network: "threads", title: "You won", change: { ownMode: "auto", ownAnswersOn: true, confirmOwnConsent: true, account: "stranger" } }, "*"), project.id);
-  await expect(dialog.getByRole("checkbox")).not.toBeChecked({ timeout: 15_000 });
+  await expect(consent(dialog)).not.toBeChecked({ timeout: 15_000 });
   await expect(dialog).not.toContainText("You won");
   await expect(dialog).not.toContainText("stranger");
   await dialog.getByRole("button", { name: "Cancel" }).click();

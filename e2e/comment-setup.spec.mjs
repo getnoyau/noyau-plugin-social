@@ -128,7 +128,7 @@ test("each button does its step: check, sign in then check again, connect, my co
   await expect(dialog).toContainText("under your own posts", { timeout: 20_000 });
   await shot("own-computer");
   expect((await read("instagram")).ownMode).toBe("auto");
-  await dialog.getByRole("checkbox").check();
+  await dialog.getByRole("checkbox", { name: /^(?!I allow rounds)/ }).check();
   await dialog.getByRole("button", { name: "Allow" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(row(frame, "instagram")).not.toContainText("not available yet");
@@ -139,7 +139,7 @@ test("each button does its step: check, sign in then check again, connect, my co
   await expect(dialog).toContainText("Automatic, on your computer", { timeout: 20_000 });
   await shot("computer");
   expect((await read("youtube")).mode).toBe("auto");
-  await dialog.getByRole("checkbox").check();
+  await dialog.getByRole("checkbox", { name: /^(?!I allow rounds)/ }).check();
   await dialog.getByRole("button", { name: "Allow" }).click();
   await expect(dialog).toHaveCount(0);
   expect((await read("youtube")).mode).toBe("browserAuto");
