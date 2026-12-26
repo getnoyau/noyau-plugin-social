@@ -123,9 +123,16 @@ test("each button does its step: check, sign in then check again, connect, my co
   await expect.poll(async () => (await read("reddit")).handle).toBe("acme_dev");
 
   await row(frame, "instagram").locator(".cmt-net-toggle").click();
-  await row(frame, "instagram").getByRole("button", { name: "Answer by hand" }).click();
+  // No API needed: the computer answers alone once the person allows it in Noyau's window.
+  await row(frame, "instagram").getByRole("button", { name: "Use my computer instead" }).click();
+  await expect(dialog).toContainText("under your own posts", { timeout: 20_000 });
+  await shot("own-computer");
+  expect((await read("instagram")).ownMode).toBe("auto");
+  await dialog.getByRole("checkbox").check();
+  await dialog.getByRole("button", { name: "Allow" }).click();
+  await expect(dialog).toHaveCount(0);
   await expect(row(frame, "instagram")).not.toContainText("not available yet");
-  expect((await read("instagram")).ownMode).toBe("copy");
+  expect((await read("instagram")).ownMode).toBe("browserAuto");
 
   // The official API was never connected: the computer instead, allowed in Noyau's window, then checked.
   await row(frame, "youtube").getByRole("button", { name: "Use my computer instead" }).click();
@@ -185,8 +192,8 @@ test("a round now: says what leaves alone, starts once, and the time is changed 
   await expect(frame.getByTestId("cmt-round")).toContainText("resume them first");
   await frame.getByTestId("cmt-pause-btn").click();
   await frame.getByTestId("cmt-round-now").click();
-  await expect(dialog).toContainText("Leaves by itself: Instagram.");
-  await expect(dialog).toContainText("Only prepared, you send it: Instagram answers, X.");
+  await expect(dialog).toContainText("Leaves by itself: Instagram, Instagram answers.");
+  await expect(dialog).toContainText("Only prepared, you send it: X.");
   expect(await auditUi(page, { scope: ".ny-modal" })).toEqual([]);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "setup-window-round.png") });
   await page.waitForTimeout(700);
