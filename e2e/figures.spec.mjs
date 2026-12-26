@@ -106,6 +106,10 @@ test("a row of chips that cuts a name is caught by the audit", async () => {
   // The row as it was before 0.3.12: one line that scrolls with its scrollbar hidden.
   await view.document.addStyleTag({ content: ".chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }" });
   expect((await auditUi(view.document, {})).join("\n")).toContain("row cut: chips");
+  // The tabs may scroll on one line only while their edge fades.
+  expect((await auditUi(view.document, {})).join("\n")).not.toContain("row cut: tabs");
+  await view.document.addStyleTag({ content: ".tabs { mask-image: none !important; }" });
+  expect((await auditUi(view.document, {})).join("\n")).toContain("row cut: tabs");
   await context.close();
 });
 

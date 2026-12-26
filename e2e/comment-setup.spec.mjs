@@ -34,8 +34,8 @@ test.beforeAll(async ({ browser }) => {
   await social.noyau.api(admin, "POST", `${playbooks}/${run.id}/launch`, { founderLanguage: "en" });
   const put = (network, body) => social.noyau.api(admin, "PUT", `${base()}/networks/${network}`, body);
   await put("youtube", { isOn: true, handle: "acmevote", mode: "auto", confirmConsent: true });
-  await put("instagram", { isOn: true, handle: "acmevote.cc", mode: "browserAuto", confirmRisk: true, ownAnswersOn: true, ownMode: "copy" });
-  await put("facebook", { isOn: true, handle: "Acmevote", mode: "browserAuto", confirmRisk: true });
+  await put("instagram", { isOn: true, handle: "acmevote.cc", mode: "browserAuto", confirmRisk: true, ownAnswersOn: true, ownMode: "auto", confirmOwnConsent: true });
+  await put("facebook", { isOn: true, handle: "Acmevote", mode: "browserAuto", confirmRisk: true, ownAnswersOn: true, ownMode: "auto", confirmOwnConsent: true });
   await put("x", { isOn: true, handle: "acmevote", mode: "copy" });
   chrome = await startFakeChrome({ noyau: social.noyau, context: admin, show });
   Object.assign(chrome.signedIn, { instagram: "acmevote.cc", reddit: "acme_dev", youtube: "acmevote" });
@@ -62,6 +62,9 @@ test("first look: sorted, all closed, one state and one step each, at 1280 and 3
     await expect(row(frame, "tiktok").getByRole("button", { name: /^Use @acmevote\.community/ })).toBeVisible();
     await expect(frame.getByTestId("cmt-round")).toContainText(/Next round: (today|tomorrow) at/);
     expect(await auditUi(document, {}), look.name).toEqual([]);
+    const tabs = frame.getByRole("tablist");
+    expect((await tabs.boundingBox()).height, "the tabs take one line").toBeLessThan(50);
+    await expect(frame.getByRole("tab", { name: "Comments" })).toBeInViewport({ ratio: 1 });
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `setup-first-${look.name}.png`) });
     if (look.width === 1280) {
       const bottom = await frame.getByTestId("cmt-networks").evaluate((node) => node.getBoundingClientRect().bottom);
@@ -70,7 +73,7 @@ test("first look: sorted, all closed, one state and one step each, at 1280 and 3
     }
     // Every row opens and closes with the keyboard, and stays readable open.
     await frame.getByRole("button", { name: /^No account yet/ }).press("Enter");
-    for (const id of ["youtube", "reddit"]) await row(frame, id).locator(".cmt-net-toggle").press("Enter");
+    for (const id of ["youtube", "instagram", "reddit"]) await row(frame, id).locator(".cmt-net-toggle").press("Enter");
     await expect(row(frame, "youtube")).toContainText("Set to the official YouTube API, which is not connected");
     await expect(row(frame, "reddit")).toContainText("Sign in yourself in Chrome");
     expect(await auditUi(document, {}), `open ${look.name}`).toEqual([]);
@@ -92,7 +95,11 @@ test("each button does its step: check, sign in then check again, connect, my co
   await expect(dialog).toContainText("Chrome is signed in as @acmevote.cc: the account of this project.", { timeout: 20_000 });
   await shot("match");
   await dialog.getByRole("button", { name: "Done" }).click();
+  // The founder's own settings: comments on the computer, answers on an API that was never connected.
   await expect(row(frame, "instagram")).toContainText("Ready");
+  await expect(row(frame, "instagram")).toContainText("Answers: not available yet");
+  await expect(row(frame, "instagram")).not.toContainText("Connect API");
+  expect(chrome.log.filter(([kind]) => kind === "close").length, "a checked page is closed").toBe(1);
 
   // Signed out: the page is left open for the person, who signs in there; then the same button reads it again.
   await row(frame, "facebook").getByRole("button", { name: "Check setup" }).click();
@@ -115,6 +122,11 @@ test("each button does its step: check, sign in then check again, connect, my co
   await expect(dialog).toHaveCount(0);
   await expect.poll(async () => (await read("reddit")).handle).toBe("acme_dev");
 
+  await row(frame, "instagram").locator(".cmt-net-toggle").click();
+  await row(frame, "instagram").getByRole("button", { name: "Answer by hand" }).click();
+  await expect(row(frame, "instagram")).not.toContainText("not available yet");
+  expect((await read("instagram")).ownMode).toBe("copy");
+
   // The official API was never connected: the computer instead, allowed in Noyau's window, then checked.
   await row(frame, "youtube").getByRole("button", { name: "Use my computer instead" }).click();
   await expect(dialog).toContainText("Automatic, on your computer", { timeout: 20_000 });
@@ -131,6 +143,31 @@ test("each button does its step: check, sign in then check again, connect, my co
   await context.close();
 });
 
+test("without the extension, the window says the mouse will move, waits for the click, and Stop ends the reading", async () => {
+  const context = await social.open({ width: 1280 });
+  const checks = [];
+  await context.route("**/api/projects/*/comments", async (route) => {
+    if (route.request().method() !== "GET") return route.continue();
+    const response = await route.fetch();
+    return route.fulfill({ response, json: JSON.parse((await response.text()).replaceAll('"chromeWay":"extension"', '"chromeWay":"screen"')) });
+  });
+  await context.route("**/comments/networks/*/check", (route) => { checks.push(route.request()); });
+  const view = await social.openTab(context, "Comments", "Acmevote");
+  const dialog = view.page.getByRole("dialog");
+  await row(view.frame, "x").locator(".cmt-net-toggle").click();
+  await row(view.frame, "x").getByRole("button", { name: "Read the account in Chrome" }).click();
+  await expect(dialog).toContainText("The mouse will move by itself for a few seconds.", { timeout: 20_000 });
+  expect(checks, "nothing starts before the click").toHaveLength(0);
+  expect(await auditUi(view.page, { scope: ".ny-modal" })).toEqual([]);
+  if (SHOTS) await view.page.screenshot({ path: path.join(SHOTS, "setup-window-moves.png") });
+  await dialog.getByRole("button", { name: "Start" }).click();
+  await expect.poll(() => checks.length).toBe(1);
+  await dialog.getByRole("button", { name: "Stop" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(() => checks[0].failure()?.errorText || "", { message: "the reading is cut" }).toContain("ERR_ABORTED");
+  await context.close();
+});
+
 test("a round now: says what leaves alone, starts once, and the time is changed in Noyau", async () => {
   test.setTimeout(120_000);
   const context = await social.open({ width: 1280 });
@@ -143,7 +180,7 @@ test("a round now: says what leaves alone, starts once, and the time is changed 
   await frame.getByTestId("cmt-pause-btn").click();
   await frame.getByTestId("cmt-round-now").click();
   await expect(dialog).toContainText("Leaves by itself: Instagram.");
-  await expect(dialog).toContainText("Only prepared, you send it: X.");
+  await expect(dialog).toContainText("Only prepared, you send it: Instagram answers, X.");
   expect(await auditUi(page, { scope: ".ny-modal" })).toEqual([]);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "setup-window-round.png") });
   await page.waitForTimeout(700);

@@ -11,11 +11,11 @@ import { startFakeZernio } from "./zernio-server.mjs";
 const load = (file) => import(pathToFileURL(path.join(process.env.NOYAU_DIR || process.cwd(), "e2e", file)).href);
 const { startIsolatedNoyau } = await load("isolated-noyau.mjs");
 const { auditUi: coreAudit } = await load("ui-audit.mjs");
-// Noyau's audit trusts any row that scrolls; a row whose scrollbar is hidden still cuts what it holds.
+// Noyau's audit trusts any row that scrolls; a row whose scrollbar is hidden still cuts what it holds, unless its edge fades to say there is more.
 export async function auditUi(document, options) {
   const cut = await document.evaluate(() => [...document.querySelectorAll("*")].filter((node) => {
     const style = getComputedStyle(node);
-    return ["auto", "scroll"].includes(style.overflowX) && style.scrollbarWidth === "none" && node.scrollWidth > node.clientWidth + 1;
+    return ["auto", "scroll"].includes(style.overflowX) && style.scrollbarWidth === "none" && style.maskImage === "none" && node.scrollWidth > node.clientWidth + 1;
   }).map((node) => `row cut: ${node.className || node.tagName} (${node.scrollWidth} px in ${node.clientWidth} px)`));
   return [...cut, ...(await coreAudit(document, options))];
 }

@@ -9,14 +9,24 @@ export const STATES = {
 // The closed line: a few words. The whole sentence comes from the server and is shown when the network is open.
 const REASONS = {
   chromeMissing: "Chrome not connected", neverChecked: "Not checked yet", checkOld: "Last check too old", signedOut: "Signed out in Chrome", otherAccount: "Another account is signed in",
-  switchByHand: "Another account is signed in", unreadable: "Account could not be read", apiMissing: "Official API not connected", writeMissing: "No permission to write", apiExpired: "Permission expired",
-  apiOtherAccount: "API of another account", notStarted: "Comments not started", signedIn: "Signed in", switches: "Switches account by itself", apiConnected: "Official API", byHand: "You post each one",
+  unreadable: "Account could not be read", apiMissing: "Official API not connected", writeMissing: "No permission to write", apiExpired: "Permission expired",
+  apiOtherAccount: "API of another account", notStarted: "Comments not started", signedIn: "Signed in", apiConnected: "Official API", byHand: "You post each one",
   refusedPause: "Resting after a refusal", refusedTwice: "Refused twice", retryLater: "Waiting for the site", paused: "Comments paused",
 };
 export const reasonOf = (setup) => REASONS[setup?.code] || "";
 
+// Comments on others' posts speak for the network. When its answers have something of their own to say, they say it after.
+export const ownSetupOf = (setup) => (setup?.kind === "others" && ["todo", "paused"].includes(setup.kinds?.own?.state) ? setup.kinds.own : null);
+export function ownNote(setup) {
+  const own = ownSetupOf(setup);
+  if (!own || own.code === setup.code) return "";
+  if (own.code === "apiMissing") return "Answers: not available yet";
+  const reason = reasonOf(own) || STATES[own.state].label;
+  return `Answers: ${reason[0].toLowerCase()}${reason.slice(1)}`;
+}
+
 export const ACTIONS = {
-  check: "Check setup", signIn: "Sign in", connect: "Connect API", useComputer: "Use my computer instead", resume: "Resume", account: "Connect", chrome: "Connect Chrome",
+  check: "Check setup", signIn: "Sign in", connect: "Connect API", useComputer: "Use my computer instead", resume: "Resume", account: "Connect", byHand: "Answer by hand", chrome: "Connect Chrome",
 };
 
 export const hasAccount = (network, candidates = []) => Boolean(network.handle) || candidates.length > 0;

@@ -437,7 +437,12 @@ progress::-moz-progress-bar { background: var(--accent); }
 .save-bar p span { color: var(--muted); }
 @media (max-width: 899px) { .profiles { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 599px) {
-  .tabs { column-gap: var(--s4); }
+  /* One line: the tabs scroll sideways, and the open one is brought into view. */
+  .tabs { flex-wrap: nowrap; column-gap: var(--s4); overflow-x: auto; scrollbar-width: none; scroll-padding-inline: 32px; --before: 0px; --after: 0px; }
+  .tabs[data-before] { --before: 32px; }
+  .tabs[data-after] { --after: 32px; }
+  .tabs:is([data-before], [data-after]) { mask-image: linear-gradient(to right, transparent, #000 var(--before), #000 calc(100% - var(--after)), transparent); }
+  .tabs::-webkit-scrollbar { display: none; }
   .save-bar { flex-wrap: wrap; }
   .save-bar p { flex-basis: 100%; }
   .save-bar .btn { flex: 1; }

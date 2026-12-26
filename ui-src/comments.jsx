@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { noyau, withQuery } from "./bridge.js";
 import { leftToSave, needsConsent as isConsentMode } from "./comment-save.js";
 import { RoundLine } from "./comment-round.jsx";
-import { ACTIONS, hasAccount, momentText, reasonOf, setupOf, sortNetworks, STATES } from "./comment-setup.js";
+import { ACTIONS, hasAccount, momentText, ownNote, ownSetupOf, reasonOf, setupOf, sortNetworks, STATES } from "./comment-setup.js";
 import { copyText } from "./copy.js";
 import { NetworkIcon } from "./network-icon.jsx";
 import { Banner, Button, Empty, Icon, Skeleton } from "./ui.jsx";
@@ -285,6 +285,7 @@ function NetworkRow({ project, network, sender, candidates = [], isOpen, onToggl
   const canConnect = Boolean(network.setup);
   const isKnown = hasAccount(network, candidates);
   const act = (action) => {
+    if (action === "byHand") return run(() => onUpdate(network.id, { ownMode: "copy" }));
     if (action === "resume") return run(() => onResume(network.id));
     if (action === "connect") return askNoyau("connect");
     if (action === "chrome") return run(() => noyau.comments({ op: "open", project, target: "chrome" }));
@@ -298,6 +299,8 @@ function NetworkRow({ project, network, sender, candidates = [], isOpen, onToggl
   const needsApi = !canConnect && sender?.connected === false && ((network.isOn && USES_API.has(network.mode)) || (network.ownAnswersOn && USES_API.has(network.ownMode)));
   const sentToday = (network.sentTodayComments || 0) + (network.sentTodayOwn || 0);
   const lineReason = setup.state === "off" ? (network.handle ? "" : isKnown ? "Account found, not chosen yet" : "No account yet") : reasonOf(setup);
+  const note = ownNote(setup);
+  const own = ownSetupOf(setup);
   const handleText = network.handle ? formatHandle(network.id, network.handle) : "";
   const typedField = <div className="cmt-handle-row">
     <input type="text" placeholder={handleExample(network)} aria-label={known.length ? `${network.label} other account` : `${network.label} account`} value={customHandle}
@@ -310,7 +313,7 @@ function NetworkRow({ project, network, sender, candidates = [], isOpen, onToggl
         <NetworkIcon network={network.id} size={18} />
         <span className="cmt-net-names">
           <span className="cmt-net-title"><span className="cmt-net-name">{network.label}</span><span className={`cmt-badge cmt-state${state.tone ? ` cmt-badge--${state.tone}` : ""}`}>{state.label}</span></span>
-          <span className="cmt-net-sub">{handleText && <span>{handleText}</span>}{handleText && lineReason && <span className="cmt-net-dot" aria-hidden="true"> · </span>}{lineReason && <span>{lineReason}</span>}</span>
+          <span className="cmt-net-sub">{handleText && <span>{handleText}</span>}{handleText && lineReason && <span className="cmt-net-dot" aria-hidden="true"> · </span>}{lineReason && <span>{lineReason}</span>}{note && <span className="cmt-net-dot" aria-hidden="true"> · </span>}{note && <span>{note}</span>}</span>
         </span>
         {(network.isOn || network.ownAnswersOn) && <span className="cmt-net-count">{sentToday} sent today</span>}
       </button>
@@ -322,6 +325,10 @@ function NetworkRow({ project, network, sender, candidates = [], isOpen, onToggl
       <p>{setup.message}</p>
       {setup.checkedAt && <p className="cmt-meta-line">Last check: {momentText(setup.checkedAt)}.</p>}
       {setup.until && <p className="cmt-meta-line">Until {momentText(setup.until)}.</p>}
+    </div>}
+    {note && <div className="cmt-step cmt-step--own" data-testid={`cmt-own-step-${network.id}`}>
+      <p>{own.message}</p>
+      {ACTIONS[own.action] && own.action !== "resume" && <Button size="sm" busy={busy} onClick={() => act(own.action)}>{ACTIONS[own.action]}</Button>}
     </div>}
 
     <div className="cmt-account-row">

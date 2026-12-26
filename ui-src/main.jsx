@@ -29,6 +29,19 @@ function Tabs({ value, onChange }) {
   };
   const bar = useRef(null);
   useEffect(() => { bar.current.querySelector("[aria-selected=true]").scrollIntoView({ block: "nearest", inline: "nearest" }); }, [value]);
+  // On a phone the row scrolls: a side that hides tabs fades out.
+  useEffect(() => {
+    const node = bar.current;
+    const mark = () => {
+      node.toggleAttribute("data-before", node.scrollLeft > 1);
+      node.toggleAttribute("data-after", node.scrollLeft + node.clientWidth < node.scrollWidth - 1);
+    };
+    const sized = new ResizeObserver(mark);
+    sized.observe(node);
+    node.addEventListener("scroll", mark, { passive: true });
+    mark();
+    return () => { sized.disconnect(); node.removeEventListener("scroll", mark); };
+  }, []);
   return <div ref={bar} className="tabs" role="tablist" aria-label="Social" onKeyDown={move}>{TABS.map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={id === value} tabIndex={id === value ? 0 : -1} onClick={() => onChange(id)}>{label}</button>)}</div>;
 }
 

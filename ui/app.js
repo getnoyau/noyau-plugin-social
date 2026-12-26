@@ -17672,7 +17672,6 @@ Rules:
     checkOld: "Last check too old",
     signedOut: "Signed out in Chrome",
     otherAccount: "Another account is signed in",
-    switchByHand: "Another account is signed in",
     unreadable: "Account could not be read",
     apiMissing: "Official API not connected",
     writeMissing: "No permission to write",
@@ -17680,7 +17679,6 @@ Rules:
     apiOtherAccount: "API of another account",
     notStarted: "Comments not started",
     signedIn: "Signed in",
-    switches: "Switches account by itself",
     apiConnected: "Official API",
     byHand: "You post each one",
     refusedPause: "Resting after a refusal",
@@ -17689,6 +17687,14 @@ Rules:
     paused: "Comments paused"
   };
   var reasonOf = (setup) => REASONS[setup?.code] || "";
+  var ownSetupOf = (setup) => setup?.kind === "others" && ["todo", "paused"].includes(setup.kinds?.own?.state) ? setup.kinds.own : null;
+  function ownNote(setup) {
+    const own = ownSetupOf(setup);
+    if (!own || own.code === setup.code) return "";
+    if (own.code === "apiMissing") return "Answers: not available yet";
+    const reason = reasonOf(own) || STATES[own.state].label;
+    return `Answers: ${reason[0].toLowerCase()}${reason.slice(1)}`;
+  }
   var ACTIONS = {
     check: "Check setup",
     signIn: "Sign in",
@@ -17696,6 +17702,7 @@ Rules:
     useComputer: "Use my computer instead",
     resume: "Resume",
     account: "Connect",
+    byHand: "Answer by hand",
     chrome: "Connect Chrome"
   };
   var hasAccount = (network, candidates = []) => Boolean(network.handle) || candidates.length > 0;
@@ -18013,6 +18020,7 @@ Rules:
     const canConnect = Boolean(network.setup);
     const isKnown = hasAccount(network, candidates);
     const act = (action) => {
+      if (action === "byHand") return run(() => onUpdate(network.id, { ownMode: "copy" }));
       if (action === "resume") return run(() => onResume(network.id));
       if (action === "connect") return askNoyau("connect");
       if (action === "chrome") return run(() => noyau.comments({ op: "open", project, target: "chrome" }));
@@ -18025,6 +18033,8 @@ Rules:
     const needsApi = !canConnect && sender?.connected === false && (network.isOn && USES_API.has(network.mode) || network.ownAnswersOn && USES_API.has(network.ownMode));
     const sentToday = (network.sentTodayComments || 0) + (network.sentTodayOwn || 0);
     const lineReason = setup.state === "off" ? network.handle ? "" : isKnown ? "Account found, not chosen yet" : "No account yet" : reasonOf(setup);
+    const note = ownNote(setup);
+    const own = ownSetupOf(setup);
     const handleText = network.handle ? formatHandle(network.id, network.handle) : "";
     const typedField = /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("div", { className: "cmt-handle-row", children: /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(
       "input",
@@ -18052,7 +18062,9 @@ Rules:
             /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("span", { className: "cmt-net-sub", children: [
               handleText && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("span", { children: handleText }),
               handleText && lineReason && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("span", { className: "cmt-net-dot", "aria-hidden": "true", children: " \xB7 " }),
-              lineReason && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("span", { children: lineReason })
+              lineReason && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("span", { children: lineReason }),
+              note && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("span", { className: "cmt-net-dot", "aria-hidden": "true", children: " \xB7 " }),
+              note && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("span", { children: note })
             ] })
           ] }),
           (network.isOn || network.ownAnswersOn) && /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("span", { className: "cmt-net-count", children: [
@@ -18076,6 +18088,10 @@ Rules:
             momentText(setup.until),
             "."
           ] })
+        ] }),
+        note && /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("div", { className: "cmt-step cmt-step--own", "data-testid": `cmt-own-step-${network.id}`, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("p", { children: own.message }),
+          ACTIONS[own.action] && own.action !== "resume" && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Button, { size: "sm", busy, onClick: () => act(own.action), children: ACTIONS[own.action] })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("div", { className: "cmt-account-row", children: [
           known.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("div", { className: "cmt-account-bar", children: [
@@ -19742,6 +19758,21 @@ Rules:
     (0, import_react27.useEffect)(() => {
       bar.current.querySelector("[aria-selected=true]").scrollIntoView({ block: "nearest", inline: "nearest" });
     }, [value]);
+    (0, import_react27.useEffect)(() => {
+      const node = bar.current;
+      const mark = () => {
+        node.toggleAttribute("data-before", node.scrollLeft > 1);
+        node.toggleAttribute("data-after", node.scrollLeft + node.clientWidth < node.scrollWidth - 1);
+      };
+      const sized = new ResizeObserver(mark);
+      sized.observe(node);
+      node.addEventListener("scroll", mark, { passive: true });
+      mark();
+      return () => {
+        sized.disconnect();
+        node.removeEventListener("scroll", mark);
+      };
+    }, []);
     return /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("div", { ref: bar, className: "tabs", role: "tablist", "aria-label": "Social", onKeyDown: move2, children: TABS.map(([id, label]) => /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("button", { type: "button", role: "tab", "aria-selected": id === value, tabIndex: id === value ? 0 : -1, onClick: () => onChange(id), children: label }, id)) });
   }
   function App() {
