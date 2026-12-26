@@ -39,6 +39,8 @@ test("answers with something of their own to say come second, and never replace 
   assert.equal(ownNote({ ...ready, kinds: { own: { state: "todo", code: "apiExpired" } } }), "Answers: permission expired");
   assert.equal(ownNote({ ...ready, kinds: { own: { state: "manual", code: "byHand" } } }), "");
   assert.equal(ownNote({ state: "todo", code: "apiMissing", kind: "own", kinds: { own: { state: "todo", code: "apiMissing" } } }), "", "answers alone already speak for the network");
+  assert.equal(ownNote({ ...ready, kinds: { own: { state: "todo", code: "linksUnread" } } }), "Answers: needs Noyau for Chrome");
+  assert.equal(ownNote({ ...ready, kinds: { own: { state: "todo", code: "ownPostsUnread" } } }), "Answers: own posts could not be read");
   assert.equal(ownNote({ state: "off" }), "");
 });
 

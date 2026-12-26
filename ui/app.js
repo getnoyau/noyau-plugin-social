@@ -17682,6 +17682,8 @@ Rules:
     switches: "Noyau switches account",
     apiConnected: "Official API",
     byHand: "You post each one",
+    linksUnread: "Needs Noyau for Chrome",
+    ownPostsUnread: "Own posts could not be read",
     refusedPause: "Resting after a refusal",
     refusedTwice: "Refused twice",
     retryLater: "Waiting for the site",
