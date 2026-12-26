@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buttonsOf, lastRoundText, momentText, ownNote, setupOf, sortNetworks } from "../ui-src/comment-setup.js";
+import { buttonsOf, lastRoundText, momentText, ownNote, reasonOf, setupOf, sortNetworks } from "../ui-src/comment-setup.js";
 
 test("networks: account and on, then account only, then none, keeping Noyau's order inside each group", () => {
   const rows = [{ id: "youtube" }, { id: "threads", handle: "a" }, { id: "instagram", handle: "a", isOn: true }, { id: "x", handle: "a", ownAnswersOn: true }, { id: "tiktok" }, { id: "facebook" }];
@@ -47,4 +47,8 @@ test("the button of the answers asks for answers, also when comments on others' 
   assert.deepEqual(own.change, { ownMode: "browserAuto", ownAnswersOn: true });
   assert.deepEqual(main.change, { mode: "browserAuto", isOn: true });
   assert.deepEqual(buttonsOf({ kind: "own" }).main.change, { ownMode: "browserAuto", ownAnswersOn: true }, "answers alone");
+});
+
+test("a network where Noyau changes account by itself says so on its line", () => {
+  assert.equal(reasonOf({ state: "ready", code: "switches" }), "Noyau switches account");
 });

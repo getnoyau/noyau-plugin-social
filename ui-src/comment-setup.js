@@ -10,7 +10,7 @@ export const STATES = {
 const REASONS = {
   chromeMissing: "Chrome not connected", neverChecked: "Not checked yet", checkOld: "Last check too old", signedOut: "Signed out in Chrome", otherAccount: "Another account is signed in",
   unreadable: "Account could not be read", apiMissing: "Official API not connected", writeMissing: "No permission to write", apiExpired: "Permission expired",
-  apiOtherAccount: "API of another account", notStarted: "Comments not started", signedIn: "Signed in", apiConnected: "Official API", byHand: "You post each one",
+  apiOtherAccount: "API of another account", notStarted: "Comments not started", signedIn: "Signed in", switches: "Noyau switches account", apiConnected: "Official API", byHand: "You post each one",
   refusedPause: "Resting after a refusal", refusedTwice: "Refused twice", retryLater: "Waiting for the site", paused: "Comments paused",
 };
 export const reasonOf = (setup) => REASONS[setup?.code] || "";
