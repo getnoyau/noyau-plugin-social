@@ -59,3 +59,7 @@ export function lastRoundText(last) {
   const waiting = Math.max(0, last.proposed - last.sent);
   return [found, last.sent ? `${last.sent} sent` : "", waiting ? count(waiting, "comment prepared", "comments prepared") : ""].filter(Boolean).join(", ");
 }
+
+const onComputer = (kind) => (kind === "own" ? { ownMode: "browserAuto", ownAnswersOn: true } : { mode: "browserAuto", isOn: true });
+/** What "Use my computer instead" asks for: each button speaks for its own line, comments on others' posts or answers under our own. */
+export const buttonsOf = (setup) => ({ main: { change: onComputer(setup.kind) }, own: { change: onComputer("own") } });

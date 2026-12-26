@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { noyau, withQuery } from "./bridge.js";
 import { leftToSave, needsConsent as isConsentMode } from "./comment-save.js";
 import { RoundLine } from "./comment-round.jsx";
-import { ACTIONS, hasAccount, momentText, ownNote, ownSetupOf, reasonOf, setupOf, sortNetworks, STATES } from "./comment-setup.js";
+import { ACTIONS, buttonsOf, hasAccount, momentText, ownNote, ownSetupOf, reasonOf, setupOf, sortNetworks, STATES } from "./comment-setup.js";
 import { copyText } from "./copy.js";
 import { NetworkIcon } from "./network-icon.jsx";
 import { Banner, Button, Empty, Icon, Skeleton } from "./ui.jsx";
@@ -284,12 +284,13 @@ function NetworkRow({ project, network, sender, candidates = [], isOpen, onToggl
   // An older Noyau has no window that connects an account: there, the name is typed.
   const canConnect = Boolean(network.setup);
   const isKnown = hasAccount(network, candidates);
-  const act = (action) => {
+  const buttons = buttonsOf(setup);
+  const act = (action, { change } = buttons.main) => {
     if (action === "byHand") return run(() => onUpdate(network.id, { ownMode: "copy" }));
     if (action === "resume") return run(() => onResume(network.id));
     if (action === "connect") return askNoyau("connect");
     if (action === "chrome") return run(() => noyau.comments({ op: "open", project, target: "chrome" }));
-    if (action === "useComputer") return askNoyau("settings", setup.kind === "own" ? { ownMode: "browserAuto", ownAnswersOn: true } : { mode: "browserAuto", isOn: true });
+    if (action === "useComputer") return askNoyau("settings", change);
     return askNoyau("account", effectiveHandle ? { account: effectiveHandle } : null);
   };
   // Found, not kept yet: the window reads the account in Chrome before it asks to use it.
@@ -328,7 +329,7 @@ function NetworkRow({ project, network, sender, candidates = [], isOpen, onToggl
     </div>}
     {note && <div className="cmt-step cmt-step--own" data-testid={`cmt-own-step-${network.id}`}>
       <p>{own.message}</p>
-      {ACTIONS[own.action] && own.action !== "resume" && <Button size="sm" busy={busy} onClick={() => act(own.action)}>{ACTIONS[own.action]}</Button>}
+      {ACTIONS[own.action] && own.action !== "resume" && <Button size="sm" busy={busy} onClick={() => act(own.action, buttons.own)}>{ACTIONS[own.action]}</Button>}
     </div>}
 
     <div className="cmt-account-row">

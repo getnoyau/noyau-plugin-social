@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { lastRoundText, momentText, ownNote, setupOf, sortNetworks } from "../ui-src/comment-setup.js";
+import { buttonsOf, lastRoundText, momentText, ownNote, setupOf, sortNetworks } from "../ui-src/comment-setup.js";
 
 test("networks: account and on, then account only, then none, keeping Noyau's order inside each group", () => {
   const rows = [{ id: "youtube" }, { id: "threads", handle: "a" }, { id: "instagram", handle: "a", isOn: true }, { id: "x", handle: "a", ownAnswersOn: true }, { id: "tiktok" }, { id: "facebook" }];
@@ -40,4 +40,11 @@ test("answers with something of their own to say come second, and never replace 
   assert.equal(ownNote({ ...ready, kinds: { own: { state: "manual", code: "byHand" } } }), "");
   assert.equal(ownNote({ state: "todo", code: "apiMissing", kind: "own", kinds: { own: { state: "todo", code: "apiMissing" } } }), "", "answers alone already speak for the network");
   assert.equal(ownNote({ state: "off" }), "");
+});
+
+test("the button of the answers asks for answers, also when comments on others' posts are ready", () => {
+  const { main, own } = buttonsOf({ state: "ready", kind: "others", kinds: { others: { state: "ready" }, own: { state: "todo", code: "apiMissing", action: "useComputer" } } });
+  assert.deepEqual(own.change, { ownMode: "browserAuto", ownAnswersOn: true });
+  assert.deepEqual(main.change, { mode: "browserAuto", isOn: true });
+  assert.deepEqual(buttonsOf({ kind: "own" }).main.change, { ownMode: "browserAuto", ownAnswersOn: true }, "answers alone");
 });

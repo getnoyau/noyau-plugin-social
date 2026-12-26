@@ -17727,6 +17727,8 @@ Rules:
     const waiting3 = Math.max(0, last.proposed - last.sent);
     return [found, last.sent ? `${last.sent} sent` : "", waiting3 ? count2(waiting3, "comment prepared", "comments prepared") : ""].filter(Boolean).join(", ");
   }
+  var onComputer = (kind) => kind === "own" ? { ownMode: "browserAuto", ownAnswersOn: true } : { mode: "browserAuto", isOn: true };
+  var buttonsOf = (setup) => ({ main: { change: onComputer(setup.kind) }, own: { change: onComputer("own") } });
 
   // ui-src/comment-round.jsx
   var import_jsx_runtime23 = __toESM(require_jsx_runtime(), 1);
@@ -18019,12 +18021,13 @@ Rules:
     const state = STATES[setup.state] || { label: "On", tone: "" };
     const canConnect = Boolean(network.setup);
     const isKnown = hasAccount(network, candidates);
-    const act = (action) => {
+    const buttons = buttonsOf(setup);
+    const act = (action, { change } = buttons.main) => {
       if (action === "byHand") return run(() => onUpdate(network.id, { ownMode: "copy" }));
       if (action === "resume") return run(() => onResume(network.id));
       if (action === "connect") return askNoyau("connect");
       if (action === "chrome") return run(() => noyau.comments({ op: "open", project, target: "chrome" }));
-      if (action === "useComputer") return askNoyau("settings", setup.kind === "own" ? { ownMode: "browserAuto", ownAnswersOn: true } : { mode: "browserAuto", isOn: true });
+      if (action === "useComputer") return askNoyau("settings", change);
       return askNoyau("account", effectiveHandle ? { account: effectiveHandle } : null);
     };
     const accountLabel = !isKnown ? `Connect ${network.label}` : known.length === 1 ? `Use ${formatHandle(network.id, known[0].handle)}` : "Choose the account";
@@ -18091,7 +18094,7 @@ Rules:
         ] }),
         note && /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("div", { className: "cmt-step cmt-step--own", "data-testid": `cmt-own-step-${network.id}`, children: [
           /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("p", { children: own.message }),
-          ACTIONS[own.action] && own.action !== "resume" && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Button, { size: "sm", busy, onClick: () => act(own.action), children: ACTIONS[own.action] })
+          ACTIONS[own.action] && own.action !== "resume" && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Button, { size: "sm", busy, onClick: () => act(own.action, buttons.own), children: ACTIONS[own.action] })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("div", { className: "cmt-account-row", children: [
           known.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("div", { className: "cmt-account-bar", children: [
