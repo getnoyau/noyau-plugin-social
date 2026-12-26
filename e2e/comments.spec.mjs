@@ -118,6 +118,9 @@ test("Comments tab: accounts, modes shown, sending card without actions, daily n
   const context = await social.open({ width: 1280, theme: "noyau" });
   const view = await social.openTab(context, "Comments");
   const { frame, errors } = view;
+  // An older Noyau (0.365) says no state and has no window that reads the account in Chrome: there the name is typed on the row.
+  const { networks: known } = await social.noyau.api(context, "GET", `/api/projects/${social.project.id}/comments`);
+  const isOlder = !known[0].setup;
 
   await expect(frame.getByTestId("social-comments-tab")).toBeVisible({ timeout: 20_000 });
   await expect(frame.getByTestId("cmt-net-youtube")).not.toContainText("max");
@@ -148,14 +151,17 @@ test("Comments tab: accounts, modes shown, sending card without actions, daily n
   await expect(xPicker).toContainText("@atlas_x_main · Social");
   // - None (TikTok): connected in Chrome first, a typed name is the second way.
   const tiktok = await openRow(frame, "tiktok");
-  await expect(tiktok.getByRole("button", { name: "Connect TikTok", exact: true })).toBeVisible();
-  await expect(tiktok).toContainText("Sign in yourself in Chrome.");
+  await expect(tiktok.getByRole("button", { name: "Connect TikTok", exact: true })).toHaveCount(isOlder ? 0 : 1);
+  await expect(tiktok).toContainText(isOlder ? "No TikTok account found for this project yet." : "Sign in yourself in Chrome.");
+  if (isOlder) for (const id of ["youtube", "facebook"]) await expect(frame.getByTestId(`cmt-net-${id}`)).not.toContainText(/To do|Ready|Check setup/);
 
   // - None (Reddit): typed on the row and saved, while the network stays OFF.
   const reddit = await openRow(frame, "reddit");
-  await expect(reddit.getByRole("textbox")).toHaveCount(0);
-  await reddit.getByRole("button", { name: "Type the name instead" }).click();
-  await expect(reddit).toContainText("A typed name is not checked");
+  if (!isOlder) {
+    await expect(reddit.getByRole("textbox")).toHaveCount(0);
+    await reddit.getByRole("button", { name: "Type the name instead" }).click();
+    await expect(reddit).toContainText("A typed name is not checked");
+  }
   await expect(reddit.getByRole("button", { name: "Save" })).toHaveCount(0);
   await reddit.getByRole("textbox", { name: "Reddit account" }).fill("u/atlas_dev");
   await reddit.getByRole("button", { name: "Save" }).click();

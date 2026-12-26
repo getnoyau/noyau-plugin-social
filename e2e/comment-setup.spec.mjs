@@ -151,7 +151,8 @@ test("without the extension, the window says the mouse will move, waits for the 
     const response = await route.fetch();
     return route.fulfill({ response, json: JSON.parse((await response.text()).replaceAll('"chromeWay":"extension"', '"chromeWay":"screen"')) });
   });
-  await context.route("**/comments/networks/*/check", (route) => { checks.push(route.request()); });
+  const answer = { check: { outcome: "match", seen: "acmevote", inSwitcher: false } };
+  await context.route("**/comments/networks/*/check", (route) => { checks.push(route.request()); return checks.length > 1 ? route.fulfill({ json: answer }) : undefined; });
   const view = await social.openTab(context, "Comments", "Acmevote");
   const dialog = view.page.getByRole("dialog");
   await row(view.frame, "x").locator(".cmt-net-toggle").click();
@@ -165,6 +166,11 @@ test("without the extension, the window says the mouse will move, waits for the 
   await dialog.getByRole("button", { name: "Stop" }).click();
   await expect(dialog).toHaveCount(0);
   await expect.poll(() => checks[0].failure()?.errorText || "", { message: "the reading is cut" }).toContain("ERR_ABORTED");
+  await row(view.frame, "x").getByRole("button", { name: "Read the account in Chrome" }).click();
+  await dialog.getByRole("button", { name: "Start" }).click();
+  await expect(dialog).toContainText("The page stays open in your Chrome: close it when you want.");
+  expect(await auditUi(view.page, { scope: ".ny-modal" })).toEqual([]);
+  if (SHOTS) await view.page.screenshot({ path: path.join(SHOTS, "setup-window-stays-open.png") });
   await context.close();
 });
 
