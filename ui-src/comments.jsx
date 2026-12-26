@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { noyau, withQuery } from "./bridge.js";
 import { leftToSave, needsConsent as isConsentMode } from "./comment-save.js";
 import { RoundLine } from "./comment-round.jsx";
-import { ACTIONS, buttonsOf, hasAccount, momentText, ownNote, ownSetupOf, reasonOf, setupOf, sortNetworks, STATES } from "./comment-setup.js";
+import { ACTIONS, buttonsOf, hasAccount, momentText, ownNote, ownSetupOf, reasonOf, setupOf, sortNetworks, STATES, wayOf } from "./comment-setup.js";
 import { copyText } from "./copy.js";
 import { NetworkIcon } from "./network-icon.jsx";
 import { Banner, Button, Empty, Icon, Skeleton } from "./ui.jsx";
@@ -318,7 +318,7 @@ function NetworkRow({ project, network, sender, candidates = [], isOpen, onToggl
         </span>
         {(network.isOn || network.ownAnswersOn) && <span className="cmt-net-count">{sentToday} sent today</span>}
       </button>
-      {setup.action && ACTIONS[setup.action] && <div className={`cmt-net-action${["useComputer", "chrome"].includes(setup.action) || (setup.action === "account" && isKnown) ? " cmt-net-action--wide" : ""}`}><Button busy={busy} onClick={() => act(setup.action)}>{actionLabel(setup.action)}</Button></div>}
+      {setup.action && ACTIONS[setup.action] && <div className={`cmt-net-action${["useComputer", "chrome", "allowScreen"].includes(setup.action) || (setup.action === "account" && isKnown) ? " cmt-net-action--wide" : ""}`}><Button busy={busy} onClick={() => act(setup.action)}>{actionLabel(setup.action)}</Button></div>}
     </div>
     {error && !isOpen && <p className="field-error cmt-net-error" role="alert">{error}</p>}
     {isOpen && <div className="cmt-net-row" id={bodyId} role="group" aria-label={`${network.label} settings`}>
@@ -517,6 +517,7 @@ export function Comments({ project, refreshed }) {
   if (data.available === false) return <Empty title="Comments require a newer Noyau">{data.reason}</Empty>;
 
   const networks = sortNetworks(data.networks || [], data.accountOptions);
+  const way = wayOf(data);
   const queue = data.queue || [];
   const history = data.log || [];
   const logTotal = Math.max(Number(data.logTotal || 0), history.length);
@@ -639,7 +640,8 @@ export function Comments({ project, refreshed }) {
       <div className="panel-head">
         <div>
           <h2>Networks</h2>
-          <p>Open one to change its account, how comments leave, and how many a day.</p>
+          {way ? <p className="cmt-way" data-testid="cmt-way"><strong>{way.title}</strong><span>{way.note}</span></p>
+            : <p>Open one to change its account, how comments leave, and how many a day.</p>}
         </div>
       </div>
       {withAccount.map(row)}

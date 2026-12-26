@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buttonsOf, lastRoundText, momentText, ownNote, reasonOf, setupOf, sortNetworks } from "../ui-src/comment-setup.js";
+import { ACTIONS, buttonsOf, lastRoundText, momentText, ownNote, reasonOf, setupOf, sortNetworks, wayOf } from "../ui-src/comment-setup.js";
 
 test("networks: account and on, then account only, then none, keeping Noyau's order inside each group", () => {
   const rows = [{ id: "youtube" }, { id: "threads", handle: "a" }, { id: "instagram", handle: "a", isOn: true }, { id: "x", handle: "a", ownAnswersOn: true }, { id: "tiktok" }, { id: "facebook" }];
@@ -49,6 +49,16 @@ test("the button of the answers asks for answers, also when comments on others' 
   assert.deepEqual(own.change, { ownMode: "browserAuto", ownAnswersOn: true });
   assert.deepEqual(main.change, { mode: "browserAuto", isOn: true });
   assert.deepEqual(buttonsOf({ kind: "own" }).main.change, { ownMode: "browserAuto", ownAnswersOn: true }, "answers alone");
+});
+
+test("the way used now is said with its reason, and an older Noyau that does not say it adds nothing", () => {
+  assert.equal(wayOf({ chromeWay: "screen", screenState: "on" }).title, "Used now: Computer control");
+  assert.deepEqual(wayOf({ chromeWay: "extension", screenState: "projectOff" }), { title: "Used now: Noyau for Chrome", note: "Computer control is turned off for this project." });
+  assert.equal(wayOf({ chromeWay: null, screenState: "undecided" }).title, "Computer control is not decided yet");
+  assert.equal(wayOf({ chromeWay: null, screenState: "off" }).title, "Chrome is not connected");
+  assert.deepEqual([wayOf({ chromeWay: "extension" }), wayOf({ screenState: "toString" }), wayOf()], [null, null, null]);
+  const undecided = { state: "todo", code: "screenUndecided", action: "allowScreen" };
+  assert.deepEqual([reasonOf(undecided), ACTIONS[undecided.action]], ["Computer control not decided yet", "Allow computer control"]);
 });
 
 test("a network where Noyau changes account by itself says so on its line", () => {

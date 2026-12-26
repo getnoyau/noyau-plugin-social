@@ -103,7 +103,7 @@ test.beforeAll(async ({ browser }) => {
   const igCard = snapshot.queue.find((card) => card.network === "instagram");
   const chrome = await startFakeChrome?.({ noyau: social.noyau, context: admin, show: () => ({ url: "https://www.instagram.com/accounts/edit/", controls: [{ label: "Profile", href: "https://www.instagram.com/atlas_ig/" }] }) });
   await expect(async () => { await cli(commentAgentId, ["claim", igCard.id]); }).toPass({ timeout: 40_000 });
-  await chrome?.unpair();
+  await chrome?.unpair?.();
   await cli(commentAgentId, ["end", "--found", "4", "--dropped", "2"]);
   await admin.close();
 });

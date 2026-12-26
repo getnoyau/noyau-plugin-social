@@ -11,7 +11,7 @@ const REASONS = {
   chromeMissing: "Chrome not connected", neverChecked: "Not checked yet", checkOld: "Last check too old", signedOut: "Signed out in Chrome", otherAccount: "Another account is signed in",
   unreadable: "Account could not be read", apiMissing: "Official API not connected", writeMissing: "No permission to write", apiExpired: "Permission expired",
   apiOtherAccount: "API of another account", notStarted: "Comments not started", signedIn: "Signed in", switches: "Noyau switches account", apiConnected: "Official API", byHand: "You post each one",
-  linksUnread: "Needs Noyau for Chrome", ownPostsUnread: "Own posts could not be read",
+  linksUnread: "Needs Noyau for Chrome", answersUnread: "Cannot be read on this computer", screenUndecided: "Computer control not decided yet", ownPostsUnread: "Own posts could not be read",
   refusedPause: "Resting after a refusal", refusedTwice: "Refused twice", retryLater: "Waiting for the site", paused: "Comments paused",
 };
 export const reasonOf = (setup) => REASONS[setup?.code] || "";
@@ -27,8 +27,23 @@ export function ownNote(setup) {
 }
 
 export const ACTIONS = {
-  check: "Check setup", signIn: "Sign in", connect: "Connect API", useComputer: "Use my computer instead", resume: "Resume", account: "Connect", byHand: "Answer by hand", chrome: "Connect Chrome",
+  check: "Check setup", signIn: "Sign in", connect: "Connect API", useComputer: "Use my computer instead", resume: "Resume", account: "Connect", byHand: "Answer by hand", chrome: "Connect Chrome", allowScreen: "Allow computer control",
 };
+
+const WAYS = { screen: "Computer control", extension: "Noyau for Chrome" };
+const SCREEN_NOTES = {
+  on: "Noyau reads and types on the real screen. The computer must be unlocked and not in use meanwhile.",
+  undecided: "Comments use the mouse and the screen of your computer. Noyau asks you once for this project.",
+  projectOff: "Computer control is turned off for this project.",
+  off: "Computer control is turned off in the settings of Noyau.",
+  unavailable: "Computer control is not available for this project on this computer.",
+};
+/** How Noyau reaches Chrome now, and why; null on a Noyau that does not say it. */
+export function wayOf({ chromeWay, screenState } = {}) {
+  if (!Object.hasOwn(SCREEN_NOTES, screenState || "")) return null;
+  const title = screenState === "undecided" ? "Computer control is not decided yet" : WAYS[chromeWay] ? `Used now: ${WAYS[chromeWay]}` : "Chrome is not connected";
+  return { title, note: SCREEN_NOTES[screenState] };
+}
 
 export const hasAccount = (network, candidates = []) => Boolean(network.handle) || candidates.length > 0;
 const isOn = (network) => Boolean(network.isOn || network.ownAnswersOn);

@@ -29,6 +29,8 @@
 .cmt-net-count { font-size: var(--xs); color: var(--muted); font-variant-numeric: tabular-nums; }
 .cmt-net-error { padding: 0 var(--s4) var(--s3); }
 .cmt-net-nested .cmt-net-toggle { padding-left: var(--s6); }
+.cmt-way { display: flex; flex-wrap: wrap; gap: 0 var(--s2); }
+.cmt-way strong { color: var(--ink); font-weight: var(--medium); }
 .cmt-net-row { display: grid; gap: var(--s3); padding: var(--s1) var(--s4) var(--s4); }
 .cmt-step .btn--ghost, .cmt-account-empty .btn--ghost { margin-left: calc(-1 * var(--s3)); }
 .cmt-step { display: grid; justify-items: start; gap: var(--s1); font-size: var(--sm); }

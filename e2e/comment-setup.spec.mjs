@@ -181,6 +181,45 @@ test("without the extension, the window says the mouse will move, waits for the 
   await context.close();
 });
 
+test("the way used now is said; undecided, each network leads to Noyau's own question", async () => {
+  test.setTimeout(120_000);
+  const today = await social.open(LOOKS[0]);
+  const answered = today.waitForEvent("response", (response) => /\/routes\/comments\?|\/projects\/[^/]+\/comments$/.test(response.url()) && response.ok());
+  const first = await social.openTab(today, "Comments", "Acmevote");
+  const isSaid = "screenState" in (await (await answered).json());
+  await expect(first.frame.getByTestId("cmt-networks")).toBeVisible({ timeout: 20_000 });
+  await expect(first.frame.getByTestId("cmt-way"), "an older Noyau does not say it: no line").toHaveCount(isSaid ? 1 : 0);
+  await today.close();
+  test.skip(!isSaid, "This Noyau is older than the choice of the way");
+  const undecided = { state: "todo", code: "screenUndecided", action: "allowScreen", message: "Nobody has chosen yet for this project.", kind: "others" };
+  for (const look of LOOKS) {
+    const context = await social.open(look);
+    let shown = { chromeWay: null, screenState: "undecided" };
+    const asWanted = (view) => ({ ...view, ...shown, networks: view.networks?.map((network) => (network.id === "instagram" && shown.screenState === "undecided" ? { ...network, setup: undecided } : network)) });
+    const rewrite = async (route) => { const response = await route.fetch(); return route.fulfill({ response, json: asWanted(await response.json()) }); };
+    await context.route("**/api/plugins/*/routes/comments?*", rewrite);
+    await context.route("**/api/projects/*/comments", (route) => (route.request().method() === "GET" ? rewrite(route) : route.continue()));
+    const { page, frame, document } = await social.openTab(context, "Comments", "Acmevote");
+    await expect(frame.getByTestId("cmt-way")).toContainText("Computer control is not decided yet", { timeout: 20_000 });
+    await expect(row(frame, "instagram")).toContainText("Computer control not decided yet");
+    expect(await auditUi(document, {}), look.name).toEqual([]);
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `setup-undecided-${look.name}.png`) });
+    if (look === LOOKS[0]) {
+      await row(frame, "instagram").getByRole("button", { name: "Allow computer control" }).click();
+      const dialog = page.getByRole("dialog");
+      await expect(dialog).toContainText("Allow computer control for this project?", { timeout: 20_000 });
+      await expect(dialog.getByRole("button", { name: "Allow and start the check" })).toBeVisible();
+      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "setup-window-allow-screen.png") });
+      await dialog.getByRole("button", { name: "Cancel" }).click();
+    }
+    shown = { chromeWay: "screen", screenState: "on" };
+    const again = await social.openTab(context, "Comments", "Acmevote");
+    await expect(again.frame.getByTestId("cmt-way")).toContainText("Used now: Computer control", { timeout: 20_000 });
+    expect(await auditUi(again.document, {}), `screen ${look.name}`).toEqual([]);
+    await context.close();
+  }
+});
+
 test("a round now: says what leaves alone, starts once, and the time is changed in Noyau", async () => {
   test.setTimeout(120_000);
   const context = await social.open({ width: 1280 });
