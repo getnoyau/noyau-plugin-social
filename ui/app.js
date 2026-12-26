@@ -17679,6 +17679,7 @@ Rules:
     apiOtherAccount: "API of another account",
     notStarted: "Comments not started",
     signedIn: "Signed in",
+    switches: "Noyau switches account",
     apiConnected: "Official API",
     byHand: "You post each one",
     refusedPause: "Resting after a refusal",
