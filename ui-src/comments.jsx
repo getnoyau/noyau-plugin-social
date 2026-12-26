@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { noyau, withQuery } from "./bridge.js";
 import { leftToSave, needsConsent as isConsentMode } from "./comment-save.js";
+import { RoundLine } from "./comment-round.jsx";
+import { ACTIONS, hasAccount, momentText, reasonOf, setupOf, sortNetworks, STATES } from "./comment-setup.js";
 import { copyText } from "./copy.js";
+import { NetworkIcon } from "./network-icon.jsx";
 import { Banner, Button, Empty, Icon, Skeleton } from "./ui.jsx";
 import "./comments.css";
 
 const OTHER_ACCOUNT = "__other__";
-// Social's Accounts tab does not hold these: their account is typed on the row itself.
-const TYPED_ONLY = new Set(["reddit"]);
 const handleExample = (network) => (network.id === "reddit" ? "u/username" : `@${network.label.toLowerCase()} handle`);
 
 const cleanHandle = (networkId, value) => {
@@ -117,15 +118,23 @@ function Picker({ label, options, value, onChange }) {
 }
 
 const MODE_LABELS = {
+  browserAuto: "Automatic, on your computer",
+  browser: "Prepared, you press Send",
   copy: "Copy + open",
-  tap: "Tap to send",
-  auto: "Automatic",
-  browser: "Prepared in browser",
-  browserAuto: "Auto in browser",
+  auto: "Official API, automatic (advanced)",
+  tap: "Official API, you tap Send (advanced)",
 };
-const SENDS_ALONE = new Set(["auto", "browserAuto"]);
+const MODE_HELP = {
+  browserAuto: "Your computer posts from the Chrome where you are signed in.",
+  browser: "Your computer types the comment in your Chrome. You press Send.",
+  copy: "Noyau writes the comment. You paste it and send it.",
+  auto: (label) => `Noyau posts through ${label}'s official API. It needs a permission to write, separate from the read-only key of your figures.`,
+  tap: (label) => `You tap Send, and Noyau posts through ${label}'s official API. It needs a permission to write, separate from the read-only key of your figures.`,
+};
+const helpOf = (mode, label) => (typeof MODE_HELP[mode] === "function" ? MODE_HELP[mode](label) : MODE_HELP[mode]);
 const USES_API = new Set(["tap", "auto"]);
-const modeOptions = (modes) => modes.map((mode) => ({ value: mode, label: `${MODE_LABELS[mode] || mode}${SENDS_ALONE.has(mode) ? " · sends alone" : ""}` }));
+// The computer first, the official API last, whatever order Noyau lists them in.
+const modeOptions = (modes) => Object.keys(MODE_LABELS).filter((mode) => modes.includes(mode)).map((mode) => ({ value: mode, label: MODE_LABELS[mode] }));
 
 const isDailyNumber = (value) => Number.isSafeInteger(Number(value)) && Number(value) >= 1;
 function dailyNote(value, advice, mostBySpacing) {
@@ -134,11 +143,12 @@ function dailyNote(value, advice, mostBySpacing) {
   return advice && count > advice ? `Above ${advice} a day, a new account can look like spam.` : "";
 }
 
+const FILTER_FROM = 5;
 const STATUS_META = {
   sent: { label: "Sent", tone: "good" },
   skipped: { label: "Skipped", tone: "" },
-  refused: { label: "Refused", tone: "warn" },
-  rejected: { label: "Rejected", tone: "warn" },
+  refused: { label: "Not sent: Noyau’s rule", tone: "" },
+  rejected: { label: "Refused by the site", tone: "warn" },
   failed: { label: "Failed", tone: "warn" },
   unknown: { label: "Unknown", tone: "warn" },
   expired: { label: "Expired", tone: "" },
@@ -151,7 +161,7 @@ function formatDate(ms) {
   } catch { return new Date(ms).toISOString().slice(0, 16).replace("T", " "); }
 }
 
-function ModeBox({ title, count, note, isOn, onToggle, toggleLabel, modeLabel, modes, mode, onMode, modeTestId, value, valueLabel, onValue }) {
+function ModeBox({ title, label, count, note, onConnectApi, busy, isOn, onToggle, toggleLabel, modeLabel, modes, mode, onMode, modeTestId, value, valueLabel, onValue }) {
   return <div className="cmt-quota-box">
     <div className="cmt-quota-top">
       <label className="cmt-toggle-label">
@@ -165,11 +175,13 @@ function ModeBox({ title, count, note, isOn, onToggle, toggleLabel, modeLabel, m
       <input type="number" inputMode="numeric" min={1} step={1} aria-label={valueLabel} value={value} onChange={(event) => onValue(event.target.value)} />
       <span className="cmt-ceiling">a day</span>
     </div>
+    <p className="cmt-meta-line">{helpOf(mode, label)}</p>
+    {onConnectApi && USES_API.has(mode) && <Button size="sm" busy={busy} onClick={onConnectApi}>Connect {label} API</Button>}
     {note && <p className="cmt-meta-line" role="status">{note}</p>}
   </div>;
 }
 
-function NetworkQuotaRow({ project, network, sender, candidates = [], onOpen, onUpdate, onResume, onConfirmed }) {
+function NetworkRow({ project, network, sender, candidates = [], isOpen, onToggle, onUpdate, onResume, onConfirmed }) {
   // Compared by content: reading the page again must not undo what is being typed in the other rows.
   const knownText = JSON.stringify(buildKnownAccounts(network, candidates));
   const known = useMemo(() => JSON.parse(knownText), [knownText]);
@@ -191,6 +203,8 @@ function NetworkQuotaRow({ project, network, sender, candidates = [], onOpen, on
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [needsConsent, setNeedsConsent] = useState(false);
+  const [isTyping, setIsTyping] = useState(false);
+  const bodyId = useId();
 
   useEffect(() => {
     setChoice(initialChoice());
@@ -265,80 +279,86 @@ function NetworkQuotaRow({ project, network, sender, candidates = [], onOpen, on
     ? askNoyau("settings", { [field]: mode, [toggle]: true, ...(effectiveHandle ? { account: effectiveHandle } : {}) })
     : run(() => onUpdate(network.id, { [field]: mode })));
 
-  const needsApi = sender?.connected === false && ((network.isOn && USES_API.has(network.mode)) || (network.ownAnswersOn && USES_API.has(network.ownMode)));
-  return <div className="cmt-net-row" data-testid={`cmt-net-${network.id}`}>
-    <div className="cmt-net-head">
-      <div className="cmt-net-title">
-        <span>{network.label}</span>
-        {network.handle && <span className="cmt-net-handle">{formatHandle(network.id, network.handle)}</span>}
-        {network.blocked && <span className="cmt-badge cmt-badge--warn">Paused</span>}
-      </div>
-      {network.blocked && <Button size="sm" onClick={() => onResume(network.id)}>Resume</Button>}
+  const setup = setupOf(network);
+  const state = STATES[setup.state] || { label: "On", tone: "" };
+  // An older Noyau has no window that connects an account: there, the name is typed.
+  const canConnect = Boolean(network.setup);
+  const isKnown = hasAccount(network, candidates);
+  const act = (action) => {
+    if (action === "resume") return run(() => onResume(network.id));
+    if (action === "connect") return askNoyau("connect");
+    if (action === "chrome") return run(() => noyau.comments({ op: "open", project, target: "chrome" }));
+    if (action === "useComputer") return askNoyau("settings", setup.kind === "own" ? { ownMode: "browserAuto", ownAnswersOn: true } : { mode: "browserAuto", isOn: true });
+    return askNoyau("account", effectiveHandle ? { account: effectiveHandle } : null);
+  };
+  // Found, not kept yet: the window reads the account in Chrome before it asks to use it.
+  const accountLabel = !isKnown ? `Connect ${network.label}` : known.length === 1 ? `Use ${formatHandle(network.id, known[0].handle)}` : "Choose the account";
+  const actionLabel = (action) => (action === "account" ? accountLabel : ACTIONS[action]);
+  const canConnectApi = canConnect && sender?.connected === false;
+  const needsApi = !canConnect && sender?.connected === false && ((network.isOn && USES_API.has(network.mode)) || (network.ownAnswersOn && USES_API.has(network.ownMode)));
+  const sentToday = (network.sentTodayComments || 0) + (network.sentTodayOwn || 0);
+  const lineReason = setup.state === "off" ? (network.handle ? "" : isKnown ? "Account found, not chosen yet" : "No account yet") : reasonOf(setup);
+  const handleText = network.handle ? formatHandle(network.id, network.handle) : "";
+  const typedField = <div className="cmt-handle-row">
+    <input type="text" placeholder={handleExample(network)} aria-label={known.length ? `${network.label} other account` : `${network.label} account`} value={customHandle}
+      onChange={(event) => { setCustomHandle(event.target.value); setError(""); }} />
+  </div>;
+  return <div className="cmt-net" data-testid={`cmt-net-${network.id}`} data-state={setup.state}>
+    <div className="cmt-net-line">
+      <button type="button" className="cmt-net-toggle" aria-expanded={isOpen} aria-controls={bodyId} onClick={onToggle}>
+        <span className="cmt-net-chevron"><Icon name="right" size={14} /></span>
+        <NetworkIcon network={network.id} size={18} />
+        <span className="cmt-net-names">
+          <span className="cmt-net-title"><span className="cmt-net-name">{network.label}</span><span className={`cmt-badge cmt-state${state.tone ? ` cmt-badge--${state.tone}` : ""}`}>{state.label}</span></span>
+          <span className="cmt-net-sub">{handleText && <span>{handleText}</span>}{handleText && lineReason && <span className="cmt-net-dot" aria-hidden="true"> · </span>}{lineReason && <span>{lineReason}</span>}</span>
+        </span>
+        {(network.isOn || network.ownAnswersOn) && <span className="cmt-net-count">{sentToday} sent today</span>}
+      </button>
+      {setup.action && ACTIONS[setup.action] && <div className={`cmt-net-action${["useComputer", "chrome"].includes(setup.action) || (setup.action === "account" && isKnown) ? " cmt-net-action--wide" : ""}`}><Button busy={busy} onClick={() => act(setup.action)}>{actionLabel(setup.action)}</Button></div>}
     </div>
+    {error && !isOpen && <p className="field-error cmt-net-error" role="alert">{error}</p>}
+    {isOpen && <div className="cmt-net-row" id={bodyId} role="group" aria-label={`${network.label} settings`}>
+    {setup.message && setup.code !== "noAccount" && <div className="cmt-step" data-testid={`cmt-step-${network.id}`}>
+      <p>{setup.message}</p>
+      {setup.checkedAt && <p className="cmt-meta-line">Last check: {momentText(setup.checkedAt)}.</p>}
+      {setup.until && <p className="cmt-meta-line">Until {momentText(setup.until)}.</p>}
+    </div>}
 
     <div className="cmt-account-row">
-      {known.length > 0 ? (
-        <>
-          <div className="cmt-account-bar">
-            <Picker
-              label={`${network.label} account`}
-              options={pickerOptions}
-              value={choice}
-              onChange={(next) => { setChoice(next); setError(""); setNeedsConsent(false); }}
-            />
-          </div>
-          {selectedKnown?.source === "folder" && (
-            <p className="cmt-meta-line">Found in project files (not verified). Make sure this is the exact account you own.</p>
-          )}
-          {choice === OTHER_ACCOUNT && (
-            <div className="cmt-handle-row">
-              <input
-                type="text"
-                placeholder={handleExample(network)}
-                aria-label={`${network.label} other account`}
-                value={customHandle}
-                onChange={(e) => { setCustomHandle(e.target.value); setError(""); }}
-              />
-            </div>
-          )}
-        </>
-      ) : (
-        <div className="cmt-account-empty" data-testid={`cmt-account-empty-${network.id}`}>
-          <span>No {network.label} account found for this project yet.</span>
-          {onOpen && !TYPED_ONLY.has(network.id) && (
-            <Button size="sm" onClick={() => onOpen("accounts")}>Add in Accounts</Button>
-          )}
-          {(isOn || ownAnswersOn || TYPED_ONLY.has(network.id)) && (
-            <div className="cmt-handle-row">
-              <input
-                type="text"
-                placeholder={handleExample(network)}
-                aria-label={`${network.label} account`}
-                value={customHandle}
-                onChange={(e) => { setCustomHandle(e.target.value); setError(""); }}
-              />
-            </div>
-          )}
-        </div>
-      )}
+      {known.length > 0 && <div className="cmt-account-bar">
+        <Picker label={`${network.label} account`} options={pickerOptions} value={choice} onChange={(next) => { setChoice(next); setError(""); setNeedsConsent(false); }} />
+        {canConnect && <Button kind="ghost" busy={busy} onClick={() => act("account")}>{setup.state === "ready" ? "Check again" : "Read the account in Chrome"}</Button>}
+      </div>}
+      {selectedKnown?.source === "folder" && <p className="cmt-meta-line">Found in project files (not verified). Make sure this is the exact account you own.</p>}
+      {known.length > 0 && choice === OTHER_ACCOUNT && typedField}
+      {!known.length && <div className="cmt-account-empty" data-testid={`cmt-account-empty-${network.id}`}>
+        {canConnect ? <>
+          <span>Sign in yourself in Chrome. Noyau then reads the account name on the page and asks you before it keeps it.</span>
+          {!isTyping && <Button kind="ghost" onClick={() => setIsTyping(true)}>Type the name instead</Button>}
+        </> : <span>No {network.label} account found for this project yet.</span>}
+        {(isTyping || !canConnect) && typedField}
+        {isTyping && <span>A typed name is not checked: this network stays “To do” until the account is read in Chrome.</span>}
+      </div>}
     </div>
 
     {needsApi && <div className="cmt-account-empty" data-testid={`cmt-no-api-${network.id}`}>
-      <span>The {network.label} API is not connected: nothing leaves this way yet.</span>
+      <span>The official {network.label} API is not connected: nothing leaves this way yet.</span>
       <Button size="sm" disabled={busy} onClick={() => askNoyau("connect")}>Connect {network.label} API</Button>
     </div>}
 
     <div className="cmt-net-controls">
       <ModeBox
-        title="Comments on others’ posts" toggleLabel={`${network.label} comments on others' posts`} count={`${network.sentTodayComments ?? 0}/${network.dailyMax} today`}
+        label={network.label} title="Comments on others’ posts" toggleLabel={`${network.label} comments on others' posts`} count={`${network.sentTodayComments ?? 0}/${network.dailyMax} today`}
         isOn={isOn} onToggle={setIsOn}
         modes={network.modes} mode={network.mode} modeLabel={`${network.label} comments mode`} modeTestId={`cmt-mode-${network.id}`} onMode={pickMode("mode", "isOn")}
+        busy={busy} onConnectApi={canConnectApi ? () => act("connect") : null}
         value={dailyMax} valueLabel={`${network.label} daily comments quota`} onValue={setDailyMax} note={dailyNote(dailyMax, network.adviceDailyMax, network.mostBySpacing)}
       />
       {network.ownModes?.length > 0 && <ModeBox
-        title="Answers under own posts" toggleLabel={`${network.label} answers under own posts`} count={`${network.sentTodayOwn ?? 0}/${network.ownDailyMax ?? 20} today`}
+        label={network.label} title="Answers under own posts" toggleLabel={`${network.label} answers under own posts`} count={`${network.sentTodayOwn ?? 0}/${network.ownDailyMax ?? 20} today`}
         isOn={ownAnswersOn} onToggle={setOwnAnswersOn}
         modes={network.ownModes} mode={network.ownMode} modeLabel={`${network.label} answers mode`} modeTestId={`cmt-own-mode-${network.id}`} onMode={pickMode("ownMode", "ownAnswersOn")}
+        busy={busy} onConnectApi={canConnectApi ? () => act("connect") : null}
         value={ownDailyMax} valueLabel={`${network.label} daily own-post answers quota`} onValue={setOwnDailyMax} note={dailyNote(ownDailyMax, network.ownAdviceDailyMax)}
       />}
 
@@ -352,6 +372,7 @@ function NetworkQuotaRow({ project, network, sender, candidates = [], onOpen, on
         <Button kind="secondary" busy={busy} onClick={askToSave}>Confirm in Noyau</Button>
       </div>
     ) : <p className="field-error" role="alert">{error}</p>)}
+    </div>}
   </div>;
 }
 
@@ -450,13 +471,15 @@ function QueueCard({ card, onEdit, onOpen, onSend, onSettle, onSkip }) {
   </article>;
 }
 
-export function Comments({ project, refreshed, onOpen }) {
+export function Comments({ project, refreshed }) {
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState(true);
   const [pauseBusy, setPauseBusy] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
   const [networkFilter, setNetworkFilter] = useState("all");
+  // Everything starts closed: the closed lines say it all, and the page stays short.
+  const [opened, setOpened] = useState({});
 
   const load = useCallback(async () => {
     if (!project) return;
@@ -485,11 +508,13 @@ export function Comments({ project, refreshed, onOpen }) {
   if (!data) return null;
   if (data.available === false) return <Empty title="Comments require a newer Noyau">{data.reason}</Empty>;
 
-  const networks = data.networks || [];
+  const networks = sortNetworks(data.networks || [], data.accountOptions);
   const queue = data.queue || [];
   const history = data.log || [];
   const logTotal = Math.max(Number(data.logTotal || 0), history.length);
   const hasMoreHistory = history.length < logTotal;
+  // Little to sort through: the filter would only push the networks down.
+  const hasFilter = networkFilter !== "all" || queue.length + logTotal > FILTER_FROM;
   const filteredNetworks = networkFilter === "all" ? networks : networks.filter((n) => n.id === networkFilter);
   const filteredQueue = networkFilter === "all" ? queue : queue.filter((c) => c.network === networkFilter);
   const filteredHistory = networkFilter === "all" ? history : history.filter((c) => c.network === networkFilter);
@@ -534,6 +559,31 @@ export function Comments({ project, refreshed, onOpen }) {
     finally { setPauseBusy(false); }
   };
 
+  const toggle = (id) => setOpened((before) => ({ ...before, [id]: !before[id] }));
+  const withAccount = filteredNetworks.filter((net) => net.hasAccount);
+  const withoutAccount = filteredNetworks.filter((net) => !net.hasAccount);
+  const isGroupOpen = Boolean(opened.noAccount) || (networkFilter !== "all" && withoutAccount.length > 0);
+  const row = (net) => <NetworkRow
+    key={net.id}
+    project={project}
+    network={net}
+    sender={data.senders?.[net.id]}
+    candidates={data.accountOptions?.[net.id] || []}
+    isOpen={Boolean(opened[net.id])}
+    onToggle={() => toggle(net.id)}
+    onConfirmed={load}
+    onUpdate={(id, body) => apply(() => noyau.put(`/comments/networks/${encodeURIComponent(id)}`, { project, ...body }))}
+    onResume={(id) => apply(() => noyau.post(`/comments/networks/${encodeURIComponent(id)}/resume`, { project }))}
+  />;
+  const askRound = async () => {
+    setPauseBusy(true);
+    setError("");
+    try { if ((await noyau.comments({ op: "round", project })).confirmed) await load(); }
+    catch (failure) { setError(failure.message); }
+    finally { setPauseBusy(false); }
+  };
+  const openInNoyau = (target) => noyau.comments({ op: "open", project, target }).catch((failure) => setError(failure.message));
+
   return <section className="stack" data-testid="social-comments-tab">
     {error && <Banner action={<Button onClick={load}>Reload</Button>}>{error}</Banner>}
 
@@ -560,31 +610,49 @@ export function Comments({ project, refreshed, onOpen }) {
         </div>
       </div>
 
-      <div className="panel-body">
+      {hasRun && <RoundLine round={data.round} isPaused={isPaused} busy={pauseBusy} onStart={askRound} onOpen={openInNoyau} />}
+
+      {hasFilter && <div className="panel-body cmt-filter">
         <div className="chips" role="group" aria-label="Filter by network">
           <button type="button" className="chip" aria-pressed={networkFilter === "all"} onClick={() => setNetworkFilter("all")}>
             All ({queue.length})
           </button>
-          {networks.map((net) => {
+          {networks.filter((net) => net.hasAccount || queue.some((card) => card.network === net.id)).map((net) => {
             const count = queue.filter((c) => c.network === net.id).length;
             return <button key={net.id} type="button" className="chip" aria-pressed={networkFilter === net.id} onClick={() => setNetworkFilter(net.id)}>
               {net.label}{count > 0 ? ` (${count})` : ""}
             </button>;
           })}
         </div>
-      </div>
+      </div>}
     </div>
 
-    <div className="stack">
+    <div className="panel" data-testid="cmt-networks">
+      <div className="panel-head">
+        <div>
+          <h2>Networks</h2>
+          <p>Open one to change its account, how comments leave, and how many a day.</p>
+        </div>
+      </div>
+      {withAccount.map(row)}
+      {withoutAccount.length > 0 && <div className="cmt-net cmt-net-group">
+        <div className="cmt-net-line">
+          <button type="button" className="cmt-net-toggle" aria-expanded={isGroupOpen} aria-controls="cmt-no-account" onClick={() => toggle("noAccount")}>
+            <span className="cmt-net-chevron"><Icon name="right" size={14} /></span>
+            <span className="cmt-net-names"><span className="cmt-net-title">No account yet ({withoutAccount.length})</span><span className="cmt-net-sub">{withoutAccount.map(({ label }) => label).join(", ")}</span></span>
+          </button>
+        </div>
+        {isGroupOpen && <div id="cmt-no-account" className="cmt-net-nested">{withoutAccount.map(row)}</div>}
+      </div>}
+    </div>
+
+    {filteredQueue.length === 0 ? <p className="cmt-queue-empty" data-testid="cmt-queue-empty"><strong>No comments waiting.</strong> Those that need you appear here.</p> : <div className="stack">
       <div className="section-head">
         <div>
           <h2>Waiting queue ({filteredQueue.length})</h2>
           <p>Review, edit, send, open and publish, or skip comments prepared for your project.</p>
         </div>
       </div>
-      {filteredQueue.length === 0 ? (
-        <Empty title="No comments waiting">Comments and own-post answers waiting for action will appear here.</Empty>
-      ) : (
         <div className="cmt-queue">
           {filteredQueue.map((card) => (
             <QueueCard
@@ -598,8 +666,7 @@ export function Comments({ project, refreshed, onOpen }) {
             />
           ))}
         </div>
-      )}
-    </div>
+    </div>}
 
     <div className="panel">
       <div className="panel-head">
@@ -640,8 +707,8 @@ export function Comments({ project, refreshed, onOpen }) {
                     </td>
                     <td className="cmt-history-text">{item.text}</td>
                     <td>{MODE_LABELS[item.mode] || item.mode}</td>
-                    <td><span className={`cmt-badge${st.tone ? ` cmt-badge--${st.tone}` : ""}`}>{st.label}</span></td>
-                    <td>{item.decidedBy || "—"}</td>
+                    <td className="cmt-history-status"><span className={`cmt-badge${st.tone ? ` cmt-badge--${st.tone}` : ""}`}>{st.label}</span>{item.detail && <p className="cmt-meta-line">{item.detail}</p>}</td>
+                    <td>{item.decidedBy || ""}</td>
                   </tr>;
                 })}
               </tbody>
@@ -662,8 +729,9 @@ export function Comments({ project, refreshed, onOpen }) {
                 <button type="button" className="cmt-post-link" onClick={() => noyau.open(item.commentUrl || item.url)}>
                   <span>{item.title || item.url}</span>
                 </button>
+                {item.detail && <p className="cmt-history-why">{item.detail}</p>}
                 <p className="cmt-meta-line">{item.text}</p>
-                <p className="cmt-meta-line">{MODE_LABELS[item.mode] || item.mode} · {item.decidedBy || "—"}</p>
+                <p className="cmt-meta-line">{[MODE_LABELS[item.mode] || item.mode, item.decidedBy].filter(Boolean).join(" · ")}</p>
               </div>;
             })}
           </div>
@@ -675,30 +743,6 @@ export function Comments({ project, refreshed, onOpen }) {
           )}
         </>
       )}
-    </div>
-
-    <div className="panel">
-      <div className="panel-head">
-        <div>
-          <h2>Networks</h2>
-          <p>For each network: the account, how comments leave, and how many a day. Noyau asks you before anything becomes automatic.</p>
-        </div>
-      </div>
-      <div className="cmt-quotas">
-        {filteredNetworks.map((net) => (
-          <NetworkQuotaRow
-            key={net.id}
-            project={project}
-            network={net}
-            sender={data.senders?.[net.id]}
-            onConfirmed={load}
-            candidates={data.accountOptions?.[net.id] || []}
-            onOpen={onOpen}
-            onUpdate={(id, body) => apply(() => noyau.put(`/comments/networks/${encodeURIComponent(id)}`, { project, ...body }))}
-            onResume={(id) => apply(() => noyau.post(`/comments/networks/${encodeURIComponent(id)}/resume`, { project }))}
-          />
-        ))}
-      </div>
     </div>
   </section>;
 }

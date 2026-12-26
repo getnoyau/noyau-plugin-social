@@ -106,6 +106,14 @@ test.beforeAll(async ({ browser }) => {
 
 test.afterAll(async () => { await social?.stop(); });
 
+// Every network starts closed; those without an account are inside one closed group.
+async function openRow(frame, id) {
+  const row = frame.getByTestId(`cmt-net-${id}`);
+  if (!(await row.count())) await frame.getByRole("button", { name: /^No account yet/ }).click();
+  await row.locator(".cmt-net-toggle").click();
+  return row;
+}
+
 test("Comments tab: accounts, modes shown, sending card without actions, daily numbers, pause, edit, open and publish, a switch that needs a consent", async () => {
   const context = await social.open({ width: 1280, theme: "noyau" });
   const view = await social.openTab(context, "Comments");
@@ -114,10 +122,12 @@ test("Comments tab: accounts, modes shown, sending card without actions, daily n
   await expect(frame.getByTestId("social-comments-tab")).toBeVisible({ timeout: 20_000 });
   await expect(frame.getByTestId("cmt-net-youtube")).not.toContainText("max");
 
-  // Both row modes are visible at all times, BEFORE ticking or clicking Save (Facebook ownMode is auto while off!).
+  await expect(frame.locator("[data-testid=cmt-networks] [aria-expanded=true]")).toHaveCount(0);
+  for (const id of ["youtube", "instagram", "facebook", "threads", "x"]) await openRow(frame, id);
+  // The mode of an open row is visible before ticking or clicking Save (Facebook answers stay on the API while off).
   await expect(frame.getByTestId("cmt-mode-youtube")).toContainText("Copy + open");
-  await expect(frame.getByTestId("cmt-own-mode-facebook")).toContainText("Automatic · sends alone");
-  await expect(frame.getByTestId("cmt-mode-instagram")).toContainText("Auto in browser · sends alone");
+  await expect(frame.getByTestId("cmt-own-mode-facebook")).toContainText("Official API, automatic (advanced)");
+  await expect(frame.getByTestId("cmt-mode-instagram")).toContainText("Automatic, on your computer");
 
   // Account picker cases:
   // - One known account (Threads from README): pre-selected already while network stays OFF!
@@ -136,17 +146,16 @@ test("Comments tab: accounts, modes shown, sending card without actions, daily n
   await xPicker.click();
   await frame.getByRole("option", { name: "@atlas_x_main · Social" }).click();
   await expect(xPicker).toContainText("@atlas_x_main · Social");
-  // - None (TikTok): direct Add in Accounts button switches to Accounts tab and back!
-  await expect(frame.getByTestId("cmt-account-empty-tiktok")).toContainText("No TikTok account found");
-  await frame.getByTestId("cmt-account-empty-tiktok").getByRole("button", { name: "Add in Accounts" }).click();
-  await expect(frame.getByRole("tab", { name: "Accounts" })).toHaveAttribute("aria-selected", "true");
-  await frame.getByRole("tab", { name: "Comments" }).click();
-  await expect(frame.getByTestId("social-comments-tab")).toBeVisible();
+  // - None (TikTok): connected in Chrome first, a typed name is the second way.
+  const tiktok = await openRow(frame, "tiktok");
+  await expect(tiktok.getByRole("button", { name: "Connect TikTok", exact: true })).toBeVisible();
+  await expect(tiktok).toContainText("Sign in yourself in Chrome.");
 
-  // - None (Reddit, which Social's Accounts tab does not hold): typed on the row and saved, while the network stays OFF.
-  const reddit = frame.getByTestId("cmt-net-reddit");
-  await expect(reddit).toContainText("No Reddit account found");
-  await expect(reddit.getByRole("button", { name: "Add in Accounts" })).toHaveCount(0);
+  // - None (Reddit): typed on the row and saved, while the network stays OFF.
+  const reddit = await openRow(frame, "reddit");
+  await expect(reddit.getByRole("textbox")).toHaveCount(0);
+  await reddit.getByRole("button", { name: "Type the name instead" }).click();
+  await expect(reddit).toContainText("A typed name is not checked");
   await expect(reddit.getByRole("button", { name: "Save" })).toHaveCount(0);
   await reddit.getByRole("textbox", { name: "Reddit account" }).fill("u/atlas_dev");
   await reddit.getByRole("button", { name: "Save" }).click();
@@ -191,11 +200,9 @@ test("Comments tab: accounts, modes shown, sending card without actions, daily n
   await ytCard.getByRole("button", { name: "Save text" }).click();
   await expect(ytCard).toContainText("fighting over locks");
 
-  // Filter by YouTube, then back to All.
-  await frame.getByRole("button", { name: /^YouTube \(1\)/ }).click();
-  await expect(frame.locator(".cmt-card")).toHaveCount(1);
-  await frame.getByRole("button", { name: /^All \(2\)/ }).click();
+  // Two comments in all: nothing to filter yet.
   await expect(frame.locator(".cmt-card")).toHaveCount(2);
+  await expect(frame.getByRole("group", { name: "Filter by network" })).toHaveCount(0);
 
   // Open and publish -> Sent -> moves from queue to History!
   await ytCard.getByRole("button", { name: "Open and publish" }).click();
@@ -237,6 +244,9 @@ test("Comments tab: accounts, modes shown, sending card without actions, daily n
     await expect(v.frame.getByTestId("social-comments-tab")).toBeVisible({ timeout: 20_000 });
     await expect(v.frame.locator(".cmt-card")).toHaveCount(1);
     expect(await auditUi(v.document, {}), look.name).toEqual([]);
+    await openRow(v.frame, "youtube");
+    await openRow(v.frame, "facebook");
+    expect(await auditUi(v.document, {}), `open ${look.name}`).toEqual([]);
     await wholeShot(v, `social-comments-${look.name}`);
     expect(v.errors, look.name).toEqual([]);
     await ctx.close();
@@ -277,8 +287,9 @@ test("Comments tab: start, connect a network, automatic on, cancelled and off ag
   await dialog.getByRole("button", { name: "Start" }).click();
   await expect(frame.locator(".cmt-status-pill")).toHaveText("Active", { timeout: 30_000 });
 
-  // Automatic: Noyau's window has the consent, unticked. Without it nothing is allowed, and Cancel changes nothing.
-  await choose("Threads answers mode", /^Automatic/);
+  // The official API: Noyau's window has the consent, unticked. Without it nothing is allowed, and Cancel changes nothing.
+  await openRow(frame, "threads");
+  await choose("Threads answers mode", /^Official API, automatic/);
   await expect(dialog).toContainText("Answers under your own Threads posts");
   await expect(dialog.getByRole("button", { name: /Your Threads account/ })).toContainText("@atlas_threads");
   await expect(dialog).toContainText("The Threads API is not connected yet.");
@@ -290,11 +301,11 @@ test("Comments tab: start, connect a network, automatic on, cancelled and off ag
   expect((await read("threads")).ownAnswersOn).toBe(false);
   await expect(frame.getByTestId("cmt-own-mode-threads")).toContainText("Copy + open");
 
-  await choose("Threads answers mode", /^Automatic/);
+  await choose("Threads answers mode", /^Official API, automatic/);
   await dialog.getByRole("checkbox").check({ timeout: 15_000 });
   await dialog.getByRole("button", { name: "Allow" }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(frame.getByTestId("cmt-own-mode-threads")).toContainText("Automatic · sends alone");
+  await expect(frame.getByTestId("cmt-own-mode-threads")).toContainText("Official API, automatic (advanced)");
   const allowed = await read("threads");
   expect([allowed.handle, allowed.ownAnswersOn, allowed.ownMode, Boolean(allowed.ownConsentAt), allowed.isOn]).toEqual(["atlas_threads", true, "auto", true, false]);
 
@@ -333,7 +344,7 @@ test("Comments tab: start, connect a network, automatic on, cancelled and off ag
   await expect(frame.getByLabel("Threads daily own-post answers quota")).toHaveValue("4");
 
   // The reply API is missing: the key is typed in Noyau, never in the plugin.
-  await frame.getByTestId("cmt-no-api-threads").getByRole("button", { name: "Connect Threads API" }).click();
+  await frame.getByTestId("cmt-net-threads").getByRole("button", { name: "Connect Threads API" }).click();
   await expect(dialog.getByLabel("Access token")).toBeVisible({ timeout: 15_000 });
   await expect(dialog).toContainText("No plugin and no agent can read it.");
   await dialog.getByRole("button", { name: "Cancel" }).click();
@@ -370,8 +381,9 @@ test("Comments tab: Noyau's windows and the rows at 1280 and 390 px, dark and li
     expect(await auditUi(page, { scope: ".ny-modal" }), `start ${look.name}`).toEqual([]);
     await shot("start");
     await dialog.getByRole("button", { name: "Cancel" }).click();
+    await openRow(frame, "instagram");
     await frame.getByRole("combobox", { name: "Instagram comments mode" }).click();
-    await frame.getByRole("option", { name: /^Auto in browser/ }).click();
+    await frame.getByRole("option", { name: /^Automatic, on your computer/ }).click();
     await expect(dialog).toContainText("Automatic browser publishing risk", { timeout: 15_000 });
     await dialog.getByLabel("Most comments per day").fill("60");
     expect(await auditUi(page, { scope: ".ny-modal" }), `allow ${look.name}`).toEqual([]);
@@ -398,6 +410,11 @@ test("Comments tab: history shows exact logTotal and loads more than 100 entries
   await expect(frame.getByRole("heading", { name: "History (106)" })).toBeVisible();
   await expect(frame.locator(".cmt-history-table tbody tr")).toHaveCount(100);
   await expect(frame.locator(".cmt-history-footer")).toContainText("Showing 100 of 106 entries");
+  // With a long history the networks can be filtered, in the order of the list.
+  const filters = frame.getByRole("group", { name: "Filter by network" });
+  await filters.getByRole("button", { name: "Instagram" }).click();
+  await expect(frame.locator(".cmt-history-table")).toHaveCount(0);
+  await filters.getByRole("button", { name: /^All/ }).click();
 
   await frame.getByRole("button", { name: "Load more" }).click();
   await expect(frame.locator(".cmt-history-table tbody tr")).toHaveCount(106);

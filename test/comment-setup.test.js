@@ -1,0 +1,34 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { lastRoundText, momentText, setupOf, sortNetworks } from "../ui-src/comment-setup.js";
+
+test("networks: account and on, then account only, then none, keeping Noyau's order inside each group", () => {
+  const rows = [{ id: "youtube" }, { id: "threads", handle: "a" }, { id: "instagram", handle: "a", isOn: true }, { id: "x", handle: "a", ownAnswersOn: true }, { id: "tiktok" }, { id: "facebook" }];
+  const sorted = sortNetworks(rows, { tiktok: [{ handle: "found" }] });
+  assert.deepEqual(sorted.map(({ id }) => id), ["instagram", "x", "threads", "tiktok", "youtube", "facebook"]);
+  assert.deepEqual(sorted.map((row) => row.hasAccount), [true, true, true, true, false, false]);
+});
+
+test("an older Noyau says nothing about the setup: never shown as ready", () => {
+  assert.equal(setupOf({ isOn: true }).state, "unknown");
+  assert.equal(setupOf({ isOn: false }).state, "off");
+  assert.equal(setupOf({ isOn: true, blocked: { code: "refusedPause" } }).action, "resume");
+});
+
+test("the time of the next round follows the reader's time zone, the day included", () => {
+  const next = Date.parse("2026-12-26T23:30:00Z");
+  const now = Date.parse("2026-12-26T20:00:00Z");
+  const text = (timeZone) => momentText(next, { now, timeZone, locale: "en-GB" });
+  assert.equal(text("Europe/London"), "today at 23:30");
+  assert.equal(text("Europe/Paris"), "tomorrow at 00:30");
+  assert.equal(text("America/New_York"), "today at 18:30");
+  assert.match(momentText(Date.parse("2026-12-30T08:00:00Z"), { now, timeZone: "Europe/Paris", locale: "en-GB" }), /^Wed,? 30 Dec at 09:00$/);
+});
+
+test("the last round in words", () => {
+  assert.equal(lastRoundText({ found: 7, proposed: 0, sent: 0 }), "7 posts found, none suitable");
+  assert.equal(lastRoundText({ found: 1, proposed: 1, sent: 0 }), "1 post found, 1 comment prepared");
+  assert.equal(lastRoundText({ found: 9, proposed: 3, sent: 1 }), "9 posts found, 1 sent, 2 comments prepared");
+  assert.equal(lastRoundText({ found: 0, proposed: 0, sent: 0 }), "no post found");
+  assert.equal(lastRoundText({ found: 3, isInterrupted: true }), "stopped before its end");
+});

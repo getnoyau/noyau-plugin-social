@@ -118,7 +118,7 @@ function App() {
     {refreshError && <Banner action={<Button busy={asking} onClick={refresh}>Try again</Button>}>{refreshError}</Banner>}
     {tab === "overview" && <Overview linked={linked} data={data} error={refreshError ? "" : error} busy={busy} filters={filters} refreshing={running} onRetry={() => load()} onOpen={open} onFilter={(change) => setFilters((before) => ({ ...before, ...change }))} />}
     {tab === "calendar" && <Calendar key={project} project={project} refreshed={refreshed} item={item?.project === project ? item : null} onOpen={open} />}
-    {tab === "comments" && <Comments key={project} project={project} refreshed={refreshed} onOpen={open} />}
+    {tab === "comments" && <Comments key={project} project={project} refreshed={refreshed} />}
     {tab === "preview" && <ProfilePreview key={project} project={project} refreshed={refreshed} onOpen={open} />}
     {tab === "brand" && <Brand key={project} project={project} refreshed={refreshed} />}
     {tab === "audit" && <Audit key={project} project={project} refreshed={refreshed} onOpen={open} />}
