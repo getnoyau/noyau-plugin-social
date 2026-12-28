@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { noyau, withQuery } from "./bridge.js";
 import { leftToSave, needsConsent as isConsentMode } from "./comment-save.js";
 import { RoundLine } from "./comment-round.jsx";
-import { ACTIONS, buttonsOf, hasAccount, lacksComputer, momentText, ownNote, ownSetupOf, reasonOf, secondStepOf, setupOf, sortNetworks, STATES } from "./comment-setup.js";
+import { ACTIONS, buttonsOf, hasAccount, lacksComputer, momentText, ownNote, ownSetupOf, reasonOf, secondStepOf, sentenceOf, setupOf, sortNetworks, STATES } from "./comment-setup.js";
 import { copyText } from "./copy.js";
 import { NetworkIcon } from "./network-icon.jsx";
 import { Banner, Button, Empty, Icon, Skeleton } from "./ui.jsx";
@@ -324,7 +324,7 @@ function NetworkRow({ project, network, sender, candidates = [], isOpen, onToggl
     {error && !isOpen && <p className="field-error cmt-net-error" role="alert">{error}</p>}
     {isOpen && <div className="cmt-net-row" id={bodyId} role="group" aria-label={`${network.label} settings`}>
     {setup.message && setup.code !== "noAccount" && <div className="cmt-step" data-testid={`cmt-step-${network.id}`}>
-      <p>{setup.message}</p>
+      <p>{sentenceOf(setup)}</p>
       {setup.checkedAt && <p className="cmt-meta-line">Last check: {momentText(setup.checkedAt)}.</p>}
       {setup.until && <p className="cmt-meta-line">Until {momentText(setup.until)}.</p>}
       {second && <Button size="sm" kind="ghost" busy={busy} onClick={() => act(second)}>{ACTIONS[second]}</Button>}

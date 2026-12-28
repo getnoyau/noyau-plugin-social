@@ -17695,6 +17695,7 @@ Rules:
     paused: "Comments paused"
   };
   var reasonOf = (setup) => REASONS[setup?.code] || "";
+  var sentenceOf = (setup) => setup.code === "screenHelper" ? "Computer control needs its helper app on this Mac." : setup.message;
   var ownSetupOf = (setup) => setup?.kind === "others" && ["todo", "paused"].includes(setup.kinds?.own?.state) ? setup.kinds.own : null;
   function ownNote(setup) {
     const own = ownSetupOf(setup);
@@ -18107,7 +18108,7 @@ Rules:
       error && !isOpen && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("p", { className: "field-error cmt-net-error", role: "alert", children: error }),
       isOpen && /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("div", { className: "cmt-net-row", id: bodyId, role: "group", "aria-label": `${network.label} settings`, children: [
         setup.message && setup.code !== "noAccount" && /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("div", { className: "cmt-step", "data-testid": `cmt-step-${network.id}`, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("p", { children: setup.message }),
+          /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("p", { children: sentenceOf(setup) }),
           setup.checkedAt && /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("p", { className: "cmt-meta-line", children: [
             "Last check: ",
             momentText(setup.checkedAt),

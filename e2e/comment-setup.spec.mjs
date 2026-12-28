@@ -176,7 +176,7 @@ test("without the extension, the window says the mouse will move, waits for the 
 });
 
 const MISSING = {
-  screenHelper: { action: "computer", text: "Helper app not installed", message: "Screen control needs its helper app on this Mac: install it in Settings > Agents, or run noyau screen-helper install." },
+  screenHelper: { action: "computer", text: "Helper app not installed", sentence: "Computer control needs its helper app on this Mac.", message: "Screen control needs its helper app on this Mac: install it in Settings > Agents, or run noyau screen-helper install." },
   screenPermission: { action: "computer", text: "Computer permission missing", message: "The screen helper has no permission yet for Screen Recording: allow it in System Settings." },
   screenOff: { action: "computer", text: "Computer control is off", message: "Computer control is turned off: turn it on first." },
   screenUnavailable: { action: null, text: "This computer cannot be used", message: "This computer has no screen session Noyau can control." },
@@ -209,7 +209,8 @@ test("the computer first: each missing piece is named, leads to its setting, and
       expect(await auditUi(document, {}), `${code} ${look.name}`).toEqual([]);
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `missing-${code}-${look.name}.png`) });
       await instagram.locator(".cmt-net-toggle").click();
-      await expect(frame.getByTestId("cmt-step-instagram")).toContainText(MISSING[code].message);
+      await expect(frame.getByTestId("cmt-step-instagram")).toContainText(MISSING[code].sentence || MISSING[code].message);
+      await expect(instagram).not.toContainText("noyau screen-helper install");
       await expect(frame.getByTestId("cmt-step-instagram").getByRole("button", { name: "Use Noyau for Chrome" })).toBeVisible();
       await expect(instagram.getByRole("button", { name: "Read the account in Chrome" }), "nothing can be read yet").toHaveCount(0);
       expect(await auditUi(document, {}), `${code} open ${look.name}`).toEqual([]);

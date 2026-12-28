@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ACTIONS, buttonsOf, lacksComputer, lastRoundText, momentText, ownNote, reasonOf, secondStepOf, setupOf, sortNetworks } from "../ui-src/comment-setup.js";
+import { ACTIONS, buttonsOf, lacksComputer, lastRoundText, momentText, ownNote, reasonOf, secondStepOf, sentenceOf, setupOf, sortNetworks } from "../ui-src/comment-setup.js";
 
 test("networks: account and on, then account only, then none, keeping Noyau's order inside each group", () => {
   const rows = [{ id: "youtube" }, { id: "threads", handle: "a" }, { id: "instagram", handle: "a", isOn: true }, { id: "x", handle: "a", ownAnswersOn: true }, { id: "tiktok" }, { id: "facebook" }];
@@ -63,6 +63,8 @@ test("each piece the computer misses has its own words, never Chrome, and leads 
     assert.doesNotMatch(reasonOf(setup), /chrome/i, code);
     assert.equal(secondStepOf(setup), "chrome", "Noyau for Chrome comes second");
   }
+  assert.doesNotMatch(sentenceOf({ code: "screenHelper", message: "Install it, or run noyau screen-helper install." }), /noyau screen-helper/);
+  assert.equal(sentenceOf({ code: "screenOff", message: "Off." }), "Off.");
   assert.equal(new Set(codes.map((code) => reasonOf({ code }))).size, codes.length);
   const cannot = setupOf(onComputer({ code: "screenUnavailable", action: "check", step: null, alsoAction: "chrome" }));
   assert.deepEqual([cannot.action, secondStepOf(cannot)], [null, "chrome"], "no button to a setting that cannot help");

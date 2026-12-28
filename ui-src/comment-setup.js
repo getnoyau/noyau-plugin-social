@@ -16,6 +16,8 @@ const REASONS = {
   refusedPause: "Resting after a refusal", refusedTwice: "Refused twice", retryLater: "Waiting for the site", paused: "Comments paused",
 };
 export const reasonOf = (setup) => REASONS[setup?.code] || "";
+/** The whole sentence, once open. The server's one for the helper also names a command: here a button does it. */
+export const sentenceOf = (setup) => (setup.code === "screenHelper" ? "Computer control needs its helper app on this Mac." : setup.message);
 
 // Comments on others' posts speak for the network. When its answers have something of their own to say, they say it after.
 export const ownSetupOf = (setup) => (setup?.kind === "others" && ["todo", "paused"].includes(setup.kinds?.own?.state) ? setup.kinds.own : null);
