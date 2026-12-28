@@ -1,12 +1,12 @@
 // Social: figures and publishing calendar of each project's social accounts.
 import { definePlugin } from "@getnoyau/plugin-sdk";
-import { addAccounts, byNetwork, linkAccounts, listAccounts, proposals, removeAccount, updateAccount } from "./lib/accounts.js";
+import { addAccounts, byNetwork, linkAccounts, listAccounts, projectKey, proposals, removeAccount, updateAccount } from "./lib/accounts.js";
 import { commentsLog, commentsView, editCommentCard, openCommentCard, resumeCommentNetwork, sendCommentCard, setCommentsPaused, settleCommentCard, skipCommentCard, updateCommentNetwork } from "./lib/comments.js";
 import { readFile } from "./lib/agents.js";
 import { audit, auditJob, requestAudit } from "./lib/audit.js";
 import { designBibleImage, readDesignBible } from "./lib/design-bible.js";
 import { addLogo, logoFile, readBrand, saveBrand, scanBrand } from "./lib/brand.js";
-import { connect, disconnect, rename, use } from "./lib/connections.js";
+import { connect, connectedIds, disconnect, rename, use } from "./lib/connections.js";
 import { coverage } from "./lib/coverage.js";
 import { dashboard } from "./lib/dashboard.js";
 import { runInsights } from "./lib/insights.js";
@@ -48,7 +48,8 @@ const answer = (handler) => async (request, ctx) => {
 };
 
 // Whichever page shows a project first opens it.
-const opening = (path, handler) => (path.startsWith("GET ") ? async (request, ctx) => {
+// Not the check of the keys, which is asked every few seconds.
+const opening = (path, handler) => (path.startsWith("GET ") && path !== "GET /connected" ? async (request, ctx) => {
   if (request.query?.project) await openProject(ctx, request.query.project);
   return handler(request, ctx);
 } : handler);
@@ -137,6 +138,8 @@ const routes = {
   "GET /coverage": ({ query }, ctx) => coverage(ctx, query.project),
   // `:id` is a service, whose first connection is meant, or one of its connections.
   "GET /connections": ({ query }, ctx) => services(ctx, query.project),
+  // Only which keys are there, read from this machine: the page asks often, to show a key that Noyau or an agent has just saved.
+  "GET /connected": async ({ query }, ctx) => { projectKey(query.project); return { connected: await connectedIds(ctx, query.project) }; },
   "PUT /connections/:id": async ({ params, body }, ctx) => { await connect(ctx, params.id, body || {}); return servicesChanged(ctx, body.project); },
   "PATCH /connections/:id": async ({ params, body }, ctx) => { await rename(ctx, params.id, body?.name); return services(ctx, body.project); },
   "DELETE /connections/:id": async ({ params, query }, ctx) => { await disconnect(ctx, params.id); return servicesChanged(ctx, query.project); },

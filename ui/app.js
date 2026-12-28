@@ -15233,28 +15233,32 @@ Rules:
   // lib/own-pages.js
   var ownAccount = (network, proposals) => {
     const own = proposals.filter((item) => item.network === network);
-    return own.find(({ comments }) => comments) || own.find(({ agents }) => agents) || own.find(({ sure }) => sure) || null;
+    return own.find(({ comments }) => comments) || own.find(({ playbook }) => playbook) || own.find(({ agents }) => agents) || own.find(({ sure }) => sure) || null;
   };
 
   // ui-src/vault-hints.js
   var followHint = (service) => `${service.id}/follow`;
   var vaultLine = (name) => `${/^(?:[AEIO]|X\b)/.test(name) ? "An" : "A"} ${name} key is in this project's vault`;
   var keyless = (services, dismissed) => services.filter(({ id, creates, connected }) => creates && !connected && !dismissed.includes(id));
-  var followless = (services, accounts, dismissed) => services.filter((service) => service.creates && service.connected && service.networks.length === 1 && !dismissed.includes(followHint(service)) && !accounts.some(({ network }) => network === service.networks[0]));
+  var unfollowed = (services, accounts) => services.filter(({ connected, networks }, index) => connected && networks.length === 1 && !accounts.some(({ network }) => network === networks[0]) && !services.slice(0, index).some((other) => other.connected && other.networks.length === 1 && other.networks[0] === networks[0]));
+  var followless = (services, accounts, dismissed) => unfollowed(services, accounts).filter((service) => (service.creates || service.byHandle) && !dismissed.includes(followHint(service)));
+  var nameless = (services, accounts, proposals) => unfollowed(services, accounts).filter((service) => service.byHandle && !knownAccount(service, proposals));
+  var nounOf = (network) => network === "youtube" ? "channel" : "account";
   var knownAccount = (service, proposals) => ownAccount(service.networks[0], proposals);
-  var whereKnown = ({ comments, agents, file }) => comments ? "used for this project's comments" : agents ? "from your agents" : `found in ${file}`;
+  var whereKnown = ({ comments, playbook, agents, file }) => comments ? "used for this project's comments" : playbook ? "made by this project's playbook" : agents ? "from your agents" : `found in ${file}`;
 
   // ui-src/vault-keys.jsx
   var import_jsx_runtime7 = __toESM(require_jsx_runtime(), 1);
   var BY_HANDLE = "handle";
-  var Hint = ({ network, title, about, state, children }) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("section", { className: "panel", "aria-label": title, children: [
+  var KEYS_POLL_MS = 5e3;
+  var Hint = ({ network, title, about, state, inside = false, children }) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("section", { className: inside ? "ask" : "panel", "aria-label": title, children: [
     /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "row row--wrap", children: [
       /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(NetworkIcon, { network, size: 18 }),
       /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "row-text", children: [
         /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("strong", { children: title }),
         /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: about })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "row-actions", children })
+      children && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "row-actions", children })
     ] }),
     state
   ] });
@@ -15270,41 +15274,110 @@ Rules:
       /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Button, { kind: "ghost", icon: "close", label: `Do not suggest the ${name} key again`, onClick: onDismiss })
     ] });
   }
+  var follow = async (project, service, { network, handle, links = {} }) => (await noyau.post("/accounts", { project, items: [{ network, handle, links: { ...links, ...service.byHandle ? { [service.connection.id]: BY_HANDLE } : {} } }] })).accounts;
+  var PutAside = ({ service, onDismiss }) => /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Button, { kind: "ghost", icon: "close", label: `Do not suggest a ${service.name} ${nounOf(service.networks[0])} again`, onClick: onDismiss });
   function KnownAccount({ service, item, project, onFollowed, onDismiss }) {
     const [busy, setBusy] = (0, import_react6.useState)(false);
     const [error, setError] = (0, import_react6.useState)("");
-    const { network, handle, links } = item;
-    const follow = async () => {
+    const add = async () => {
       setBusy(true);
       setError("");
       try {
-        onFollowed((await noyau.post("/accounts", { project, items: [{ network, handle, links: { ...links, ...service.byHandle ? { [service.connection.id]: BY_HANDLE } : {} } }] })).accounts);
+        onFollowed(await follow(project, service, item));
       } catch (failure) {
         setError(failure.message);
         setBusy(false);
       }
     };
-    return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(Hint, { network, title: `Follow ${at(handle)} on ${item.label}?`, about: `${service.name} is connected. This account is ${whereKnown(item)}.`, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Button, { kind: "primary", busy, onClick: follow, children: "Follow" }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Button, { kind: "ghost", icon: "close", label: `Do not suggest ${at(handle)} again`, onClick: onDismiss })
+    return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(Hint, { network: item.network, title: `${service.name} is connected`, about: `${at(item.handle)} is ${whereKnown(item)}.`, state: error && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "panel-body", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Banner, { children: error }) }), children: [
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(Button, { kind: "primary", busy, onClick: add, children: [
+        "Add ",
+        at(item.handle)
       ] }),
-      error && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Banner, { children: error })
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(PutAside, { service, onDismiss })
     ] });
   }
+  function AskAccount({ service, project, inside = false, onFollowed, onDismiss }) {
+    const [handle, setHandle] = (0, import_react6.useState)("");
+    const [busy, setBusy] = (0, import_react6.useState)(false);
+    const [error, setError] = (0, import_react6.useState)("");
+    const [network] = service.networks;
+    const noun = nounOf(network);
+    const add = async (event2) => {
+      event2.preventDefault();
+      setBusy(true);
+      setError("");
+      try {
+        onFollowed(await follow(project, service, { network, handle }));
+      } catch (failure) {
+        setError(failure.message);
+        setBusy(false);
+      }
+    };
+    return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Hint, { inside, network, title: `${service.name} is connected`, about: `Which ${noun} belongs to this project?`, state: /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("form", { className: "form form--ask", onSubmit: add, "aria-label": `${service.name} ${noun}`, noValidate: true, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Field, { label: "Handle or profile link", error, children: (props) => /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("input", { ...props, type: "text", value: handle, onChange: (event2) => setHandle(event2.target.value), placeholder: "@atlas", autoCapitalize: "none", autoCorrect: "off", spellCheck: "false" }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(Button, { kind: "primary", type: "submit", busy, children: [
+        "Add ",
+        noun
+      ] })
+    ] }), children: onDismiss && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(PutAside, { service, onDismiss }) });
+  }
   function KnownAccounts({ services, project, onFollowed, onDismiss }) {
-    const { data } = usePage(`proposals/${project}`, async (show) => {
-      show(await noyau.get(withQuery("/proposals", { project })));
-    });
+    const { data, error } = useProposals(project);
     return services.map((service) => {
       const item = knownAccount(service, data?.proposals || []);
-      return item && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(KnownAccount, { service, item, project, onFollowed, onDismiss: () => onDismiss(followHint(service)) }, service.id);
+      const about = { service, project, onFollowed, onDismiss: () => onDismiss(followHint(service)) };
+      if (item) return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(KnownAccount, { ...about, item }, service.id);
+      if (!service.byHandle) return null;
+      if (data || error) return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(AskAccount, { ...about }, service.id);
+      return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Hint, { network: service.networks[0], title: `${service.name} is connected`, about: `Looking for this project's ${nounOf(service.networks[0])}\u2026` }, service.id);
     });
+  }
+  function useProposals(project) {
+    const page = usePage(`proposals/${project}`, async (show) => {
+      show(await noyau.get(withQuery("/proposals", { project })));
+    });
+    const { data, busy, error, load } = page;
+    (0, import_react6.useEffect)(() => {
+      if (!data && !busy && !error) load();
+    }, [data, busy, error, load]);
+    return page;
+  }
+  function useNewKeys(project, services, onConnected) {
+    const shown = services && services.filter(({ connected }) => connected).map(({ connection }) => connection.id).sort().join();
+    const latest = (0, import_react6.useRef)();
+    latest.current = { shown, onConnected };
+    (0, import_react6.useEffect)(() => {
+      let active = true;
+      let timer;
+      let told2 = null;
+      const ask = async () => {
+        if (document.visibilityState === "visible" && latest.current.shown !== null) {
+          const before = latest.current.shown;
+          const reply = await noyau.get(withQuery("/connected", { project })).catch(() => null);
+          const now = reply && [...reply.connected].sort().join();
+          if (active && reply && before === latest.current.shown) {
+            if (now === before) told2 = null;
+            else if (now !== told2) {
+              told2 = now;
+              latest.current.onConnected();
+            }
+          }
+        }
+        if (active) timer = setTimeout(ask, KEYS_POLL_MS);
+      };
+      timer = setTimeout(ask, KEYS_POLL_MS);
+      return () => {
+        active = false;
+        clearTimeout(timer);
+      };
+    }, [project]);
   }
   function VaultKeys({ project, services, accounts, isSearching = false, onConnected, onFollowed }) {
     const { data, setData } = usePage(`vault-hints/${project}`, async (show) => {
       show(await noyau.get(withQuery("/vault-hints", { project })));
     });
+    useNewKeys(project, services, onConnected);
     if (!data || !services || !accounts) return null;
     const { dismissed } = data;
     const dismiss = (hint) => {
@@ -15603,13 +15676,12 @@ Rules:
     ] });
   }
   var likely = (proposals) => new Set(proposals.filter(({ sure }) => sure).map(keyOf));
-  function Proposals({ project, onAdded, onClose }) {
-    const { data: found, error: findError, busy, load } = usePage(`proposals/${project}`, async (show) => {
-      show(await noyau.get(withQuery("/proposals", { project })));
-    });
+  function Proposals({ project, services, accounts, onAdded, onClose }) {
+    const { data: found, error: findError, busy, load } = useProposals(project);
     const [choice, setChoice] = (0, import_react8.useState)(null);
     const [addError, setAddError] = (0, import_react8.useState)("");
     const [saving, setSaving] = (0, import_react8.useState)(false);
+    const asked2 = found ? nameless(services, accounts, found.proposals) : [];
     const error = addError || findError;
     const chosen = new Set((found?.proposals || []).map(keyOf).filter((key) => (choice || likely(found.proposals)).has(key)));
     const toggle = (key) => {
@@ -15630,18 +15702,19 @@ Rules:
     return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("section", { className: "panel", "aria-label": "Accounts found", children: [
       /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("header", { className: "panel-head", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("h2", { children: "Accounts found" }),
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { children: "Profile links in the project's folder, accounts listed by its agents and accounts of your connected services. Choose the ones that belong to this project." })
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { children: "Accounts made by the project's playbooks, profile links in its folder, accounts listed by its agents and accounts of your connected services. Choose the ones that belong to this project." })
       ] }) }),
+      asked2.map((service) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(AskAccount, { inside: true, service, project, onFollowed: onAdded }, service.id)),
       error && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "panel-body", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Banner, { action: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button, { busy: busy || saving, onClick: () => addError ? add() : load(), children: "Try again" }), children: error }) }),
       found?.errors.map((message) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "panel-body", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Banner, { tone: "warning", children: message }) }, message)),
       !found && !error && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "rows", "aria-busy": "true", "aria-label": "Searching", children: [0, 1, 2].map((index) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "row", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Skeleton, { width: "45%" }) }, index)) }),
-      found && !found.proposals.length && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "panel-body note", children: "No new account found. Add one by hand with its handle." }),
+      found && !found.proposals.length && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "panel-body note", children: asked2.length ? "Nothing else was found." : "No new account found. Add one by hand with its handle." }),
       found && found.proposals.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "rows", children: found.proposals.map((item) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("label", { className: "row row--choice", children: [
         /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("input", { type: "checkbox", checked: chosen.has(keyOf(item)), onChange: () => toggle(keyOf(item)) }),
         /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(NetworkIcon, { network: item.network }),
         /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("span", { className: "row-text", children: [
           /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("strong", { children: at(item.handle) }),
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { children: [item.label, item.connected ? `${item.connected} is connected` : null, item.files ? `found in ${item.file}${item.files > 1 ? ` and ${plural(item.files - 1, "other file")}` : ""}` : null, item.agents ? "from your agents" : null, item.comments ? "used for comments" : null, ...item.services.map(({ name, group }) => `in ${name}${group ? `, ${group}` : ""}`)].filter(Boolean).join(" \xB7 ") })
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { children: [item.label, item.connected ? `${item.connected} is connected` : null, item.files ? `found in ${item.file}${item.files > 1 ? ` and ${plural(item.files - 1, "other file")}` : ""}` : null, item.agents ? "from your agents" : null, item.comments ? "used for comments" : null, item.playbook ? "made by this project's playbook" : null, ...item.services.map(({ name, group }) => `in ${name}${group ? `, ${group}` : ""}`)].filter(Boolean).join(" \xB7 ") })
         ] })
       ] }, keyOf(item))) }),
       found?.truncated && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "panel-body note", children: "The folder is large: only part of it was searched." }),
@@ -15728,7 +15801,7 @@ Rules:
       accounts?.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(AgentsNotice, { agents, added: fromAgents }),
       accounts && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(ServiceNotice, { accounts, onOpen, onTell: telling ? null : () => setTelling(true) }),
       accounts?.length > 0 && telling && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(AgentInstructions, { accounts, onClose: () => setTelling(false) }),
-      open === "find" && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Proposals, { project, onAdded: saved, onClose: () => setOpen(null) }),
+      open === "find" && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Proposals, { project, services, accounts: accounts || [], onAdded: saved, onClose: () => setOpen(null) }),
       (open === "add" || edited) && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(AccountForm, { project, account: edited, networks, services, agents, onSaved: saved, onCancel: () => setOpen(null) }, open),
       !accounts && !error && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "panel rows", "aria-busy": "true", "aria-label": "Reading accounts", children: [0, 1, 2].map((index) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "row", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Skeleton, { width: "45%" }) }, index)) }),
       accounts && (accounts.length ? /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("section", { className: "panel", "aria-label": "Followed accounts", children: [

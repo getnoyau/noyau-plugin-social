@@ -2545,6 +2545,25 @@ th[aria-sort=descending] .sort-head {
 .form--inside {
   border-top: 1px solid var(--hairline);
 }
+.ask {
+  border-top: 1px solid var(--hairline);
+}
+.panel > .ask + .panel-body {
+  padding-top: var(--s4);
+  border-top: 1px solid var(--hairline);
+}
+.ask + .rows {
+  border-top: 1px solid var(--hairline);
+}
+.form--ask {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--s3);
+  padding-top: 0;
+}
+.form--ask > .btn {
+  margin-top: calc(1lh + 6px);
+}
 .form {
   display: grid;
   gap: var(--s4);
@@ -2700,8 +2719,12 @@ th[aria-sort=descending] .sort-head {
   .form-actions > .btn {
     flex: 1;
   }
-  .form-grid {
+  .form-grid,
+  .form--ask {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .form--ask > .btn {
+    margin-top: 0;
   }
   .row:has(.btn--danger),
   .row--wrap {

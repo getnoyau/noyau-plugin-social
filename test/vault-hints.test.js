@@ -1,4 +1,4 @@
-// "A YouTube key is in this project's vault", then "Follow @atlas.tv?": what is suggested, and what stays put aside.
+// "A YouTube key is in this project's vault", then "YouTube is connected" with the channel to add: what is suggested, and what stays put aside.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -6,7 +6,7 @@ import { testPlugin } from "@getnoyau/plugin-sdk";
 import plugin from "../server.js";
 import { isOwnPage } from "../lib/own-pages.js";
 import { PROVIDERS } from "../lib/providers/index.js";
-import { followless, keyless, knownAccount, vaultLine, whereKnown } from "../ui-src/vault-hints.js";
+import { followless, keyless, knownAccount, nameless, vaultLine, whereKnown } from "../ui-src/vault-hints.js";
 import { agentsFile } from "./fake-agents.js";
 import { answerService, KEYS } from "./fake-services.js";
 import { fakeFetch, KEY } from "./fake-zernio.js";
@@ -38,14 +38,16 @@ test("an account is suggested for a connected service of one network where the p
   assert.deepEqual(followless(services, [{ network: "youtube" }], []), []);
   assert.deepEqual(followless(services, [], ["youtube/follow"]), []);
   assert.equal(followless(services, [], ["youtube"]).length, 1, "the key put aside says nothing of the account");
+  const both = [service("x", { connected: true, byHandle: true }), service("twitterapis", { connected: true, byHandle: true, creates: false, networks: ["x"] })];
+  assert.deepEqual([followless(both, [], []), followless(both.slice(1), [], [])].map((list) => list.map(({ id }) => id)), [["x"], ["twitterapis"]], "one line for a network, whichever key reads it");
 });
 
 test("the account suggested is the project's own: its comments first, then its agents, then a page of its own; never one that only a service or its code knows", () => {
   const item = (handle, over) => ({ network: "youtube", handle, files: 0, ...over });
-  const all = [item("service"), item("code", { files: 9, file: "src/a.js" }), item("folder", { files: 1, file: "README.md", sure: true }), item("agents", { agents: true }), item("comments", { comments: true }), { network: "x", handle: "x", comments: true }];
+  const all = [item("service"), item("code", { files: 9, file: "src/a.js" }), item("folder", { files: 1, file: "README.md", sure: true }), item("agents", { agents: true }), item("made", { playbook: true }), item("comments", { comments: true }), { network: "x", handle: "x", comments: true }];
   const found = (...left) => knownAccount(service("youtube"), all.filter(({ handle }) => !left.includes(handle)))?.handle;
-  assert.deepEqual([found(), found("comments"), found("comments", "agents"), found("comments", "agents", "folder")], ["comments", "agents", "folder", undefined]);
-  assert.deepEqual([all[4], all[3], all[2]].map(whereKnown), ["used for this project's comments", "from your agents", "found in README.md"]);
+  assert.deepEqual([found(), found("comments"), found("comments", "made"), found("comments", "made", "agents"), found("comments", "made", "agents", "folder")], ["comments", "made", "agents", "folder", undefined]);
+  assert.deepEqual([all[5], all[4], all[3], all[2]].map(whereKnown), ["used for this project's comments", "made by this project's playbook", "from your agents", "found in README.md"]);
 });
 
 test("the line reads well for every service", () => {
@@ -131,4 +133,47 @@ test("with a YouTube key, the project's channel comes first, linked to that key;
   assert.ok(invented[0].network === "x" && invented.every((item) => !item.connected), "found in code only");
   const followed = await search({ links }, async (call) => { await connect(call); await call("POST", "/accounts", { body: { project, items: [{ network: "youtube", handle: "elsewhere" }] } }); });
   assert.ok(followed.every((item) => !item.connected), "a channel is followed already");
+});
+
+const made = (url, over = {}) => ({ url, count: 0, file: null, source: "playbook", ...over });
+
+test("a YouTube key, only a TikTok account followed, nothing in the folder, a channel made by the playbook: it is first and ticked", async () => {
+  const before = async (call) => {
+    await call("PUT", "/connections/youtube", { body: { key: KEYS.youtube, project } });
+    await call("POST", "/accounts", { body: { project, items: [{ network: "tiktok", handle: "atlas" }] } });
+  };
+  const all = await search({ links: [made("https://www.youtube.com/@atlascom")] }, before);
+  assert.deepEqual(all.map(({ network, handle, sure: ticked, playbook, connected, links, files, file }) => ({ network, handle, ticked, playbook, connected, links: Object.values(links), files, file })), [{ network: "youtube", handle: "atlascom", ticked: true, playbook: true, connected: "YouTube", links: ["handle"], files: 0, file: null }]);
+  const call = bench({ links: [made("https://www.youtube.com/@atlascom")] });
+  await before(call);
+  assert.deepEqual((await call("GET", "/accounts", { query: { project } })).accounts.map(({ network }) => network), ["tiktok"], "nothing is added by itself");
+});
+
+test("a profile made by a playbook is proposed first and ticked on every network, whatever the folder holds, unless it is followed", async () => {
+  const links = [made("https://www.tiktok.com/@atlas"), made("https://www.instagram.com/atlas.app", { count: 2, file: "src/a.js" }), link("https://x.com/acme", "src/a.js", 9), link("https://www.instagram.com/acme", "README.md", 5)];
+  const all = await search({ links, truncated: true });
+  assert.deepEqual(all.map(({ handle, sure: ticked, file }) => [handle, ticked, file]), [["atlas", true, null], ["atlas.app", true, "src/a.js"], ["acme", false, "src/a.js"], ["acme", false, "README.md"]]);
+  const left = await search({ links }, (call) => call("POST", "/accounts", { body: { project, items: [{ network: "tiktok", handle: "atlas" }] } }));
+  assert.ok(left.every(({ network }) => network !== "tiktok"));
+  const [merged] = await search({ links: [link("https://www.tiktok.com/@Atlas", "src/a.js", 3), made("https://www.tiktok.com/@atlas")] });
+  assert.deepEqual([merged.files, merged.file, merged.sure, merged.playbook], [3, "src/a.js", true, true], "found both ways, one entry");
+});
+
+test("the handle is asked only for a key that reads any account, where nothing sure is known and nobody is followed", () => {
+  const services = [service("youtube", { connected: true, byHandle: true }), service("instagram", { connected: true }), service("x", { byHandle: true })];
+  const asked = (accounts, proposals) => nameless(services, accounts, proposals).map(({ id }) => id);
+  assert.deepEqual(asked([], []), ["youtube"]);
+  assert.deepEqual(asked([], [{ network: "youtube", handle: "invented", files: 3, file: "src/a.js" }]), ["youtube"], "one found in code only");
+  assert.deepEqual(asked([], [{ network: "youtube", handle: "atlas", playbook: true }]), []);
+  assert.deepEqual(asked([{ network: "youtube" }], []), []);
+});
+
+test("the page can ask which keys are there, and nothing more: no key, no opening of the project", async () => {
+  const call = bench({ file: agentsFile() });
+  assert.deepEqual(await call("GET", "/connected", { query: { project } }), { connected: [] });
+  await call("PUT", "/connections/youtube", { body: { key: KEYS.youtube, project } });
+  const reply = await call("GET", "/connected", { query: { project } });
+  assert.deepEqual([reply.connected.length, reply.connected[0].split(".")[0], JSON.stringify(reply).includes(KEYS.youtube)], [1, "youtube", false]);
+  assert.deepEqual((await call("GET", "/connected", { query: { project: other } })).connected, [], "a key of one project alone");
+  assert.equal((await call("GET", "/connected", { query: { project: "../x" } })).status, 400);
 });

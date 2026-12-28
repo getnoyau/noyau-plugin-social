@@ -8,7 +8,8 @@ import { ago, at, plural } from "./format.js";
 import { forget, usePage } from "./kept.js";
 import { NetworkIcon } from "./network-icon.jsx";
 import { Banner, Button, Empty, Field, Skeleton } from "./ui.jsx";
-import { VaultKeys } from "./vault-keys.jsx";
+import { nameless } from "./vault-hints.js";
+import { AskAccount, VaultKeys, useProposals } from "./vault-keys.jsx";
 
 const keyOf = ({ network, handle }) => `${network}/${handle}`;
 
@@ -61,11 +62,12 @@ function AccountForm({ project, account, networks, services, agents, onSaved, on
 // Only what is surely the project's own is ticked in advance (lib/accounts.js): a folder also holds invented profiles, and a service those of other projects.
 const likely = (proposals) => new Set(proposals.filter(({ sure }) => sure).map(keyOf));
 
-function Proposals({ project, onAdded, onClose }) {
-  const { data: found, error: findError, busy, load } = usePage(`proposals/${project}`, async (show) => { show(await noyau.get(withQuery("/proposals", { project }))); });
+function Proposals({ project, services, accounts, onAdded, onClose }) {
+  const { data: found, error: findError, busy, load } = useProposals(project);
   const [choice, setChoice] = useState(null);
   const [addError, setAddError] = useState("");
   const [saving, setSaving] = useState(false);
+  const asked = found ? nameless(services, accounts, found.proposals) : [];
   const error = addError || findError;
   const chosen = new Set((found?.proposals || []).map(keyOf).filter((key) => (choice || likely(found.proposals)).has(key)));
   const toggle = (key) => { const next = new Set(chosen); if (!next.delete(key)) next.add(key); setChoice(next); };
@@ -76,15 +78,16 @@ function Proposals({ project, onAdded, onClose }) {
     catch (failure) { setAddError(failure.message); setSaving(false); }
   };
   return <section className="panel" aria-label="Accounts found">
-    <header className="panel-head"><div><h2>Accounts found</h2><p>Profile links in the project's folder, accounts listed by its agents and accounts of your connected services. Choose the ones that belong to this project.</p></div></header>
+    <header className="panel-head"><div><h2>Accounts found</h2><p>Accounts made by the project's playbooks, profile links in its folder, accounts listed by its agents and accounts of your connected services. Choose the ones that belong to this project.</p></div></header>
+    {asked.map((service) => <AskAccount key={service.id} inside service={service} project={project} onFollowed={onAdded} />)}
     {error && <div className="panel-body"><Banner action={<Button busy={busy || saving} onClick={() => (addError ? add() : load())}>Try again</Button>}>{error}</Banner></div>}
     {found?.errors.map((message) => <div key={message} className="panel-body"><Banner tone="warning">{message}</Banner></div>)}
     {!found && !error && <div className="rows" aria-busy="true" aria-label="Searching">{[0, 1, 2].map((index) => <div key={index} className="row"><Skeleton width="45%" /></div>)}</div>}
-    {found && !found.proposals.length && <p className="panel-body note">No new account found. Add one by hand with its handle.</p>}
+    {found && !found.proposals.length && <p className="panel-body note">{asked.length ? "Nothing else was found." : "No new account found. Add one by hand with its handle."}</p>}
     {found && found.proposals.length > 0 && <div className="rows">{found.proposals.map((item) => <label key={keyOf(item)} className="row row--choice">
       <input type="checkbox" checked={chosen.has(keyOf(item))} onChange={() => toggle(keyOf(item))} />
       <NetworkIcon network={item.network} />
-      <span className="row-text"><strong>{at(item.handle)}</strong><span>{[item.label, item.connected ? `${item.connected} is connected` : null, item.files ? `found in ${item.file}${item.files > 1 ? ` and ${plural(item.files - 1, "other file")}` : ""}` : null, item.agents ? "from your agents" : null, item.comments ? "used for comments" : null, ...item.services.map(({ name, group }) => `in ${name}${group ? `, ${group}` : ""}`)].filter(Boolean).join(" · ")}</span></span>
+      <span className="row-text"><strong>{at(item.handle)}</strong><span>{[item.label, item.connected ? `${item.connected} is connected` : null, item.files ? `found in ${item.file}${item.files > 1 ? ` and ${plural(item.files - 1, "other file")}` : ""}` : null, item.agents ? "from your agents" : null, item.comments ? "used for comments" : null, item.playbook ? "made by this project's playbook" : null, ...item.services.map(({ name, group }) => `in ${name}${group ? `, ${group}` : ""}`)].filter(Boolean).join(" · ")}</span></span>
     </label>)}</div>}
     {found?.truncated && <p className="panel-body note">The folder is large: only part of it was searched.</p>}
     <footer className="strip strip--actions"><Button onClick={onClose}>Close</Button>{found?.proposals.length > 0 && <Button kind="primary" busy={saving} disabled={!chosen.size} onClick={add}>{chosen.size ? `Add ${plural(chosen.size, "account")}` : "Add accounts"}</Button>}</footer>
@@ -148,7 +151,7 @@ export function Accounts({ project, networks, sync, agents, fromAgents, refreshe
     {accounts?.length > 0 && <AgentsNotice agents={agents} added={fromAgents} />}
     {accounts && <ServiceNotice accounts={accounts} onOpen={onOpen} onTell={telling ? null : () => setTelling(true)} />}
     {accounts?.length > 0 && telling && <AgentInstructions accounts={accounts} onClose={() => setTelling(false)} />}
-    {open === "find" && <Proposals project={project} onAdded={saved} onClose={() => setOpen(null)} />}
+    {open === "find" && <Proposals project={project} services={services} accounts={accounts || []} onAdded={saved} onClose={() => setOpen(null)} />}
     {(open === "add" || edited) && <AccountForm key={open} project={project} account={edited} networks={networks} services={services} agents={agents} onSaved={saved} onCancel={() => setOpen(null)} />}
     {!accounts && !error && <div className="panel rows" aria-busy="true" aria-label="Reading accounts">{[0, 1, 2].map((index) => <div key={index} className="row"><Skeleton width="45%" /></div>)}</div>}
     {accounts && (accounts.length

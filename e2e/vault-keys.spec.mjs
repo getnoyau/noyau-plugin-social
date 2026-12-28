@@ -9,6 +9,7 @@ import { auditUi, LOOKS, startSocial, wholeShot } from "./harness.mjs";
 test.describe.configure({ mode: "serial" });
 const route = (name) => `/api/plugins/social-copy/routes/${name}`;
 const LINE = "A YouTube key is in this project's vault";
+const CONNECTED = "YouTube is connected";
 let social;
 let admin;
 test.beforeAll(async ({ browser }) => {
@@ -105,13 +106,13 @@ for (const tab of ["Accounts", "Connections"]) {
     await social.noyau.api(admin, "PUT", route("connections/youtube"), { key: KEYS.youtube, project: social.project.id });
     await say(page, { status: "connected" });
     await expect(line).toHaveCount(0, { timeout: 12_000 });
-    const follow = part(frame, "Follow @atlas.tv on YouTube?");
-    await expect(follow).toContainText("YouTube is connected. This account is used for this project's comments.");
+    const follow = part(frame, CONNECTED);
+    await expect(follow).toContainText("@atlas.tv is used for this project's comments.");
     expect((await accounts()).map(({ network }) => network), "nobody is followed before the tap").toEqual(["tiktok"]);
     await clean(view, "account");
     await wholeShot(view, `vault-follow-${tab.toLowerCase()}-${look.name}`);
     await page.setViewportSize(size);
-    await button(follow, "Follow").click();
+    await button(follow, "Add @atlas.tv").click();
     await expect(follow).toHaveCount(0);
     const { id } = (await services()).find((service) => service.id === "youtube").connection;
     expect((await accounts()).find(({ network }) => network === "youtube")).toMatchObject({ handle: "atlas.tv", links: { [id]: "handle" } });
@@ -150,6 +151,117 @@ test("Find accounts: invented profiles are listed and none is ticked; with a You
     await clean(view, look.name);
     await wholeShot(view, `find-accounts-${look.name}`);
     await context.close();
+  }
+});
+
+// A project with an empty folder, whose YouTube playbook made its channel. The steps are written as Noyau keeps them: no real page is asked.
+async function projectOf(name, { channel = null } = {}) {
+  const folder = path.join(social.noyau.directory, name.toLowerCase());
+  await fs.mkdir(folder, { recursive: true });
+  const { project } = await social.noyau.api(admin, "POST", "/api/projects", { name, rootPath: folder });
+  await social.noyau.api(admin, "POST", route("accounts"), { project: project.id, items: [{ network: "tiktok", handle: "atlas" }] });
+  if (channel) {
+    const { run } = await social.noyau.api(admin, "POST", `/api/projects/${project.id}/playbooks`, { playbookId: "youtube-channel" });
+    await social.noyau.halt();
+    const file = path.join(social.noyau.directory, "playbooks.json");
+    const all = JSON.parse(await fs.readFile(file, "utf8"));
+    for (const id of ["signup", "profile", "report"]) all[run.id].steps[id] = { state: "done", by: "agent", at: Date.now(), note: "", proof: { kind: "url", value: channel } };
+    await fs.writeFile(file, JSON.stringify(all));
+    await social.noyau.start();
+  }
+  return project;
+}
+const youtubeOf = async (project) => (await social.noyau.api(admin, "GET", route(`accounts?project=${project.id}`))).accounts.filter(({ network }) => network === "youtube").map(({ handle, links }) => [handle, Object.values(links)]);
+const connectKey = (project) => social.noyau.api(admin, "PUT", route("connections/youtube"), { key: KEYS.youtube, project: project.id });
+
+test("a channel made by the playbook: a key that Noyau saves shows its line at once, and Find accounts has it first and ticked", async () => {
+  test.setTimeout(180_000);
+  const project = await projectOf("Made", { channel: "https://www.youtube.com/@atlascom" });
+  for (const look of LOOKS) {
+    const context = await social.open({ ...look, agentKeys: true });
+    await played(context, []);
+    const view = await social.openTab(context, "Accounts", "Made");
+    const { page, frame } = view;
+    const size = page.viewportSize();
+    await expect(part(frame, "Followed accounts")).toContainText("@atlas");
+    if (look === LOOKS[0]) {
+      await expect(part(frame, CONNECTED)).toHaveCount(0);
+      // Saved elsewhere, as when the person allows an agent's request: this page is not touched.
+      await connectKey(project);
+    }
+    const line = part(frame, CONNECTED);
+    await expect(line).toContainText("@atlascom is made by this project's playbook.", { timeout: 20_000 });
+    await expect(button(line, "Add @atlascom")).toBeEnabled();
+    await clean(view, `line ${look.name}`);
+    await wholeShot(view, `channel-line-${look.name}`);
+    await page.setViewportSize(size);
+    await context.close();
+
+    const again = await social.open({ ...look, agentKeys: true });
+    await played(again, []);
+    const search = await social.openTab(again, "Accounts", "Made");
+    await button(search.frame, "Find accounts").click();
+    const found = part(search.frame, "Accounts found");
+    const first = found.locator(".row--choice").first();
+    await expect(first).toContainText("@atlascom");
+    await expect(first).toContainText("YouTube is connected · made by this project's playbook");
+    await expect(first.getByRole("checkbox")).toBeChecked();
+    await expect(found.getByLabel("Handle or profile link")).toHaveCount(0);
+    expect(await youtubeOf(project), "nothing is added before the tap").toEqual([]);
+    await clean(search, `find ${look.name}`);
+    await wholeShot(search, `channel-find-${look.name}`);
+    if (look !== LOOKS.at(-1)) { await again.close(); continue; }
+    await again.close();
+    const last = await social.open({ ...look, agentKeys: true });
+    await played(last, []);
+    const adding = await social.openTab(last, "Accounts", "Made");
+    await button(adding.frame, "Find accounts").click();
+    await button(part(adding.frame, "Accounts found"), "Add 1 account").click();
+    await expect(part(adding.frame, "Followed accounts")).toContainText("@atlascom");
+    await expect(part(adding.frame, CONNECTED)).toHaveCount(0);
+    expect(await youtubeOf(project)).toEqual([["atlascom", ["handle"]]]);
+    expect(adding.errors).toEqual([]);
+    await last.close();
+  }
+});
+
+test("no channel known: the handle is asked on the line and at the top of Find accounts", async () => {
+  test.setTimeout(180_000);
+  const project = await projectOf("Unknown");
+  await connectKey(project);
+  for (const look of LOOKS) {
+    const context = await social.open({ ...look, agentKeys: true });
+    await played(context, []);
+    const view = await social.openTab(context, "Accounts", "Unknown");
+    const { page, frame } = view;
+    const size = page.viewportSize();
+    const line = part(frame, CONNECTED);
+    await expect(line).toContainText("Which channel belongs to this project?", { timeout: 20_000 });
+    await line.getByLabel("Handle or profile link").fill("not a channel!");
+    await button(line, "Add channel").click();
+    await expect(line).toContainText("Enter a valid YouTube handle or profile link.");
+    await clean(view, `line ${look.name}`);
+    await wholeShot(view, `ask-line-${look.name}`);
+    await page.setViewportSize(size);
+    await context.close();
+
+    const again = await social.open({ ...look, agentKeys: true });
+    await played(again, []);
+    const search = await social.openTab(again, "Accounts", "Unknown");
+    await button(search.frame, "Find accounts").click();
+    const found = part(search.frame, "Accounts found");
+    await expect(found.getByLabel("Handle or profile link")).toHaveCount(1, { timeout: 20_000 });
+    await expect(found).toContainText("Nothing else was found.");
+    await expect(search.frame.getByLabel("Handle or profile link"), "asked in one place at a time").toHaveCount(1);
+    await clean(search, `find ${look.name}`);
+    if (look === LOOKS.at(-1)) {
+      await found.getByLabel("Handle or profile link").fill("https://www.youtube.com/@atlas.tv");
+      await button(found, "Add channel").click();
+      await expect(part(search.frame, "Followed accounts")).toContainText("@atlas.tv");
+      expect(await youtubeOf(project)).toEqual([["atlas.tv", ["handle"]]]);
+      expect(search.errors).toEqual([]);
+    } else await wholeShot(search, `ask-find-${look.name}`);
+    await again.close();
   }
 });
 
