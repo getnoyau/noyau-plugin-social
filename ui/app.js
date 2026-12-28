@@ -14971,10 +14971,11 @@ Rules:
   var UNKNOWN = { ...NONE, asking: true };
   var UNDER_WAY = ["working", "vault-locked"];
   var isUnderWay = ({ setup }) => UNDER_WAY.includes(setup?.status);
+  var SHARED_MS = 1e3;
   var asked = /* @__PURE__ */ new Map();
   function statusOf(service, project) {
     const key = `${service}/${project}`;
-    if (!asked.has(key)) asked.set(key, noyau.connect("status", service, project).finally(() => asked.delete(key)));
+    if (!asked.has(key)) asked.set(key, noyau.connect("status", service, project).finally(() => setTimeout(() => asked.delete(key), SHARED_MS)));
     return asked.get(key);
   }
   function useAgentKey(service, project, offered, onConnected) {

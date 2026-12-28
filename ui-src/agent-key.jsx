@@ -9,11 +9,12 @@ const UNKNOWN = { ...NONE, asking: true };
 const UNDER_WAY = ["working", "vault-locked"];
 export const isUnderWay = ({ setup }) => UNDER_WAY.includes(setup?.status);
 
-// Two parts of a page may ask the same thing at once: Noyau is asked once.
+// Two parts of a page ask the same thing, one a moment after the other: Noyau is asked once.
+const SHARED_MS = 1000;
 const asked = new Map();
 function statusOf(service, project) {
   const key = `${service}/${project}`;
-  if (!asked.has(key)) asked.set(key, noyau.connect("status", service, project).finally(() => asked.delete(key)));
+  if (!asked.has(key)) asked.set(key, noyau.connect("status", service, project).finally(() => setTimeout(() => asked.delete(key), SHARED_MS)));
   return asked.get(key);
 }
 
