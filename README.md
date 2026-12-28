@@ -44,6 +44,7 @@ A service can hold several connections, each with its own key and name. **Connec
 
 - **The first key** of a service serves every project that does not choose. Tick **Use this key for this project only** to keep it for one.
 - **Connect Zernio**, **Instagram**, **Facebook**, **YouTube**, **X** or **LinkedIn** lets an agent create the key in your own browser, when your version of Noyau can do it. Noyau asks you first, checks the key and seals it for this project. **I already have a key** opens the form.
+- **A YouTube key is in this project's vault**: when your version of Noyau says so, **Accounts** and **Connections** suggest to connect it, then to follow the account the project already uses. Nothing is connected or followed before you tap, and a suggestion you close does not come back in that project.
 - **Add a separate key** gives the project its own connection. **Use for this project** takes, in one click, the one of another project. **Stop using** leaves the project without one.
 - A project reads figures, posts and trends, and publishes, only through the connection it uses. Accounts are linked again by their handle when it changes.
 - A scheduled post stays with the connection that holds it, even after a change. It can still be moved or cancelled in the calendar.

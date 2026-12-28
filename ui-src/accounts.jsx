@@ -8,6 +8,7 @@ import { ago, at, plural } from "./format.js";
 import { forget, usePage } from "./kept.js";
 import { NetworkIcon } from "./network-icon.jsx";
 import { Banner, Button, Empty, Field, Skeleton } from "./ui.jsx";
+import { VaultKeys } from "./vault-keys.jsx";
 
 const keyOf = ({ network, handle }) => `${network}/${handle}`;
 
@@ -57,10 +58,10 @@ function AccountForm({ project, account, networks, services, agents, onSaved, on
   </form>;
 }
 
-// Links written in the project are likely its own; other connected accounts may belong to another project.
+// Links written in the project and the accounts of its comments are likely its own; other connected accounts may belong to another project.
 function likely(proposals) {
   const first = new Map();
-  for (const item of proposals) if (item.files && !first.has(item.network)) first.set(item.network, keyOf(item));
+  for (const item of proposals) if ((item.files || item.comments) && !first.has(item.network)) first.set(item.network, keyOf(item));
   return new Set(first.values());
 }
 
@@ -87,7 +88,7 @@ function Proposals({ project, onAdded, onClose }) {
     {found && found.proposals.length > 0 && <div className="rows">{found.proposals.map((item) => <label key={keyOf(item)} className="row row--choice">
       <input type="checkbox" checked={chosen.has(keyOf(item))} onChange={() => toggle(keyOf(item))} />
       <NetworkIcon network={item.network} />
-      <span className="row-text"><strong>{at(item.handle)}</strong><span>{[item.label, item.files ? `found in ${item.file}${item.files > 1 ? ` and ${plural(item.files - 1, "other file")}` : ""}` : null, item.agents ? "from your agents" : null, ...item.services.map(({ name, group }) => `in ${name}${group ? `, ${group}` : ""}`)].filter(Boolean).join(" · ")}</span></span>
+      <span className="row-text"><strong>{at(item.handle)}</strong><span>{[item.label, item.files ? `found in ${item.file}${item.files > 1 ? ` and ${plural(item.files - 1, "other file")}` : ""}` : null, item.agents ? "from your agents" : null, item.comments ? "used for comments" : null, ...item.services.map(({ name, group }) => `in ${name}${group ? `, ${group}` : ""}`)].filter(Boolean).join(" · ")}</span></span>
     </label>)}</div>}
     {found?.truncated && <p className="panel-body note">The folder is large: only part of it was searched.</p>}
     <footer className="strip strip--actions"><Button onClick={onClose}>Close</Button>{found?.proposals.length > 0 && <Button kind="primary" busy={saving} disabled={!chosen.size} onClick={add}>{chosen.size ? `Add ${plural(chosen.size, "account")}` : "Add accounts"}</Button>}</footer>
@@ -125,7 +126,8 @@ function ServiceNotice({ accounts, onOpen, onTell }) {
 
 export function Accounts({ project, networks, sync, agents, fromAgents, refreshed, onChanged, onOpen }) {
   const { data: accounts, error, busy, load, setData: setAccounts, setError } = usePage(`accounts/${project}`, readAccounts(project), { again: `${refreshed}/${sync?.running ? "running" : sync?.finishedAt}` });
-  const services = usePage(`connections/${project}`, readServices(project)).data || [];
+  const { data: connections, load: readConnections } = usePage(`connections/${project}`, readServices(project));
+  const services = connections || [];
   const [open, setOpen] = useState(null);
   const [telling, setTelling] = useState(false);
   // An empty project starts with the search: nothing found there is added before the user confirms.
@@ -146,6 +148,7 @@ export function Accounts({ project, networks, sync, agents, fromAgents, refreshe
   return <div className="stack">
     <div className="section-head"><div><h2>Accounts</h2><p>Social accounts followed for this project.</p></div><div className="actions"><Button icon="search" onClick={() => setOpen("find")}>Find accounts</Button><Button kind={open ? "secondary" : "primary"} icon="plus" onClick={() => setOpen("add")}>Add account</Button></div></div>
     {error && <Banner action={<Button busy={busy} onClick={() => load()}>Try again</Button>}>{error}</Banner>}
+    <VaultKeys project={project} services={connections} accounts={accounts} isSearching={open === "find"} onConnected={() => { forget(project, ["proposals"]); readConnections(); load(); onChanged(); }} onFollowed={saved} />
     {accounts?.length > 0 && <AgentsNotice agents={agents} added={fromAgents} />}
     {accounts && <ServiceNotice accounts={accounts} onOpen={onOpen} onTell={telling ? null : () => setTelling(true)} />}
     {accounts?.length > 0 && telling && <AgentInstructions accounts={accounts} onClose={() => setTelling(false)} />}

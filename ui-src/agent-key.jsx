@@ -4,11 +4,20 @@ import { noyau } from "./bridge.js";
 import { Banner, Button, Icon } from "./ui.jsx";
 
 const POLL_MS = 5000;
-const NONE = { available: false, setup: null };
+const NONE = { available: false, setup: null, stored: false, locked: false };
 const UNKNOWN = { ...NONE, asking: true };
 const UNDER_WAY = ["working", "vault-locked"];
 export const isUnderWay = ({ setup }) => UNDER_WAY.includes(setup?.status);
 
+// Two parts of a page may ask the same thing at once: Noyau is asked once.
+const asked = new Map();
+function statusOf(service, project) {
+  const key = `${service}/${project}`;
+  if (!asked.has(key)) asked.set(key, noyau.connect("status", service, project).finally(() => asked.delete(key)));
+  return asked.get(key);
+}
+
+// `stored`: the vault of the project has the key of this service, `locked`: it has to be unlocked first. An older Noyau does not say.
 // `offered`: the service has such a flow and this project has no connection to it. A Noyau that does not know it answers with an error: the form is all there is.
 export function useAgentKey(service, project, offered, onConnected) {
   const [state, setState] = useState(UNKNOWN);
@@ -18,8 +27,8 @@ export function useAgentKey(service, project, offered, onConnected) {
   done.current = onConnected;
   // Read again only when this page saw the work under way or started it: what Noyau says of an older one changes nothing.
   const followed = useRef(false);
-  const take = useCallback(({ available = false, setup = null } = {}) => {
-    const next = { available: available === true, setup };
+  const take = useCallback(({ available = false, setup = null, stored = false, locked = false } = {}) => {
+    const next = { available: available === true, setup, stored: stored === true, locked: locked === true };
     if (isUnderWay(next)) followed.current = true;
     if (setup?.status === "connected" && followed.current) { followed.current = false; done.current(); }
     setState(next);
@@ -28,7 +37,7 @@ export function useAgentKey(service, project, offered, onConnected) {
     setState(UNKNOWN);
     if (!offered) return undefined;
     let active = true;
-    noyau.connect("status", service, project).then((reply) => { if (active) take(reply); }, () => { if (active) setState(NONE); });
+    statusOf(service, project).then((reply) => { if (active) take(reply); }, () => { if (active) setState(NONE); });
     return () => { active = false; };
   }, [service, project, offered, take]);
   const waiting = offered && isUnderWay(state);
@@ -38,7 +47,7 @@ export function useAgentKey(service, project, offered, onConnected) {
     let timer;
     const ask = async () => {
       if (document.visibilityState === "visible") {
-        const reply = await noyau.connect("status", service, project).catch(() => null);
+        const reply = await statusOf(service, project).catch(() => null);
         if (active && reply) take(reply);
       }
       if (active) timer = setTimeout(ask, POLL_MS);

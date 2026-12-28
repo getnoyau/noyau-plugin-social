@@ -20,6 +20,7 @@ import { readStatus, requestRun, runSnapshots } from "./lib/sync.js";
 import { draftIdea, runScout, saveNiche, scout, scoutJob, setAuto, setEngine } from "./lib/scout.js";
 import { addFollow, fillTrends, readNiche, refreshTrends, removeFollow, saveTopics, trends, trendsJob } from "./lib/trends.js";
 import { voiceAccounts, voiceFigures, voicePlanned } from "./lib/voice.js";
+import { dismissVaultHint, vaultHints } from "./lib/vault-hints.js";
 import { watchPosts } from "./lib/watch.js";
 
 const PREFS = "prefs";
@@ -77,6 +78,9 @@ const routes = {
     return { accounts: await accountRows(ctx, query.project) };
   },
   "GET /proposals": ({ query }, ctx) => proposals(ctx, query.project, services(ctx, query.project), readFile(ctx, query.project)),
+
+  "GET /vault-hints": ({ query }, ctx) => vaultHints(ctx, query.project),
+  "PUT /vault-hints": ({ body }, ctx) => dismissVaultHint(ctx, body || {}),
 
   "GET /calendar": ({ query }, ctx) => calendar(ctx, query),
   "POST /calendar/sync": ({ body }, ctx) => syncCalendar(ctx, body || {}),
