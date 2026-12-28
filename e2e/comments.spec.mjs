@@ -156,7 +156,7 @@ test("Comments tab: accounts, modes shown, sending card without actions, daily n
   // - None (TikTok): connected in Chrome first, a typed name is the second way.
   const tiktok = await openRow(frame, "tiktok");
   await expect(tiktok.getByRole("button", { name: "Connect TikTok", exact: true })).toHaveCount(isOlder ? 0 : 1);
-  await expect(tiktok).toContainText(isOlder ? "No TikTok account found for this project yet." : "Sign in yourself in Chrome.");
+  await expect(tiktok).toContainText(isOlder ? "No TikTok account found for this project yet." : "Sign in yourself in your browser.");
   if (isOlder) for (const id of ["youtube", "facebook"]) await expect(frame.getByTestId(`cmt-net-${id}`)).not.toContainText(/To do|Ready|Check setup/);
 
   // - None (Reddit): typed on the row and saved, while the network stays OFF.

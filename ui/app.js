@@ -17670,7 +17670,7 @@ Rules:
     chromeMissing: "Chrome not connected",
     neverChecked: "Not checked yet",
     checkOld: "Last check too old",
-    signedOut: "Signed out in Chrome",
+    signedOut: "Signed out in your browser",
     otherAccount: "Another account is signed in",
     unreadable: "Account could not be read",
     apiMissing: "Official API not connected",
@@ -17685,10 +17685,14 @@ Rules:
     screenPermission: "Computer permission missing",
     screenOff: "Computer control is off",
     screenNotAllowed: "Computer control not allowed here",
+    screenShared: "Shared project: allow it in its settings",
     screenService: "Noyau needs an update step",
     screenUnavailable: "This computer cannot be used",
     screenNotOwner: "This computer cannot be used",
     switches: "Noyau switches account",
+    answersNeedHelper: "Needs the next helper app",
+    answersComing: "Coming on this computer",
+    ownPostsUnread: "Your posts could not be read",
     refusedPause: "Resting after a refusal",
     refusedTwice: "Refused twice",
     retryLater: "Waiting for the site",
@@ -17700,7 +17704,6 @@ Rules:
   function ownNote(setup) {
     const own = ownSetupOf(setup);
     if (!own || own.code === setup.code) return "";
-    if (own.code === "apiMissing") return "Answers: not available yet";
     const reason = reasonOf(own) || STATES[own.state].label;
     return `Answers: ${reason[0].toLowerCase()}${reason.slice(1)}`;
   }
@@ -17904,8 +17907,8 @@ Rules:
     tap: "Official API, you tap Send (advanced)"
   };
   var MODE_HELP = {
-    browserAuto: "Your computer posts from the Chrome where you are signed in.",
-    browser: "Your computer types the comment in your Chrome. You press Send.",
+    browserAuto: "Your computer posts from the browser where you are signed in.",
+    browser: "Your computer types the comment in your browser. You press Send.",
     copy: "Noyau writes the comment. You paste it and send it.",
     auto: (label) => `Noyau posts through ${label}'s official API. It needs a permission to write, separate from the read-only key of your figures.`,
     tap: (label) => `You tap Send, and Noyau posts through ${label}'s official API. It needs a permission to write, separate from the read-only key of your figures.`
@@ -18132,13 +18135,13 @@ Rules:
               setError("");
               setNeedsConsent(false);
             } }),
-            canConnect && !lacksComputer(setup) && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Button, { kind: "ghost", busy, onClick: () => act("account"), children: setup.state === "ready" ? "Check again" : "Read the account in Chrome" })
+            canConnect && !lacksComputer(setup) && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Button, { kind: "ghost", busy, onClick: () => act("account"), children: setup.state === "ready" ? "Check again" : "Read the account in my browser" })
           ] }),
           selectedKnown?.source === "folder" && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("p", { className: "cmt-meta-line", children: "Found in project files (not verified). Make sure this is the exact account you own." }),
           known.length > 0 && choice === OTHER_ACCOUNT && typedField,
           !known.length && /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("div", { className: "cmt-account-empty", "data-testid": `cmt-account-empty-${network.id}`, children: [
             canConnect ? /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)(import_jsx_runtime24.Fragment, { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("span", { children: "Sign in yourself in Chrome. Noyau then reads the account name on the page and asks you before it keeps it." }),
+              /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("span", { children: "Sign in yourself in your browser. Noyau then reads the account name on the page and asks you before it keeps it." }),
               !isTyping && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Button, { kind: "ghost", onClick: () => setIsTyping(true), children: "Type the name instead" })
             ] }) : /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("span", { children: [
               "No ",
@@ -18146,7 +18149,7 @@ Rules:
               " account found for this project yet."
             ] }),
             (isTyping || !canConnect) && typedField,
-            isTyping && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("span", { children: "A typed name is not checked: this network stays \u201CTo do\u201D until the account is read in Chrome." })
+            isTyping && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("span", { children: "A typed name is not checked: this network stays \u201CTo do\u201D until the account is read in your browser." })
           ] })
         ] }),
         needsApi && /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("div", { className: "cmt-account-empty", "data-testid": `cmt-no-api-${network.id}`, children: [

@@ -125,8 +125,8 @@ const MODE_LABELS = {
   tap: "Official API, you tap Send (advanced)",
 };
 const MODE_HELP = {
-  browserAuto: "Your computer posts from the Chrome where you are signed in.",
-  browser: "Your computer types the comment in your Chrome. You press Send.",
+  browserAuto: "Your computer posts from the browser where you are signed in.",
+  browser: "Your computer types the comment in your browser. You press Send.",
   copy: "Noyau writes the comment. You paste it and send it.",
   auto: (label) => `Noyau posts through ${label}'s official API. It needs a permission to write, separate from the read-only key of your figures.`,
   tap: (label) => `You tap Send, and Noyau posts through ${label}'s official API. It needs a permission to write, separate from the read-only key of your figures.`,
@@ -337,17 +337,17 @@ function NetworkRow({ project, network, sender, candidates = [], isOpen, onToggl
     <div className="cmt-account-row">
       {known.length > 0 && <div className="cmt-account-bar">
         <Picker label={`${network.label} account`} options={pickerOptions} value={choice} onChange={(next) => { setChoice(next); setError(""); setNeedsConsent(false); }} />
-        {canConnect && !lacksComputer(setup) && <Button kind="ghost" busy={busy} onClick={() => act("account")}>{setup.state === "ready" ? "Check again" : "Read the account in Chrome"}</Button>}
+        {canConnect && !lacksComputer(setup) && <Button kind="ghost" busy={busy} onClick={() => act("account")}>{setup.state === "ready" ? "Check again" : "Read the account in my browser"}</Button>}
       </div>}
       {selectedKnown?.source === "folder" && <p className="cmt-meta-line">Found in project files (not verified). Make sure this is the exact account you own.</p>}
       {known.length > 0 && choice === OTHER_ACCOUNT && typedField}
       {!known.length && <div className="cmt-account-empty" data-testid={`cmt-account-empty-${network.id}`}>
         {canConnect ? <>
-          <span>Sign in yourself in Chrome. Noyau then reads the account name on the page and asks you before it keeps it.</span>
+          <span>Sign in yourself in your browser. Noyau then reads the account name on the page and asks you before it keeps it.</span>
           {!isTyping && <Button kind="ghost" onClick={() => setIsTyping(true)}>Type the name instead</Button>}
         </> : <span>No {network.label} account found for this project yet.</span>}
         {(isTyping || !canConnect) && typedField}
-        {isTyping && <span>A typed name is not checked: this network stays “To do” until the account is read in Chrome.</span>}
+        {isTyping && <span>A typed name is not checked: this network stays “To do” until the account is read in your browser.</span>}
       </div>}
     </div>
 

@@ -8,11 +8,12 @@ export const STATES = {
 };
 // The closed line: a few words. The whole sentence comes from the server and is shown when the network is open.
 const REASONS = {
-  chromeMissing: "Chrome not connected", neverChecked: "Not checked yet", checkOld: "Last check too old", signedOut: "Signed out in Chrome", otherAccount: "Another account is signed in",
+  chromeMissing: "Chrome not connected", neverChecked: "Not checked yet", checkOld: "Last check too old", signedOut: "Signed out in your browser", otherAccount: "Another account is signed in",
   unreadable: "Account could not be read", apiMissing: "Official API not connected", writeMissing: "No permission to write", apiExpired: "Permission expired",
   apiOtherAccount: "API of another account", notStarted: "Comments not started", signedIn: "Signed in", apiConnected: "Official API", byHand: "You post each one",
-  screenHelper: "Helper app not installed", screenPermission: "Computer permission missing", screenOff: "Computer control is off", screenNotAllowed: "Computer control not allowed here",
+  screenHelper: "Helper app not installed", screenPermission: "Computer permission missing", screenOff: "Computer control is off", screenNotAllowed: "Computer control not allowed here", screenShared: "Shared project: allow it in its settings",
   screenService: "Noyau needs an update step", screenUnavailable: "This computer cannot be used", screenNotOwner: "This computer cannot be used", switches: "Noyau switches account",
+  answersNeedHelper: "Needs the next helper app", answersComing: "Coming on this computer", ownPostsUnread: "Your posts could not be read",
   refusedPause: "Resting after a refusal", refusedTwice: "Refused twice", retryLater: "Waiting for the site", paused: "Comments paused",
 };
 export const reasonOf = (setup) => REASONS[setup?.code] || "";
@@ -24,7 +25,6 @@ export const ownSetupOf = (setup) => (setup?.kind === "others" && ["todo", "paus
 export function ownNote(setup) {
   const own = ownSetupOf(setup);
   if (!own || own.code === setup.code) return "";
-  if (own.code === "apiMissing") return "Answers: not available yet";
   const reason = reasonOf(own) || STATES[own.state].label;
   return `Answers: ${reason[0].toLowerCase()}${reason.slice(1)}`;
 }

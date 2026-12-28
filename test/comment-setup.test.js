@@ -35,8 +35,10 @@ test("the last round in words", () => {
 
 test("answers with something of their own to say come second, and never replace the state of the comments", () => {
   const ready = { state: "ready", code: "signedIn", kind: "others" };
-  assert.equal(ownNote({ ...ready, kinds: { own: { state: "todo", code: "apiMissing" } } }), "Answers: not available yet");
+  assert.equal(ownNote({ ...ready, kinds: { own: { state: "todo", code: "apiMissing" } } }), "Answers: official API not connected");
   assert.equal(ownNote({ ...ready, kinds: { own: { state: "todo", code: "apiExpired" } } }), "Answers: permission expired");
+  assert.equal(ownNote({ ...ready, kinds: { own: { state: "todo", code: "answersNeedHelper" } } }), "Answers: needs the next helper app");
+  assert.equal(ownNote({ ...ready, kinds: { own: { state: "todo", code: "answersComing" } } }), "Answers: coming on this computer");
   assert.equal(ownNote({ ...ready, kinds: { own: { state: "manual", code: "byHand" } } }), "");
   assert.equal(ownNote({ state: "todo", code: "apiMissing", kind: "own", kinds: { own: { state: "todo", code: "apiMissing" } } }), "", "answers alone already speak for the network");
   assert.equal(ownNote({ state: "off" }), "");

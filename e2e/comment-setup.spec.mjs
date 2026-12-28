@@ -76,7 +76,7 @@ test("first look: sorted, all closed, one state and one step each, at 1280 and 3
     await frame.getByRole("button", { name: /^No account yet/ }).press("Enter");
     for (const id of ["youtube", "instagram", "reddit"]) await row(frame, id).locator(".cmt-net-toggle").press("Enter");
     await expect(row(frame, "youtube")).toContainText("Set to the official YouTube API, which is not connected");
-    await expect(row(frame, "reddit")).toContainText("Sign in yourself in Chrome");
+    await expect(row(frame, "reddit")).toContainText("Sign in yourself in your browser");
     expect(await auditUi(document, {}), `open ${look.name}`).toEqual([]);
     await wholeShot(view, `setup-open-${look.name}`);
     expect(view.errors).toEqual([]);
@@ -93,12 +93,12 @@ test("each button does its step: check, sign in then check again, connect, my co
   const shot = async (name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `setup-window-${name}.png`) }); expect(await auditUi(page, { scope: ".ny-modal" }), name).toEqual([]); };
 
   await row(frame, "instagram").getByRole("button", { name: "Check setup" }).click();
-  await expect(dialog).toContainText("Chrome is signed in as @acmevote.cc: the account of this project.", { timeout: 20_000 });
+  await expect(dialog).toContainText("Your browser is signed in as @acmevote.cc: the account of this project.", { timeout: 20_000 });
   await shot("match");
   await dialog.getByRole("button", { name: "Done" }).click();
   // The founder's own settings: comments on the computer, answers on an API that was never connected.
   await expect(row(frame, "instagram")).toContainText("Ready");
-  await expect(row(frame, "instagram")).toContainText("Answers: not available yet");
+  await expect(row(frame, "instagram")).toContainText("Answers: official API not connected");
   await expect(row(frame, "instagram")).not.toContainText("Connect API");
   expect(chrome.log.filter(([kind]) => kind === "close").length, "a checked page is closed").toBe(1);
 
@@ -108,7 +108,7 @@ test("each button does its step: check, sign in then check again, connect, my co
   await shot("signed-out");
   chrome.signedIn.facebook = "other.brand";
   await dialog.getByRole("button", { name: "Check again" }).click();
-  await expect(dialog).toContainText("Chrome is signed in as @other.brand, and this project uses @Acmevote.", { timeout: 40_000 });
+  await expect(dialog).toContainText("Your browser is signed in as @other.brand, and this project uses @Acmevote.", { timeout: 40_000 });
   await shot("other-account");
   await dialog.getByRole("button", { name: "Close" }).last().click();
   await expect(row(frame, "facebook")).toContainText("Another account is signed in");
@@ -124,9 +124,16 @@ test("each button does its step: check, sign in then check again, connect, my co
   await expect.poll(async () => (await read("reddit")).handle).toBe("acme_dev");
 
   await row(frame, "instagram").locator(".cmt-net-toggle").click();
-  await row(frame, "instagram").getByRole("button", { name: "Answer by hand" }).click();
-  await expect(row(frame, "instagram")).not.toContainText("not available yet");
-  expect((await read("instagram")).ownMode).toBe("copy");
+  // Answers under our own posts: the computer needs no API either, and Noyau's window asks for them alone.
+  await row(frame, "instagram").getByRole("button", { name: "Use my computer instead" }).click();
+  await expect(dialog).toContainText("Automatic, on your computer", { timeout: 20_000 });
+  await shot("own-computer");
+  expect((await read("instagram")).ownMode).toBe("auto");
+  await dialog.getByRole("checkbox").check();
+  await dialog.getByRole("button", { name: "Allow" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(row(frame, "instagram")).not.toContainText("official API not connected");
+  expect((await read("instagram")).ownMode).toBe("browserAuto");
 
   // The official API was never connected: the computer instead, allowed in Noyau's window, then checked.
   await row(frame, "youtube").getByRole("button", { name: "Use my computer instead" }).click();
@@ -157,7 +164,7 @@ test("without the extension, the window says the mouse will move, waits for the 
   const view = await social.openTab(context, "Comments", "Acmevote");
   const dialog = view.page.getByRole("dialog");
   await row(view.frame, "x").locator(".cmt-net-toggle").click();
-  await row(view.frame, "x").getByRole("button", { name: "Read the account in Chrome" }).click();
+  await row(view.frame, "x").getByRole("button", { name: "Read the account in my browser" }).click();
   await expect(dialog).toContainText("The mouse will move by itself for a few seconds.", { timeout: 20_000 });
   expect(checks, "nothing starts before the click").toHaveLength(0);
   expect(await auditUi(view.page, { scope: ".ny-modal" })).toEqual([]);
@@ -167,9 +174,9 @@ test("without the extension, the window says the mouse will move, waits for the 
   await dialog.getByRole("button", { name: "Stop" }).click();
   await expect(dialog).toHaveCount(0);
   await expect.poll(() => checks[0].failure()?.errorText || "", { message: "the reading is cut" }).toContain("ERR_ABORTED");
-  await row(view.frame, "x").getByRole("button", { name: "Read the account in Chrome" }).click();
+  await row(view.frame, "x").getByRole("button", { name: "Read the account in my browser" }).click();
   await dialog.getByRole("button", { name: "Start" }).click();
-  await expect(dialog).toContainText("The page stays open in your Chrome: close it when you want.");
+  await expect(dialog).toContainText("The page stays open in your browser: close it when you want.");
   expect(await auditUi(view.page, { scope: ".ny-modal" })).toEqual([]);
   if (SHOTS) await view.page.screenshot({ path: path.join(SHOTS, "setup-window-stays-open.png") });
   await context.close();
@@ -212,7 +219,7 @@ test("the computer first: each missing piece is named, leads to its setting, and
       await expect(frame.getByTestId("cmt-step-instagram")).toContainText(MISSING[code].sentence || MISSING[code].message);
       await expect(instagram).not.toContainText("noyau screen-helper install");
       await expect(frame.getByTestId("cmt-step-instagram").getByRole("button", { name: "Use Noyau for Chrome" })).toBeVisible();
-      await expect(instagram.getByRole("button", { name: "Read the account in Chrome" }), "nothing can be read yet").toHaveCount(0);
+      await expect(instagram.getByRole("button", { name: "Read the account in my browser" }), "nothing can be read yet").toHaveCount(0);
       expect(await auditUi(document, {}), `${code} open ${look.name}`).toEqual([]);
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `missing-${code}-open-${look.name}.png`) });
       if (MISSING[code].action && look === LOOKS[0]) {
@@ -260,8 +267,8 @@ test("a round now: says what leaves alone, starts once, and the time is changed 
   await expect(frame.getByTestId("cmt-round")).toContainText("resume them first");
   await frame.getByTestId("cmt-pause-btn").click();
   await frame.getByTestId("cmt-round-now").click();
-  await expect(dialog).toContainText("Leaves by itself: Instagram.");
-  await expect(dialog).toContainText("Only prepared, you send it: Instagram answers, X.");
+  await expect(dialog).toContainText("Leaves by itself: Instagram, Instagram answers.");
+  await expect(dialog).toContainText("Only prepared, you send it: X.");
   expect(await auditUi(page, { scope: ".ny-modal" })).toEqual([]);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "setup-window-round.png") });
   await page.waitForTimeout(700);
