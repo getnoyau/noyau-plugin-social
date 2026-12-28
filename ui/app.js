@@ -17681,6 +17681,14 @@ Rules:
     signedIn: "Signed in",
     apiConnected: "Official API",
     byHand: "You post each one",
+    screenHelper: "Helper app not installed",
+    screenPermission: "Computer permission missing",
+    screenOff: "Computer control is off",
+    screenNotAllowed: "Computer control not allowed here",
+    screenService: "Noyau needs an update step",
+    screenUnavailable: "This computer cannot be used",
+    screenNotOwner: "This computer cannot be used",
+    switches: "Noyau switches account",
     refusedPause: "Resting after a refusal",
     refusedTwice: "Refused twice",
     retryLater: "Waiting for the site",
@@ -17703,7 +17711,8 @@ Rules:
     resume: "Resume",
     account: "Connect",
     byHand: "Answer by hand",
-    chrome: "Connect Chrome"
+    computer: "Set up computer control",
+    chrome: "Use Noyau for Chrome"
   };
   var hasAccount = (network, candidates = []) => Boolean(network.handle) || candidates.length > 0;
   var isOn = (network) => Boolean(network.isOn || network.ownAnswersOn);
@@ -17711,7 +17720,24 @@ Rules:
     const rank = (network) => !hasAccount(network, accountOptions[network.id]) ? 2 : isOn(network) ? 0 : 1;
     return networks.map((network, index) => ({ network, index, rank: rank(network) })).sort((a, b) => a.rank - b.rank || a.index - b.index).map(({ network, rank: group }) => ({ ...network, hasAccount: group < 2 }));
   }
-  var setupOf = (network) => network.setup || { state: isOn(network) ? "unknown" : "off", code: null, action: network.blocked ? "resume" : null, message: "" };
+  var COMPUTER = "browserAuto";
+  var ON_COMPUTER = ["browser", COMPUTER];
+  function trueStep(setup, { mode, modes = [] }) {
+    const { step, ...rest } = setup;
+    const action = step === void 0 ? setup.action : step;
+    const canMove2 = modes.includes(COMPUTER);
+    if (action === "useComputer" && !canMove2) return { ...rest, action: "byHand" };
+    if (!action && canMove2 && !ON_COMPUTER.includes(mode) && ["manual", "ready"].includes(setup.state)) return { ...rest, action: "useComputer" };
+    return { ...rest, action };
+  }
+  function setupOf(network) {
+    if (!network.setup) return { state: isOn(network) ? "unknown" : "off", code: null, action: network.blocked ? "resume" : null, message: "" };
+    const ways = { others: { mode: network.mode, modes: network.modes }, own: { mode: network.ownMode, modes: network.ownModes } };
+    const kinds = Object.fromEntries(Object.entries(network.setup.kinds || {}).map(([kind, setup]) => [kind, trueStep(setup, ways[kind] || {})]));
+    return { ...trueStep(network.setup, ways[network.setup.kind] || {}), kinds };
+  }
+  var lacksComputer = (setup) => Boolean(setup.code?.startsWith("screen"));
+  var secondStepOf = (setup) => ["chrome", "useComputer"].includes(setup.alsoAction) && setup.alsoAction !== setup.action ? setup.alsoAction : null;
   var dayOf = (time, timeZone) => new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(time);
   var DAY_MS = 864e5;
   function momentText(time, { now = Date.now(), timeZone, locale } = {}) {
@@ -17727,7 +17753,7 @@ Rules:
     const waiting3 = Math.max(0, last.proposed - last.sent);
     return [found, last.sent ? `${last.sent} sent` : "", waiting3 ? count2(waiting3, "comment prepared", "comments prepared") : ""].filter(Boolean).join(", ");
   }
-  var onComputer = (kind) => kind === "own" ? { ownMode: "browserAuto", ownAnswersOn: true } : { mode: "browserAuto", isOn: true };
+  var onComputer = (kind) => kind === "own" ? { ownMode: COMPUTER, ownAnswersOn: true } : { mode: COMPUTER, isOn: true };
   var buttonsOf = (setup) => ({ main: { change: onComputer(setup.kind) }, own: { change: onComputer("own") } });
 
   // ui-src/comment-round.jsx
@@ -18026,7 +18052,7 @@ Rules:
       if (action === "byHand") return run(() => onUpdate(network.id, { ownMode: "copy" }));
       if (action === "resume") return run(() => onResume(network.id));
       if (action === "connect") return askNoyau("connect");
-      if (action === "chrome") return run(() => noyau.comments({ op: "open", project, target: "chrome" }));
+      if (action === "chrome" || action === "computer") return run(() => noyau.comments({ op: "open", project, target: action }));
       if (action === "useComputer") return askNoyau("settings", change);
       return askNoyau("account", effectiveHandle ? { account: effectiveHandle } : null);
     };
@@ -18038,6 +18064,7 @@ Rules:
     const lineReason = setup.state === "off" ? network.handle ? "" : isKnown ? "Account found, not chosen yet" : "No account yet" : reasonOf(setup);
     const note = ownNote(setup);
     const own = ownSetupOf(setup);
+    const second = secondStepOf(setup);
     const handleText = network.handle ? formatHandle(network.id, network.handle) : "";
     const typedField = /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("div", { className: "cmt-handle-row", children: /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(
       "input",
@@ -18075,7 +18102,7 @@ Rules:
             " sent today"
           ] })
         ] }),
-        setup.action && ACTIONS[setup.action] && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("div", { className: `cmt-net-action${["useComputer", "chrome"].includes(setup.action) || setup.action === "account" && isKnown ? " cmt-net-action--wide" : ""}`, children: /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Button, { busy, onClick: () => act(setup.action), children: actionLabel(setup.action) }) })
+        setup.action && ACTIONS[setup.action] && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("div", { className: `cmt-net-action${["useComputer", "chrome", "computer"].includes(setup.action) || setup.action === "account" && isKnown ? " cmt-net-action--wide" : ""}`, children: /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Button, { busy, onClick: () => act(setup.action), children: actionLabel(setup.action) }) })
       ] }),
       error && !isOpen && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("p", { className: "field-error cmt-net-error", role: "alert", children: error }),
       isOpen && /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("div", { className: "cmt-net-row", id: bodyId, role: "group", "aria-label": `${network.label} settings`, children: [
@@ -18090,7 +18117,8 @@ Rules:
             "Until ",
             momentText(setup.until),
             "."
-          ] })
+          ] }),
+          second && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Button, { size: "sm", kind: "ghost", busy, onClick: () => act(second), children: ACTIONS[second] })
         ] }),
         note && /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("div", { className: "cmt-step cmt-step--own", "data-testid": `cmt-own-step-${network.id}`, children: [
           /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("p", { children: own.message }),
@@ -18103,7 +18131,7 @@ Rules:
               setError("");
               setNeedsConsent(false);
             } }),
-            canConnect && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Button, { kind: "ghost", busy, onClick: () => act("account"), children: setup.state === "ready" ? "Check again" : "Read the account in Chrome" })
+            canConnect && !lacksComputer(setup) && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Button, { kind: "ghost", busy, onClick: () => act("account"), children: setup.state === "ready" ? "Check again" : "Read the account in Chrome" })
           ] }),
           selectedKnown?.source === "folder" && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("p", { className: "cmt-meta-line", children: "Found in project files (not verified). Make sure this is the exact account you own." }),
           known.length > 0 && choice === OTHER_ACCOUNT && typedField,

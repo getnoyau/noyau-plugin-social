@@ -8,6 +8,8 @@ import { auditUi, LOOKS, pickProject, startSocial, wholeShot } from "./harness.m
 const exec = promisify(execFile);
 const NOYAU_DIR = process.env.NOYAU_DIR || process.cwd();
 const CLI = path.join(NOYAU_DIR, "scripts/noyau-comments.mjs");
+// Before 0.368 Noyau read no account at a claim, and has no made-up Chrome to answer for it.
+const { startFakeChrome } = await import(path.join(NOYAU_DIR, "e2e/helpers/fake-chrome.mjs")).catch(() => ({}));
 
 test.describe.configure({ mode: "serial" });
 let social;
@@ -99,7 +101,9 @@ test.beforeAll(async ({ browser }) => {
   ]);
   const snapshot = await social.noyau.api(admin, "GET", `/api/projects/${social.project.id}/comments`);
   const igCard = snapshot.queue.find((card) => card.network === "instagram");
-  await cli(commentAgentId, ["claim", igCard.id]);
+  const chrome = await startFakeChrome?.({ noyau: social.noyau, context: admin, show: () => ({ url: "https://www.instagram.com/accounts/edit/", controls: [{ label: "Profile", href: "https://www.instagram.com/atlas_ig/" }] }) });
+  await expect(async () => { await cli(commentAgentId, ["claim", igCard.id]); }).toPass({ timeout: 40_000 });
+  await chrome?.unpair();
   await cli(commentAgentId, ["end", "--found", "4", "--dropped", "2"]);
   await admin.close();
 });

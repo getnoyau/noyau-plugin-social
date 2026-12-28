@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buttonsOf, lastRoundText, momentText, ownNote, setupOf, sortNetworks } from "../ui-src/comment-setup.js";
+import { ACTIONS, buttonsOf, lacksComputer, lastRoundText, momentText, ownNote, reasonOf, secondStepOf, setupOf, sortNetworks } from "../ui-src/comment-setup.js";
 
 test("networks: account and on, then account only, then none, keeping Noyau's order inside each group", () => {
   const rows = [{ id: "youtube" }, { id: "threads", handle: "a" }, { id: "instagram", handle: "a", isOn: true }, { id: "x", handle: "a", ownAnswersOn: true }, { id: "tiktok" }, { id: "facebook" }];
@@ -47,4 +47,41 @@ test("the button of the answers asks for answers, also when comments on others' 
   assert.deepEqual(own.change, { ownMode: "browserAuto", ownAnswersOn: true });
   assert.deepEqual(main.change, { mode: "browserAuto", isOn: true });
   assert.deepEqual(buttonsOf({ kind: "own" }).main.change, { ownMode: "browserAuto", ownAnswersOn: true }, "answers alone");
+});
+
+const MODES = ["copy", "browser", "browserAuto"];
+const onComputer = (setup) => ({ id: "instagram", isOn: true, mode: "browserAuto", modes: MODES, ownModes: ["copy", "tap", "auto"], setup: { state: "todo", kind: "others", kinds: {}, ...setup } });
+
+test("each piece the computer misses has its own words, never Chrome, and leads to its setting", () => {
+  const codes = ["screenHelper", "screenPermission", "screenOff", "screenNotAllowed"];
+  for (const code of codes) {
+    const setup = setupOf(onComputer({ code, action: "check", step: "computer", alsoAction: "chrome" }));
+    assert.equal(setup.action, "computer", code);
+    assert.equal(ACTIONS[setup.action], "Set up computer control");
+    assert.ok(reasonOf(setup), code);
+    assert.equal(lacksComputer(setup), true, code);
+    assert.doesNotMatch(reasonOf(setup), /chrome/i, code);
+    assert.equal(secondStepOf(setup), "chrome", "Noyau for Chrome comes second");
+  }
+  assert.equal(new Set(codes.map((code) => reasonOf({ code }))).size, codes.length);
+  const cannot = setupOf(onComputer({ code: "screenUnavailable", action: "check", step: null, alsoAction: "chrome" }));
+  assert.deepEqual([cannot.action, secondStepOf(cannot)], [null, "chrome"], "no button to a setting that cannot help");
+});
+
+test("by hand or on the API, the computer is offered where the network has it, also by an older Noyau", () => {
+  const x = { id: "x", isOn: true, mode: "copy", modes: MODES, ownMode: "copy", ownModes: ["copy"], setup: { state: "manual", code: "byHand", action: null, kind: "others", kinds: {} } };
+  assert.equal(setupOf(x).action, "useComputer");
+  assert.equal(setupOf({ ...x, setup: { ...x.setup, action: "useComputer" } }).action, "useComputer");
+  assert.equal(setupOf({ ...x, modes: ["copy"] }).action, null);
+  assert.equal(setupOf({ ...x, setup: { ...x.setup, state: "paused", code: "paused" } }).action, null, "not while paused");
+  assert.equal(setupOf({ ...x, mode: "browserAuto", setup: { ...x.setup, state: "ready", code: "signedIn" } }).action, null, "there already");
+  const repair = setupOf({ ...x, mode: "auto", setup: { state: "todo", code: "apiExpired", action: "connect", alsoAction: "useComputer", kind: "others", kinds: {} } });
+  assert.deepEqual([repair.action, secondStepOf(repair)], ["connect", "useComputer"]);
+});
+
+test("answers never offer a way the server refuses", () => {
+  const own = { state: "todo", code: "apiMissing", action: "useComputer" };
+  assert.equal(setupOf(onComputer({ state: "ready", code: "signedIn", action: null, kinds: { own } })).kinds.own.action, "byHand");
+  assert.equal(setupOf({ ...onComputer({ ...own, kind: "own" }), isOn: false }).action, "byHand");
+  assert.equal(setupOf({ ...onComputer({ kinds: { own } }), ownModes: MODES }).kinds.own.action, "useComputer", "the day Noyau accepts it");
 });

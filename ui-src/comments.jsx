@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { noyau, withQuery } from "./bridge.js";
 import { leftToSave, needsConsent as isConsentMode } from "./comment-save.js";
 import { RoundLine } from "./comment-round.jsx";
-import { ACTIONS, buttonsOf, hasAccount, momentText, ownNote, ownSetupOf, reasonOf, setupOf, sortNetworks, STATES } from "./comment-setup.js";
+import { ACTIONS, buttonsOf, hasAccount, lacksComputer, momentText, ownNote, ownSetupOf, reasonOf, secondStepOf, setupOf, sortNetworks, STATES } from "./comment-setup.js";
 import { copyText } from "./copy.js";
 import { NetworkIcon } from "./network-icon.jsx";
 import { Banner, Button, Empty, Icon, Skeleton } from "./ui.jsx";
@@ -289,7 +289,7 @@ function NetworkRow({ project, network, sender, candidates = [], isOpen, onToggl
     if (action === "byHand") return run(() => onUpdate(network.id, { ownMode: "copy" }));
     if (action === "resume") return run(() => onResume(network.id));
     if (action === "connect") return askNoyau("connect");
-    if (action === "chrome") return run(() => noyau.comments({ op: "open", project, target: "chrome" }));
+    if (action === "chrome" || action === "computer") return run(() => noyau.comments({ op: "open", project, target: action }));
     if (action === "useComputer") return askNoyau("settings", change);
     return askNoyau("account", effectiveHandle ? { account: effectiveHandle } : null);
   };
@@ -302,6 +302,7 @@ function NetworkRow({ project, network, sender, candidates = [], isOpen, onToggl
   const lineReason = setup.state === "off" ? (network.handle ? "" : isKnown ? "Account found, not chosen yet" : "No account yet") : reasonOf(setup);
   const note = ownNote(setup);
   const own = ownSetupOf(setup);
+  const second = secondStepOf(setup);
   const handleText = network.handle ? formatHandle(network.id, network.handle) : "";
   const typedField = <div className="cmt-handle-row">
     <input type="text" placeholder={handleExample(network)} aria-label={known.length ? `${network.label} other account` : `${network.label} account`} value={customHandle}
@@ -318,7 +319,7 @@ function NetworkRow({ project, network, sender, candidates = [], isOpen, onToggl
         </span>
         {(network.isOn || network.ownAnswersOn) && <span className="cmt-net-count">{sentToday} sent today</span>}
       </button>
-      {setup.action && ACTIONS[setup.action] && <div className={`cmt-net-action${["useComputer", "chrome"].includes(setup.action) || (setup.action === "account" && isKnown) ? " cmt-net-action--wide" : ""}`}><Button busy={busy} onClick={() => act(setup.action)}>{actionLabel(setup.action)}</Button></div>}
+      {setup.action && ACTIONS[setup.action] && <div className={`cmt-net-action${["useComputer", "chrome", "computer"].includes(setup.action) || (setup.action === "account" && isKnown) ? " cmt-net-action--wide" : ""}`}><Button busy={busy} onClick={() => act(setup.action)}>{actionLabel(setup.action)}</Button></div>}
     </div>
     {error && !isOpen && <p className="field-error cmt-net-error" role="alert">{error}</p>}
     {isOpen && <div className="cmt-net-row" id={bodyId} role="group" aria-label={`${network.label} settings`}>
@@ -326,6 +327,7 @@ function NetworkRow({ project, network, sender, candidates = [], isOpen, onToggl
       <p>{setup.message}</p>
       {setup.checkedAt && <p className="cmt-meta-line">Last check: {momentText(setup.checkedAt)}.</p>}
       {setup.until && <p className="cmt-meta-line">Until {momentText(setup.until)}.</p>}
+      {second && <Button size="sm" kind="ghost" busy={busy} onClick={() => act(second)}>{ACTIONS[second]}</Button>}
     </div>}
     {note && <div className="cmt-step cmt-step--own" data-testid={`cmt-own-step-${network.id}`}>
       <p>{own.message}</p>
@@ -335,7 +337,7 @@ function NetworkRow({ project, network, sender, candidates = [], isOpen, onToggl
     <div className="cmt-account-row">
       {known.length > 0 && <div className="cmt-account-bar">
         <Picker label={`${network.label} account`} options={pickerOptions} value={choice} onChange={(next) => { setChoice(next); setError(""); setNeedsConsent(false); }} />
-        {canConnect && <Button kind="ghost" busy={busy} onClick={() => act("account")}>{setup.state === "ready" ? "Check again" : "Read the account in Chrome"}</Button>}
+        {canConnect && !lacksComputer(setup) && <Button kind="ghost" busy={busy} onClick={() => act("account")}>{setup.state === "ready" ? "Check again" : "Read the account in Chrome"}</Button>}
       </div>}
       {selectedKnown?.source === "folder" && <p className="cmt-meta-line">Found in project files (not verified). Make sure this is the exact account you own.</p>}
       {known.length > 0 && choice === OTHER_ACCOUNT && typedField}

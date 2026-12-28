@@ -59,6 +59,7 @@ test("first look: sorted, all closed, one state and one step each, at 1280 and 3
     await expect(row(frame, "instagram").getByRole("button", { name: "Check setup" })).toBeVisible();
     await expect(row(frame, "x")).toContainText("By hand");
     await expect(row(frame, "x")).not.toContainText("Ready");
+    await expect(row(frame, "x").getByRole("button", { name: "Use my computer instead" }), "by hand, the computer is offered").toBeVisible();
     await expect(row(frame, "tiktok").getByRole("button", { name: /^Use @acmevote\.community/ })).toBeVisible();
     await expect(frame.getByTestId("cmt-round")).toContainText(/Next round: (today|tomorrow) at/);
     expect(await auditUi(document, {}), look.name).toEqual([]);
@@ -171,6 +172,79 @@ test("without the extension, the window says the mouse will move, waits for the 
   await expect(dialog).toContainText("The page stays open in your Chrome: close it when you want.");
   expect(await auditUi(view.page, { scope: ".ny-modal" })).toEqual([]);
   if (SHOTS) await view.page.screenshot({ path: path.join(SHOTS, "setup-window-stays-open.png") });
+  await context.close();
+});
+
+const MISSING = {
+  screenHelper: { action: "computer", text: "Helper app not installed", message: "Screen control needs its helper app on this Mac: install it in Settings > Agents, or run noyau screen-helper install." },
+  screenPermission: { action: "computer", text: "Computer permission missing", message: "The screen helper has no permission yet for Screen Recording: allow it in System Settings." },
+  screenOff: { action: "computer", text: "Computer control is off", message: "Computer control is turned off: turn it on first." },
+  screenUnavailable: { action: null, text: "This computer cannot be used", message: "This computer has no screen session Noyau can control." },
+};
+
+test("the computer first: each missing piece is named, leads to its setting, and never asks for Chrome", async () => {
+  test.setTimeout(180_000);
+  const { networks, ...rest } = await social.noyau.api(admin, "GET", base());
+  test.skip(!("computerMissing" in rest), "This Noyau is older than these codes and never sends them");
+  const ids = networks.filter(({ mode, isOn }) => isOn && mode === "browserAuto").map(({ id }) => id);
+  expect(ids).toEqual(expect.arrayContaining(["instagram", "facebook"]));
+  for (const look of LOOKS) {
+    const context = await social.open(look);
+    let code = "screenHelper";
+    // Which piece is missing depends on the computer: only that answer is made up.
+    await context.route("**/api/plugins/*/routes/comments?*", async (route) => {
+      const response = await route.fetch();
+      const view = await response.json();
+      const { action, message } = MISSING[code];
+      const setup = { state: "todo", code, action: "check", step: action, alsoAction: "chrome", message, kind: "others", kinds: { others: { state: "todo", code, action: "check", step: action, alsoAction: "chrome", message } } };
+      return route.fulfill({ response, json: { ...view, chromeWay: null, networks: view.networks?.map((network) => (ids.includes(network.id) ? { ...network, setup } : network)) } });
+    });
+    for (code of look === LOOKS[0] ? Object.keys(MISSING) : ["screenHelper", "screenUnavailable"]) {
+      const view = await social.openTab(context, "Comments", "Acmevote");
+      const { page, frame, document } = view;
+      const instagram = row(frame, "instagram");
+      await expect(instagram).toContainText(MISSING[code].text, { timeout: 20_000 });
+      await expect(instagram).not.toContainText("Chrome");
+      await expect(instagram.getByRole("button", { name: "Set up computer control" })).toHaveCount(MISSING[code].action ? 1 : 0);
+      expect(await auditUi(document, {}), `${code} ${look.name}`).toEqual([]);
+      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `missing-${code}-${look.name}.png`) });
+      await instagram.locator(".cmt-net-toggle").click();
+      await expect(frame.getByTestId("cmt-step-instagram")).toContainText(MISSING[code].message);
+      await expect(frame.getByTestId("cmt-step-instagram").getByRole("button", { name: "Use Noyau for Chrome" })).toBeVisible();
+      await expect(instagram.getByRole("button", { name: "Read the account in Chrome" }), "nothing can be read yet").toHaveCount(0);
+      expect(await auditUi(document, {}), `${code} open ${look.name}`).toEqual([]);
+      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `missing-${code}-open-${look.name}.png`) });
+      if (MISSING[code].action && look === LOOKS[0]) {
+        await instagram.getByRole("button", { name: "Set up computer control" }).click();
+        await expect.poll(() => page.url()).toContain("section=agents&setup=computer");
+      }
+      expect(view.errors).toEqual([]);
+      await page.close();
+    }
+    await context.close();
+  }
+});
+
+test("X by hand: the computer is offered, Noyau's window shows its risk, and nothing switches before the yes", async () => {
+  const context = await social.open({ width: 1280 });
+  const view = await social.openTab(context, "Comments", "Acmevote");
+  const { page, frame } = view;
+  const dialog = page.getByRole("dialog");
+  await row(frame, "x").getByRole("button", { name: "Use my computer instead" }).click();
+  await expect(dialog).toContainText("Automatic, on your computer", { timeout: 20_000 });
+  expect(await auditUi(page, { scope: ".ny-modal" })).toEqual([]);
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "x-window.png") });
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toHaveCount(0);
+  expect((await read("x")).mode).toBe("copy");
+  await page.waitForTimeout(5_200);
+  await row(frame, "x").getByRole("button", { name: "Use my computer instead" }).click();
+  await dialog.getByRole("checkbox").first().check();
+  await dialog.getByRole("button", { name: "Allow" }).click();
+  await expect(dialog).toHaveCount(0);
+  expect((await read("x")).mode).toBe("browserAuto");
+  await social.noyau.api(admin, "PUT", `${base()}/networks/x`, { mode: "copy" });
+  expect(view.errors).toEqual([]);
   await context.close();
 });
 
