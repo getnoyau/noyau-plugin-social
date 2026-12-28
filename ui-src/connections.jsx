@@ -9,6 +9,7 @@ import { ProjectMark } from "./project-picker.jsx";
 import { NetworkIcon } from "./network-icon.jsx";
 import { ABILITIES } from "./abilities.js";
 import { Banner, Button, Field, Skeleton } from "./ui.jsx";
+import { VaultKeys } from "./vault-keys.jsx";
 
 function KeyForm({ service, replace, first, busy, error, onSave, onCancel }) {
   const [key, setKey] = useState("");
@@ -128,12 +129,14 @@ export function Connections({ project, projects, refreshed, onChanged, onOpen })
   const { data: covered, load: readCovered } = usePage(`coverage/${project}`, readCoverage(project), { again: refreshed });
   const projectOf = (id) => projects.find((item) => item.id === id);
   const links = (accounts || []).map((account) => account.links);
+  const changed = () => { forget(project, ["proposals"]); readAgain(); readCovered(); onChanged(); };
   return <div className="stack">
     <div className="section-head"><div><h2>Connections</h2><p>Services that read the figures of {projectOf(project)?.name}. Some also publish the posts you schedule. Each project can have its own keys, or use those of another project.</p></div></div>
+    <VaultKeys project={project} services={services} accounts={accounts} onConnected={() => { load(); changed(); }} onFollowed={changed} />
     {covered?.accounts.length > 0 && <AgentsNotice agents={covered.agents} />}
     {covered?.accounts.length > 0 && <Covered accounts={covered.accounts} agents={covered.agents} />}
     {!services && !error && <div className="panel rows" aria-busy="true" aria-label="Reading the connections"><div className="row"><Skeleton width="45%" /></div></div>}
     {error && <Banner action={<Button busy={busy} onClick={() => load()}>Try again</Button>}>{error}</Banner>}
-    {services && [...services].sort((a, b) => publishes(b) - publishes(a)).map((service) => <Service key={service.id} service={service} project={project} projectOf={projectOf} networks={covered?.networks || []} alone={services.length === 1} followed={(id) => links.some((item) => item[service.connection?.id] === id)} onState={(reply) => { setServices(reply.services); forget(project, ["proposals"]); readAgain(); readCovered(); onChanged(); }} onOpen={onOpen} />)}
+    {services && [...services].sort((a, b) => publishes(b) - publishes(a)).map((service) => <Service key={service.id} service={service} project={project} projectOf={projectOf} networks={covered?.networks || []} alone={services.length === 1} followed={(id) => links.some((item) => item[service.connection?.id] === id)} onState={(reply) => { setServices(reply.services); changed(); }} onOpen={onOpen} />)}
   </div>;
 }
