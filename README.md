@@ -6,7 +6,7 @@ Only the posts you schedule yourself are published. The plugin never likes, repl
 
 ## What it does
 
-- **Accounts per project**: Instagram, TikTok, X, YouTube, Facebook, LinkedIn, Threads and Telegram. The plugin looks for profile links in the project's folder and proposes them. You confirm what to follow. Accounts that the project's agents [already list](#figures-from-your-agents) are followed from the first opening.
+- **Accounts per project**: Instagram, TikTok, X, YouTube, Facebook, LinkedIn, Threads and Telegram. The plugin looks for profile links in the project's folder and proposes them. You confirm what to follow: only an account that is surely the project's own is ticked in advance, such as the one its comments use, or the only one of its network when the README, the docs or a page of the site shows it. Accounts that the project's agents [already list](#figures-from-your-agents) are followed from the first opening.
 - **Daily figures**: one snapshot per account and per day, with followers, posts, views or reach, likes, comments, shares and saves. Each figure keeps its source and the time it was read.
 - **Overview**: totals, one card per network, the change over 7 or 30 days, a filter by network or account, charts over 7, 30 or 90 days, and a CSV export.
 - **Calendar**: week and month views with a coloured tag and a filter per network. A project without any account can be planned too: its posts are drafts tagged with the networks you choose. Write a draft, schedule it, move it or cancel it until it is published. Posts created directly in the connected service are shown too, and so are those that [the project's own automations](#figures-from-your-agents) will publish.

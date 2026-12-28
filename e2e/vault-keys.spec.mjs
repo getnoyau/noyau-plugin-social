@@ -1,5 +1,7 @@
 // "A YouTube key is in this project's vault": suggested on the Accounts and Connections tabs. Noyau's side of the messages is played here;
 // the key goes through the plugin's real route, and the made-up YouTube accepts it.
+import fs from "node:fs/promises";
+import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { KEYS } from "../test/fake-services.js";
 import { auditUi, LOOKS, startSocial, wholeShot } from "./harness.mjs";
@@ -120,6 +122,35 @@ for (const tab of ["Accounts", "Connections"]) {
     await context.close();
   });
 }
+
+test("Find accounts: invented profiles are listed and none is ticked; with a YouTube key the project's channel is first", async () => {
+  await reset();
+  // A project of its own, whose code is full of made-up profiles.
+  const folder = path.join(social.noyau.directory, "invented");
+  await fs.mkdir(path.join(folder, "src"), { recursive: true });
+  await fs.writeFile(path.join(folder, "README.md"), "# Invented\nWatch https://www.youtube.com/@atlas.tv");
+  await fs.writeFile(path.join(folder, "src/samples.js"), ["acme", "brand", "creator"].flatMap((name) => [`https://x.com/${name}`, `https://www.instagram.com/${name}/`]).join("\n"));
+  const { project } = await social.noyau.api(admin, "POST", "/api/projects", { name: "Invented", rootPath: folder });
+  for (const look of LOOKS) {
+    const context = await social.open({ ...look, agentKeys: true });
+    await played(context, []);
+    const view = await social.openTab(context, "Accounts", "Invented");
+    const found = part(view.frame, "Accounts found");
+    await expect(found.locator(".row--choice")).toHaveCount(7, { timeout: 20_000 });
+    await expect(found.getByRole("checkbox", { checked: true })).toHaveCount(1);
+    await expect(button(found, "Add 1 account")).toBeEnabled();
+    if (look === LOOKS[0]) await social.noyau.api(admin, "PUT", route("connections/youtube"), { key: KEYS.youtube, project: project.id });
+    else {
+      const first = found.locator(".row--choice").first();
+      await expect(first).toContainText("@atlas.tv");
+      await expect(first).toContainText("YouTube is connected · found in README.md");
+      await expect(first.getByRole("checkbox")).toBeChecked();
+    }
+    await clean(view, look.name);
+    await wholeShot(view, `find-accounts-${look.name}`);
+    await context.close();
+  }
+});
 
 test("put aside, a suggestion does not come back in this project, on either tab", async () => {
   await reset();

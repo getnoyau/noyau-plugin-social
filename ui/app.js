@@ -25,9 +25,9 @@
     mod
   ));
 
-  // ../ci-comments-plugin/node_modules/react/cjs/react.production.js
+  // node_modules/react/cjs/react.production.js
   var require_react_production = __commonJS({
-    "../ci-comments-plugin/node_modules/react/cjs/react.production.js"(exports) {
+    "node_modules/react/cjs/react.production.js"(exports) {
       "use strict";
       /**
        * @license React
@@ -486,9 +486,9 @@
     }
   });
 
-  // ../ci-comments-plugin/node_modules/react/index.js
+  // node_modules/react/index.js
   var require_react = __commonJS({
-    "../ci-comments-plugin/node_modules/react/index.js"(exports, module) {
+    "node_modules/react/index.js"(exports, module) {
       "use strict";
       if (true) {
         module.exports = require_react_production();
@@ -498,9 +498,9 @@
     }
   });
 
-  // ../ci-comments-plugin/node_modules/scheduler/cjs/scheduler.production.js
+  // node_modules/scheduler/cjs/scheduler.production.js
   var require_scheduler_production = __commonJS({
-    "../ci-comments-plugin/node_modules/scheduler/cjs/scheduler.production.js"(exports) {
+    "node_modules/scheduler/cjs/scheduler.production.js"(exports) {
       "use strict";
       /**
        * @license React
@@ -780,9 +780,9 @@
     }
   });
 
-  // ../ci-comments-plugin/node_modules/scheduler/index.js
+  // node_modules/scheduler/index.js
   var require_scheduler = __commonJS({
-    "../ci-comments-plugin/node_modules/scheduler/index.js"(exports, module) {
+    "node_modules/scheduler/index.js"(exports, module) {
       "use strict";
       if (true) {
         module.exports = require_scheduler_production();
@@ -792,9 +792,9 @@
     }
   });
 
-  // ../ci-comments-plugin/node_modules/react-dom/cjs/react-dom.production.js
+  // node_modules/react-dom/cjs/react-dom.production.js
   var require_react_dom_production = __commonJS({
-    "../ci-comments-plugin/node_modules/react-dom/cjs/react-dom.production.js"(exports) {
+    "node_modules/react-dom/cjs/react-dom.production.js"(exports) {
       "use strict";
       /**
        * @license React
@@ -958,9 +958,9 @@
     }
   });
 
-  // ../ci-comments-plugin/node_modules/react-dom/index.js
+  // node_modules/react-dom/index.js
   var require_react_dom = __commonJS({
-    "../ci-comments-plugin/node_modules/react-dom/index.js"(exports, module) {
+    "node_modules/react-dom/index.js"(exports, module) {
       "use strict";
       function checkDCE() {
         if (typeof __REACT_DEVTOOLS_GLOBAL_HOOK__ === "undefined" || typeof __REACT_DEVTOOLS_GLOBAL_HOOK__.checkDCE !== "function") {
@@ -984,9 +984,9 @@
     }
   });
 
-  // ../ci-comments-plugin/node_modules/react-dom/cjs/react-dom-client.production.js
+  // node_modules/react-dom/cjs/react-dom-client.production.js
   var require_react_dom_client_production = __commonJS({
-    "../ci-comments-plugin/node_modules/react-dom/cjs/react-dom-client.production.js"(exports) {
+    "node_modules/react-dom/cjs/react-dom-client.production.js"(exports) {
       "use strict";
       /**
        * @license React
@@ -14539,9 +14539,9 @@
     }
   });
 
-  // ../ci-comments-plugin/node_modules/react-dom/client.js
+  // node_modules/react-dom/client.js
   var require_client = __commonJS({
-    "../ci-comments-plugin/node_modules/react-dom/client.js"(exports, module) {
+    "node_modules/react-dom/client.js"(exports, module) {
       "use strict";
       function checkDCE() {
         if (typeof __REACT_DEVTOOLS_GLOBAL_HOOK__ === "undefined" || typeof __REACT_DEVTOOLS_GLOBAL_HOOK__.checkDCE !== "function") {
@@ -14565,9 +14565,9 @@
     }
   });
 
-  // ../ci-comments-plugin/node_modules/react/cjs/react-jsx-runtime.production.js
+  // node_modules/react/cjs/react-jsx-runtime.production.js
   var require_react_jsx_runtime_production = __commonJS({
-    "../ci-comments-plugin/node_modules/react/cjs/react-jsx-runtime.production.js"(exports) {
+    "node_modules/react/cjs/react-jsx-runtime.production.js"(exports) {
       "use strict";
       /**
        * @license React
@@ -14604,9 +14604,9 @@
     }
   });
 
-  // ../ci-comments-plugin/node_modules/react/jsx-runtime.js
+  // node_modules/react/jsx-runtime.js
   var require_jsx_runtime = __commonJS({
-    "../ci-comments-plugin/node_modules/react/jsx-runtime.js"(exports, module) {
+    "node_modules/react/jsx-runtime.js"(exports, module) {
       "use strict";
       if (true) {
         module.exports = require_react_jsx_runtime_production();
@@ -15230,15 +15230,18 @@ Rules:
   // ui-src/vault-keys.jsx
   var import_react6 = __toESM(require_react(), 1);
 
+  // lib/own-pages.js
+  var ownAccount = (network, proposals) => {
+    const own = proposals.filter((item) => item.network === network);
+    return own.find(({ comments }) => comments) || own.find(({ agents }) => agents) || own.find(({ sure }) => sure) || null;
+  };
+
   // ui-src/vault-hints.js
   var followHint = (service) => `${service.id}/follow`;
   var vaultLine = (name) => `${/^(?:[AEIO]|X\b)/.test(name) ? "An" : "A"} ${name} key is in this project's vault`;
   var keyless = (services, dismissed) => services.filter(({ id, creates, connected }) => creates && !connected && !dismissed.includes(id));
   var followless = (services, accounts, dismissed) => services.filter((service) => service.creates && service.connected && service.networks.length === 1 && !dismissed.includes(followHint(service)) && !accounts.some(({ network }) => network === service.networks[0]));
-  function knownAccount(service, proposals) {
-    const own = proposals.filter(({ network, comments, agents, files }) => network === service.networks[0] && (comments || agents || files));
-    return own.find(({ comments }) => comments) || own.find(({ agents }) => agents) || own.sort((a, b) => b.files - a.files)[0] || null;
-  }
+  var knownAccount = (service, proposals) => ownAccount(service.networks[0], proposals);
   var whereKnown = ({ comments, agents, file }) => comments ? "used for this project's comments" : agents ? "from your agents" : `found in ${file}`;
 
   // ui-src/vault-keys.jsx
@@ -15599,11 +15602,7 @@ Rules:
       ] })
     ] });
   }
-  function likely(proposals) {
-    const first = /* @__PURE__ */ new Map();
-    for (const item of proposals) if ((item.files || item.comments) && !first.has(item.network)) first.set(item.network, keyOf(item));
-    return new Set(first.values());
-  }
+  var likely = (proposals) => new Set(proposals.filter(({ sure }) => sure).map(keyOf));
   function Proposals({ project, onAdded, onClose }) {
     const { data: found, error: findError, busy, load } = usePage(`proposals/${project}`, async (show) => {
       show(await noyau.get(withQuery("/proposals", { project })));
@@ -15642,7 +15641,7 @@ Rules:
         /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(NetworkIcon, { network: item.network }),
         /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("span", { className: "row-text", children: [
           /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("strong", { children: at(item.handle) }),
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { children: [item.label, item.files ? `found in ${item.file}${item.files > 1 ? ` and ${plural(item.files - 1, "other file")}` : ""}` : null, item.agents ? "from your agents" : null, item.comments ? "used for comments" : null, ...item.services.map(({ name, group }) => `in ${name}${group ? `, ${group}` : ""}`)].filter(Boolean).join(" \xB7 ") })
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { children: [item.label, item.connected ? `${item.connected} is connected` : null, item.files ? `found in ${item.file}${item.files > 1 ? ` and ${plural(item.files - 1, "other file")}` : ""}` : null, item.agents ? "from your agents" : null, item.comments ? "used for comments" : null, ...item.services.map(({ name, group }) => `in ${name}${group ? `, ${group}` : ""}`)].filter(Boolean).join(" \xB7 ") })
         ] })
       ] }, keyOf(item))) }),
       found?.truncated && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "panel-body note", children: "The folder is large: only part of it was searched." }),

@@ -110,7 +110,7 @@ export async function startSocial(browser, { files, rootPath, name = "Atlas", cl
     return context;
   };
   // Opens one tab of the plugin on the project.
-  const openTab = async (context, tab) => {
+  const openTab = async (context, tab, project = name) => {
     const page = await context.newPage();
     const errors = [];
     // The scripts above also run in the frame, which has no localStorage. The plugin itself never uses it.
@@ -119,7 +119,7 @@ export async function startSocial(browser, { files, rootPath, name = "Atlas", cl
     const element = page.locator("iframe.nyplug-frame");
     await expect(element).toBeVisible();
     const frame = page.frameLocator("iframe.nyplug-frame");
-    await pickProject(frame, name);
+    await pickProject(frame, project);
     await frame.getByRole("tab", { name: tab }).click();
     return { page, frame, errors, document: await (await element.elementHandle()).contentFrame() };
   };

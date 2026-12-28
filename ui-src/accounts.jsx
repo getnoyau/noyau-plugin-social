@@ -58,12 +58,8 @@ function AccountForm({ project, account, networks, services, agents, onSaved, on
   </form>;
 }
 
-// Links written in the project and the accounts of its comments are likely its own; other connected accounts may belong to another project.
-function likely(proposals) {
-  const first = new Map();
-  for (const item of proposals) if ((item.files || item.comments) && !first.has(item.network)) first.set(item.network, keyOf(item));
-  return new Set(first.values());
-}
+// Only what is surely the project's own is ticked in advance (lib/accounts.js): a folder also holds invented profiles, and a service those of other projects.
+const likely = (proposals) => new Set(proposals.filter(({ sure }) => sure).map(keyOf));
 
 function Proposals({ project, onAdded, onClose }) {
   const { data: found, error: findError, busy, load } = usePage(`proposals/${project}`, async (show) => { show(await noyau.get(withQuery("/proposals", { project }))); });
@@ -88,7 +84,7 @@ function Proposals({ project, onAdded, onClose }) {
     {found && found.proposals.length > 0 && <div className="rows">{found.proposals.map((item) => <label key={keyOf(item)} className="row row--choice">
       <input type="checkbox" checked={chosen.has(keyOf(item))} onChange={() => toggle(keyOf(item))} />
       <NetworkIcon network={item.network} />
-      <span className="row-text"><strong>{at(item.handle)}</strong><span>{[item.label, item.files ? `found in ${item.file}${item.files > 1 ? ` and ${plural(item.files - 1, "other file")}` : ""}` : null, item.agents ? "from your agents" : null, item.comments ? "used for comments" : null, ...item.services.map(({ name, group }) => `in ${name}${group ? `, ${group}` : ""}`)].filter(Boolean).join(" · ")}</span></span>
+      <span className="row-text"><strong>{at(item.handle)}</strong><span>{[item.label, item.connected ? `${item.connected} is connected` : null, item.files ? `found in ${item.file}${item.files > 1 ? ` and ${plural(item.files - 1, "other file")}` : ""}` : null, item.agents ? "from your agents" : null, item.comments ? "used for comments" : null, ...item.services.map(({ name, group }) => `in ${name}${group ? `, ${group}` : ""}`)].filter(Boolean).join(" · ")}</span></span>
     </label>)}</div>}
     {found?.truncated && <p className="panel-body note">The folder is large: only part of it was searched.</p>}
     <footer className="strip strip--actions"><Button onClick={onClose}>Close</Button>{found?.proposals.length > 0 && <Button kind="primary" busy={saving} disabled={!chosen.size} onClick={add}>{chosen.size ? `Add ${plural(chosen.size, "account")}` : "Add accounts"}</Button>}</footer>
