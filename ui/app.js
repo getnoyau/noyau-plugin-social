@@ -15289,7 +15289,7 @@ Rules:
         setBusy(false);
       }
     };
-    return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(Hint, { network: item.network, title: `${service.name} is connected`, about: `${at(item.handle)} is ${whereKnown(item)}.`, state: error && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "panel-body", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Banner, { children: error }) }), children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(Hint, { network: item.network, title: `${service.name} is connected`, about: `${at(item.handle)} \xB7 ${whereKnown(item)}`, state: error && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "panel-body", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Banner, { children: error }) }), children: [
       /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(Button, { kind: "primary", busy, onClick: add, children: [
         "Add ",
         at(item.handle)

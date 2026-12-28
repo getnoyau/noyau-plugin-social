@@ -107,7 +107,7 @@ for (const tab of ["Accounts", "Connections"]) {
     await say(page, { status: "connected" });
     await expect(line).toHaveCount(0, { timeout: 12_000 });
     const follow = part(frame, CONNECTED);
-    await expect(follow).toContainText("@atlas.tv is used for this project's comments.");
+    await expect(follow).toContainText("@atlas.tv · used for this project's comments");
     expect((await accounts()).map(({ network }) => network), "nobody is followed before the tap").toEqual(["tiktok"]);
     await clean(view, "account");
     await wholeShot(view, `vault-follow-${tab.toLowerCase()}-${look.name}`);
@@ -161,7 +161,7 @@ async function projectOf(name, { channel = null } = {}) {
   const { project } = await social.noyau.api(admin, "POST", "/api/projects", { name, rootPath: folder });
   await social.noyau.api(admin, "POST", route("accounts"), { project: project.id, items: [{ network: "tiktok", handle: "atlas" }] });
   if (channel) {
-    const { run } = await social.noyau.api(admin, "POST", `/api/projects/${project.id}/playbooks`, { playbookId: "youtube-channel" });
+    const { run } = await social.noyau.api(admin, "POST", `/api/projects/${project.id}/playbooks`, { playbookId: "youtube-channel", inputs: { brand: "Atlas", email: "hi@example.com", handles: "atlascom", account: "existing" } });
     await social.noyau.halt();
     const file = path.join(social.noyau.directory, "playbooks.json");
     const all = JSON.parse(await fs.readFile(file, "utf8"));
@@ -190,7 +190,7 @@ test("a channel made by the playbook: a key that Noyau saves shows its line at o
       await connectKey(project);
     }
     const line = part(frame, CONNECTED);
-    await expect(line).toContainText("@atlascom is made by this project's playbook.", { timeout: 20_000 });
+    await expect(line).toContainText("@atlascom · made by this project's playbook", { timeout: 20_000 });
     await expect(button(line, "Add @atlascom")).toBeEnabled();
     await clean(view, `line ${look.name}`);
     await wholeShot(view, `channel-line-${look.name}`);
@@ -240,6 +240,8 @@ test("no channel known: the handle is asked on the line and at the top of Find a
     await line.getByLabel("Handle or profile link").fill("not a channel!");
     await button(line, "Add channel").click();
     await expect(line).toContainText("Enter a valid YouTube handle or profile link.");
+    const [cross, field] = await Promise.all([button(line, "Do not suggest a YouTube channel again").boundingBox(), line.getByLabel("Handle or profile link").boundingBox()]);
+    if (look.width < 600) expect(Math.abs(cross.x + cross.width - field.x - field.width), "the cross ends where the field ends").toBeLessThanOrEqual(4);
     await clean(view, `line ${look.name}`);
     await wholeShot(view, `ask-line-${look.name}`);
     await page.setViewportSize(size);

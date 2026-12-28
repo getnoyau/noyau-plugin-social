@@ -40,7 +40,7 @@ function KnownAccount({ service, item, project, onFollowed, onDismiss }) {
     try { onFollowed(await follow(project, service, item)); }
     catch (failure) { setError(failure.message); setBusy(false); }
   };
-  return <Hint network={item.network} title={`${service.name} is connected`} about={`${at(item.handle)} is ${whereKnown(item)}.`} state={error && <div className="panel-body"><Banner>{error}</Banner></div>}>
+  return <Hint network={item.network} title={`${service.name} is connected`} about={`${at(item.handle)} · ${whereKnown(item)}`} state={error && <div className="panel-body"><Banner>{error}</Banner></div>}>
     <Button kind="primary" busy={busy} onClick={add}>Add {at(item.handle)}</Button>
     <PutAside service={service} onDismiss={onDismiss} />
   </Hint>;

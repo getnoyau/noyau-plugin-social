@@ -2734,6 +2734,9 @@ th[aria-sort=descending] .sort-head {
     flex: 1 0 auto;
     flex-wrap: wrap;
   }
+  .row--wrap .row-actions:not(:has(.btn:not(.btn--icon))) {
+    flex: none;
+  }
   .row--wrap .row-text {
     flex-basis: 180px;
   }
