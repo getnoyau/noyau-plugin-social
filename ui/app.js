@@ -15247,27 +15247,27 @@ Rules:
   // ui-src/vault-keys.jsx
   var import_jsx_runtime7 = __toESM(require_jsx_runtime(), 1);
   var BY_HANDLE = "handle";
-  var Hint = ({ network, title, about, children }) => /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("section", { className: "panel", "aria-label": title, children: /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "row row--wrap", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(NetworkIcon, { network, size: 18 }),
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "row-text", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("strong", { children: title }),
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: about })
+  var Hint = ({ network, title, about, state, children }) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("section", { className: "panel", "aria-label": title, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "row row--wrap", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(NetworkIcon, { network, size: 18 }),
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "row-text", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("strong", { children: title }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: about })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "row-actions", children })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "row-actions", children })
-  ] }) });
+    state
+  ] });
   function VaultKey({ service, project, onConnected, onDismiss }) {
     const { id, name, networks } = service;
     const agent = useAgentKey(id, project, true, onConnected);
     if (!agent.stored) return null;
-    return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(Hint, { network: networks[0], title: vaultLine(name), about: agent.locked ? "The vault is locked: Noyau asks you to unlock it first." : "Social can use it for this project. You confirm in Noyau, and the key is not shown here.", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(Button, { kind: "primary", busy: agent.busy, onClick: agent.start, children: [
-          "Connect ",
-          name
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Button, { kind: "ghost", icon: "close", label: `Do not suggest the ${name} key again`, onClick: onDismiss })
+    return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(Hint, { network: networks[0], title: vaultLine(name), about: agent.locked ? "The vault is locked: Noyau asks you to unlock it first." : "Social can use it for this project. You confirm in Noyau, and the key is not shown here.", state: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(AgentKeyState, { name, agent }), children: [
+      !isUnderWay(agent) && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(Button, { kind: "primary", busy: agent.busy, onClick: agent.start, children: [
+        "Connect ",
+        name
       ] }),
-      (isUnderWay(agent) || agent.error || agent.setup?.status === "failed") && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("section", { className: "panel", "aria-label": `${name} key`, children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(AgentKeyState, { name, agent }) })
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Button, { kind: "ghost", icon: "close", label: `Do not suggest the ${name} key again`, onClick: onDismiss })
     ] });
   }
   function KnownAccount({ service, item, project, onFollowed, onDismiss }) {

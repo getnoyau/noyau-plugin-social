@@ -10,19 +10,20 @@ import { Banner, Button } from "./ui.jsx";
 
 const BY_HANDLE = "handle";
 
-const Hint = ({ network, title, about, children }) => <section className="panel" aria-label={title}><div className="row row--wrap">
+// state: what is under way or went wrong, under the line it is about.
+const Hint = ({ network, title, about, state, children }) => <section className="panel" aria-label={title}><div className="row row--wrap">
   <NetworkIcon network={network} size={18} /><div className="row-text"><strong>{title}</strong><span>{about}</span></div><div className="row-actions">{children}</div>
-</div></section>;
+</div>{state}</section>;
 
 function VaultKey({ service, project, onConnected, onDismiss }) {
   const { id, name, networks } = service;
   const agent = useAgentKey(id, project, true, onConnected);
   // A key being made from here stays in view; an older Noyau says nothing of the vault.
   if (!agent.stored) return null;
-  return <><Hint network={networks[0]} title={vaultLine(name)} about={agent.locked ? "The vault is locked: Noyau asks you to unlock it first." : "Social can use it for this project. You confirm in Noyau, and the key is not shown here."}>
-    <Button kind="primary" busy={agent.busy} onClick={agent.start}>Connect {name}</Button>
+  return <Hint network={networks[0]} title={vaultLine(name)} about={agent.locked ? "The vault is locked: Noyau asks you to unlock it first." : "Social can use it for this project. You confirm in Noyau, and the key is not shown here."} state={<AgentKeyState name={name} agent={agent} />}>
+    {!isUnderWay(agent) && <Button kind="primary" busy={agent.busy} onClick={agent.start}>Connect {name}</Button>}
     <Button kind="ghost" icon="close" label={`Do not suggest the ${name} key again`} onClick={onDismiss} />
-  </Hint>{(isUnderWay(agent) || agent.error || agent.setup?.status === "failed") && <section className="panel" aria-label={`${name} key`}><AgentKeyState name={name} agent={agent} /></section>}</>;
+  </Hint>;
 }
 
 function KnownAccount({ service, item, project, onFollowed, onDismiss }) {

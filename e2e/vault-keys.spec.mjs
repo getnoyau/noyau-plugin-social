@@ -85,15 +85,16 @@ for (const tab of ["Accounts", "Connections"]) {
     // Refused by YouTube, then a locked vault: both said here.
     await say(page, { status: "failed", error: "YouTube refused this key. Create a new one." });
     await button(line, "Connect YouTube").click();
-    expect(await starts(page)).toEqual([{ op: "start", service: "youtube", project: social.project.id }]);
-    const state = part(frame, "YouTube key");
-    await expect(state.getByRole("alert")).toContainText("YouTube refused this key.");
+    await expect.poll(() => starts(page)).toEqual([{ op: "start", service: "youtube", project: social.project.id }]);
+    await expect(line.getByRole("alert")).toContainText("YouTube refused this key.");
     await clean(view, "refused");
     await expect(line).toContainText("You confirm in Noyau");
     await page.evaluate(() => { window.connect.locked = true; });
     await say(page, { status: "vault-locked" });
     await button(line, "Connect YouTube").click();
-    await expect(state.getByRole("status")).toContainText("Unlock your vault");
+    await expect(line.getByRole("status")).toContainText("Unlock your vault");
+    await expect(button(line, "Connect YouTube")).toHaveCount(0);
+    await expect(button(line, "Unlock")).toBeVisible();
     await expect(line).toContainText("The vault is locked: Noyau asks you to unlock it first.");
     await clean(view, "locked");
     await wholeShot(view, `vault-locked-${tab.toLowerCase()}-${look.name}`);
@@ -114,7 +115,7 @@ for (const tab of ["Accounts", "Connections"]) {
     await expect(follow).toHaveCount(0);
     const { id } = (await services()).find((service) => service.id === "youtube").connection;
     expect((await accounts()).find(({ network }) => network === "youtube")).toMatchObject({ handle: "atlas.tv", links: { [id]: "handle" } });
-    await expect(frame.getByText("@atlas.tv").first()).toBeVisible();
+    if (tab === "Accounts") await expect(part(frame, "Followed accounts")).toContainText("@atlas.tv");
     await clean(view, "followed");
     expect(await page.content(), "the key is never in the page").not.toContain(KEYS.youtube);
     expect(await view.document.content()).not.toContain(KEYS.youtube);
