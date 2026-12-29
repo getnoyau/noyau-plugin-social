@@ -49,6 +49,14 @@ export async function startFakeZernio({ port = Number(process.env.SOCIAL_ZERNIO_
   for (const name of ["noyau-plugin.json", "package.json", "icon.svg", "LICENSE", "README.md", "server.js", "lib", "ui"]) await fs.cp(path.join(root, name), path.join(plugin, name), { recursive: true });
   await replaceIn(path.join(plugin, "lib/providers/zernio/api.js"), "https://api.zernio.com/v2", `${origin}/v2`);
   for (const [host, id] of Object.entries(HOSTS)) await replaceIn(path.join(plugin, `lib/providers/${id}.js`), `https://${host}`, `${origin}/services/${host}`);
+  // Instagram has two hosts: the one of Unified Login is the one of Facebook.
+  await replaceIn(path.join(plugin, "lib/providers/instagram.js"), "https://graph.facebook.com", `${origin}/services/graph.facebook.com`);
+  // A host left as it is would be called for real.
+  for (const name of (await fs.readdir(path.join(plugin, "lib/providers"))).filter((file) => file.endsWith(".js"))) {
+    const text = await fs.readFile(path.join(plugin, "lib/providers", name), "utf8");
+    const left = Object.keys(HOSTS).find((host) => text.includes(`https://${host}`));
+    if (left) throw new Error(`${name} would call ${left} for real`);
+  }
   await replaceIn(path.join(plugin, "lib/providers/buffer/api.js"), "https://api.buffer.com", `${origin}/buffer/api/`);
   await replaceIn(path.join(plugin, "lib/providers/buffer/files.js"), "https://uploads.buffer.com", `${origin}/buffer/uploads`);
   await replaceIn(path.join(plugin, "noyau-plugin.json"), "network:api.zernio.com", "network:127.0.0.1");
