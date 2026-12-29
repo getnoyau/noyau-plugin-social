@@ -33,7 +33,7 @@ function AccountForm({ project, account, networks, services, agents, onSaved, on
   const link = (service, id) => {
     setLinks((before) => ({ ...before, [service.connection.id]: id || null }));
     const chosen = optionsOf(service).find((item) => item.id === id);
-    if (chosen?.handle && !handle.trim()) setHandle(chosen.handle);
+    if (chosen?.handle && !chosen.unknown && !handle.trim()) setHandle(chosen.handle);
   };
   // Asked only when two connected services can do the same work for this account.
   const choices = Object.entries(USES).map(([use, label]) => ({ use, label, able: usable.filter((service) => linkIn(links, service) && service.can.includes(use)) })).filter(({ able }) => able.length > 1);
@@ -50,7 +50,7 @@ function AccountForm({ project, account, networks, services, agents, onSaved, on
     <div className="form-grid">
       <Field label="Network">{(props) => <select {...props} value={network} onChange={(event) => { setNetwork(event.target.value); setLinks({}); setPrefer({}); }}>{networks.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}</select>}</Field>
       <Field label="Handle or profile link" error={error}>{(props) => <input {...props} type="text" value={handle} onChange={(event) => setHandle(event.target.value)} placeholder="@atlas" autoCapitalize="none" autoCorrect="off" spellCheck="false" />}</Field>
-      {usable.map((service) => { const options = optionsOf(service); return <Field key={service.id} label={`${service.name} account`} hint={options.length ? undefined : `No account of this network in ${service.name}`}>{(props) => <select {...props} value={linkIn(links, service) || ""} onChange={(event) => link(service, event.target.value)} disabled={!options.length}><option value="">Not linked</option>{options.map((item) => <option key={item.id} value={item.id}>{item.handle ? at(item.handle) : item.name || "Linked by handle"}{item.group ? ` · ${item.group}` : ""}</option>)}</select>}</Field>; })}
+      {usable.map((service) => { const options = optionsOf(service); return <Field key={service.id} label={`${service.name} account`} hint={options.length ? undefined : `No account of this network in ${service.name}`}>{(props) => <select {...props} value={linkIn(links, service) || ""} onChange={(event) => link(service, event.target.value)} disabled={!options.length}><option value="">Not linked</option>{options.map((item) => <option key={item.id} value={item.id}>{item.unknown ? `${item.name || item.id} (no handle given)` : item.handle ? at(item.handle) : item.name || "Linked by handle"}{item.group ? ` · ${item.group}` : ""}</option>)}</select>}</Field>; })}
       {choices.map(({ use, label, able }) => <Field key={use} label={label}>{(props) => <select {...props} value={able.some(({ id }) => id === prefer[use]) ? prefer[use] : able[0].id} onChange={(event) => setPrefer((before) => ({ ...before, [use]: event.target.value }))}>{able.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}</select>}</Field>)}
     </div>
     {account?.status?.source === "agents" && agents?.source && <p className="note">Figures written by {agents.source}.</p>}
@@ -61,6 +61,13 @@ function AccountForm({ project, account, networks, services, agents, onSaved, on
 
 // Only what is surely the project's own is ticked in advance (lib/accounts.js): a folder also holds invented profiles, and a service those of other projects.
 const likely = (proposals) => new Set(proposals.filter(({ sure }) => sure).map(keyOf));
+
+// A name is not enough to tell which account it is: the person types the handle and makes the link.
+const unknownText = (items) => {
+  const services = new Intl.ListFormat("en").format([...new Set(items.map(({ service }) => service))]);
+  const names = new Intl.ListFormat("en").format(items.map(({ name, label, group }) => `“${name}” (${[label, group].filter(Boolean).join(", ")})`));
+  return `${services} does not give the handle of ${names}. If ${items.length > 1 ? "one of them" : "it"} belongs to this project, add the account by hand with its handle and choose it under ${services} account.`;
+};
 
 function Proposals({ project, services, accounts, onAdded, onClose }) {
   const { data: found, error: findError, busy, load } = useProposals(project);
@@ -89,6 +96,7 @@ function Proposals({ project, services, accounts, onAdded, onClose }) {
       <NetworkIcon network={item.network} />
       <span className="row-text"><strong>{at(item.handle)}</strong><span>{[item.label, item.connected ? `${item.connected} is connected` : null, item.files ? `found in ${item.file}${item.files > 1 ? ` and ${plural(item.files - 1, "other file")}` : ""}` : null, item.agents ? "from your agents" : null, item.comments ? "used for comments" : null, item.playbook ? "made by this project's playbook" : null, ...item.services.map(({ name, group }) => `in ${name}${group ? `, ${group}` : ""}`)].filter(Boolean).join(" · ")}</span></span>
     </label>)}</div>}
+    {found?.unknown?.length > 0 && <p className="panel-body note">{unknownText(found.unknown)}</p>}
     {found?.truncated && <p className="panel-body note">The folder is large: only part of it was searched.</p>}
     <footer className="strip strip--actions"><Button onClick={onClose}>Close</Button>{found?.proposals.length > 0 && <Button kind="primary" busy={saving} disabled={!chosen.size} onClick={add}>{chosen.size ? `Add ${plural(chosen.size, "account")}` : "Add accounts"}</Button>}</footer>
   </section>;

@@ -210,3 +210,30 @@ test("another Buffer account starts again, the same one keeps its count of reque
   await enter(state.key);
   assert.ok(count() > before);
 });
+
+test("a channel is known by its address, never by its name: without an address the person chooses", async () => {
+  const nameless = { id: "65b000000000000000000009", type: "business", name: "atlas.app", displayName: "Atlas Launch", externalLink: null };
+  const channels = [{ ...nameless, service: "instagram" }, { ...nameless, id: "65b00000000000000000000a", service: "youtube", name: "Atlas", externalLink: `https://www.youtube.com/channel/UC${"a".repeat(22)}` }, { ...nameless, id: "65b00000000000000000000b", service: "twitter", name: "someone_else", externalLink: "https://x.com/atlas_hq" }];
+  const { app, call, enter } = await bench({ channels }, { connect: false });
+  const reply = await enter();
+  const [instagram, youtube, x] = reply.services.find(({ id }) => id === "buffer").accounts;
+  assert.deepEqual([instagram.handle, instagram.unknown, instagram.name], [nameless.id, true, "Atlas Launch"]);
+  assert.deepEqual([youtube.handle, youtube.unknown], [`channel/UC${"a".repeat(22)}`, undefined]);
+  assert.deepEqual([x.handle, x.unknown], ["atlas_hq", undefined]);
+
+  const found = await call("GET", "/proposals", { query: { project } });
+  assert.deepEqual(found.proposals.map(({ network, handle }) => [network, handle]), [["youtube", youtube.handle], ["x", "atlas_hq"]], "neither a name nor an id is proposed as a handle");
+  assert.deepEqual(found.unknown.map(({ network, name, service }) => [network, name, service]), [["instagram", "Atlas Launch", "Buffer"]]);
+
+  // Same name as the channel: not linked, and the row asks.
+  await call("POST", "/accounts", { body: { project, items: [{ network: "instagram", handle: "atlas.app" }, { network: "youtube", handle: "Atlas" }, { network: "x", handle: "atlas_hq" }] } });
+  await app.schedule("snapshots", { as: "test" });
+  const { accounts } = await call("GET", "/accounts", { query: { project } });
+  assert.deepEqual(accounts.map(({ links }) => links.buffer), [undefined, undefined, x.id]);
+  assert.match(accounts[0].status.note, /Buffer has an account without a handle: choose it/);
+  assert.match(accounts[1].status.note, /Buffer has an account without a handle: choose it/);
+
+  // The person's choice is kept, and no longer asked.
+  await call("PATCH", `/accounts/${accounts[0].id}`, { body: { project, network: "instagram", handle: "atlas.app", links: { buffer: instagram.id } } });
+  assert.deepEqual((await call("GET", "/proposals", { query: { project } })).unknown, []);
+});

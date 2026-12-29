@@ -73,6 +73,7 @@ When one is missing, Social names it.
 - **Queue**: a free plan holds 10 scheduled posts for each channel. When it is full, Social says so and the post stays a draft.
 - **Files**: 100 MB at most, and 15 MB for a GIF. Buffer deletes after 7 days a file that no post uses: add it again then.
 - **TikTok**: Buffer publishes directly and for everyone. It has no inbox.
+- **Which account a channel is**: Social goes by the address Buffer gives, never by the channel's name, which another account can have too. When Buffer gives no address, Social says so and you choose the channel yourself in **Accounts**.
 - A personal Instagram account and a Facebook group only get a reminder from Buffer, so Social does not schedule there.
 
 ## LinkedIn

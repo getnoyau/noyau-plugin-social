@@ -15544,7 +15544,7 @@ Rules:
       accounts.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("ul", { className: "rows", "aria-label": `Accounts in ${name}`, children: accounts.map((item) => /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("li", { className: "row", children: [
         /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(NetworkIcon, { network: item.network, size: 18 }),
         /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "row-text", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("strong", { children: item.handle ? at(item.handle.replace(/^@/, "")) : item.name }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("strong", { children: item.handle && !item.unknown ? at(item.handle.replace(/^@/, "")) : item.name }),
           /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: [item.group, item.followers !== null && `${count(item.followers)} followers`, followed(item.id) && "In this project"].filter(Boolean).join(" \xB7 ") || item.name }),
           item.lost && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: "row-error", children: [
             "Reconnect this account in ",
@@ -15628,7 +15628,7 @@ Rules:
     const link = (service, id) => {
       setLinks((before) => ({ ...before, [service.connection.id]: id || null }));
       const chosen = optionsOf(service).find((item) => item.id === id);
-      if (chosen?.handle && !handle.trim()) setHandle(chosen.handle);
+      if (chosen?.handle && !chosen.unknown && !handle.trim()) setHandle(chosen.handle);
     };
     const choices2 = Object.entries(USES).map(([use, label]) => ({ use, label, able: usable.filter((service) => linkIn(links, service) && service.can.includes(use)) })).filter(({ able }) => able.length > 1);
     const save = async (event2) => {
@@ -15657,7 +15657,7 @@ Rules:
           return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Field, { label: `${service.name} account`, hint: options.length ? void 0 : `No account of this network in ${service.name}`, children: (props) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("select", { ...props, value: linkIn(links, service) || "", onChange: (event2) => link(service, event2.target.value), disabled: !options.length, children: [
             /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("option", { value: "", children: "Not linked" }),
             options.map((item) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("option", { value: item.id, children: [
-              item.handle ? at(item.handle) : item.name || "Linked by handle",
+              item.unknown ? `${item.name || item.id} (no handle given)` : item.handle ? at(item.handle) : item.name || "Linked by handle",
               item.group ? ` \xB7 ${item.group}` : ""
             ] }, item.id))
           ] }) }, service.id);
@@ -15677,6 +15677,11 @@ Rules:
     ] });
   }
   var likely = (proposals) => new Set(proposals.filter(({ sure }) => sure).map(keyOf));
+  var unknownText = (items) => {
+    const services = new Intl.ListFormat("en").format([...new Set(items.map(({ service }) => service))]);
+    const names2 = new Intl.ListFormat("en").format(items.map(({ name, label, group }) => `\u201C${name}\u201D (${[label, group].filter(Boolean).join(", ")})`));
+    return `${services} does not give the handle of ${names2}. If ${items.length > 1 ? "one of them" : "it"} belongs to this project, add the account by hand with its handle and choose it under ${services} account.`;
+  };
   function Proposals({ project, services, accounts, onAdded, onClose }) {
     const { data: found, error: findError, busy, load } = useProposals(project);
     const [choice, setChoice] = (0, import_react8.useState)(null);
@@ -15718,6 +15723,7 @@ Rules:
           /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { children: [item.label, item.connected ? `${item.connected} is connected` : null, item.files ? `found in ${item.file}${item.files > 1 ? ` and ${plural(item.files - 1, "other file")}` : ""}` : null, item.agents ? "from your agents" : null, item.comments ? "used for comments" : null, item.playbook ? "made by this project's playbook" : null, ...item.services.map(({ name, group }) => `in ${name}${group ? `, ${group}` : ""}`)].filter(Boolean).join(" \xB7 ") })
         ] })
       ] }, keyOf(item))) }),
+      found?.unknown?.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "panel-body note", children: unknownText(found.unknown) }),
       found?.truncated && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "panel-body note", children: "The folder is large: only part of it was searched." }),
       /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("footer", { className: "strip strip--actions", children: [
         /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button, { onClick: onClose, children: "Close" }),

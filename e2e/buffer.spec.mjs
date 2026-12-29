@@ -105,3 +105,37 @@ for (const look of LOOKS) {
     await context.close();
   });
 }
+
+test("a channel Buffer gives without its address: named, never taken for the account of the same name, chosen by the person", async () => {
+  test.setTimeout(120_000);
+  const nameless = { id: "65b000000000000000000009", service: "tiktok", type: "business", name: "atlas.app", displayName: "Atlas, les nouveautés de la saison et les coulisses", externalLink: null };
+  buffer.channels = [...CHANNELS, nameless];
+  const admin = await social.open();
+  await social.noyau.api(admin, "PUT", route("connections/buffer"), { key: BUFFER_KEY });
+  await admin.close();
+  for (const look of LOOKS) {
+    const context = await social.open(look);
+    const connections = await social.openTab(context, "Connections");
+    const line = connections.frame.getByRole("list", { name: "Accounts in Buffer" }).getByRole("listitem").filter({ hasText: nameless.displayName });
+    await expect(line).toHaveCount(1);
+    await expect(line).not.toContainText(nameless.id);
+    const view = await social.openTab(context, "Accounts");
+    await view.frame.getByRole("button", { name: "Find accounts" }).click();
+    const found = part(view.frame, "Accounts found");
+    await expect(found).toContainText(`Buffer does not give the handle of “${nameless.displayName}” (TikTok).`, { timeout: 20_000 });
+    await expect(found).not.toContainText(nameless.id);
+    await expect(found.getByRole("checkbox")).toHaveCount(0);
+    await clean(view);
+    await wholeShot(view, `buffer-no-handle-found-${look.name}`);
+    await found.getByRole("button", { name: "Close" }).click();
+    await view.frame.getByRole("button", { name: "Add account", exact: true }).click();
+    const form = view.frame.getByRole("form", { name: "Add account" });
+    await form.getByLabel("Network").selectOption("tiktok");
+    await form.getByLabel("Buffer account").selectOption({ label: `${nameless.displayName} (no handle given)` });
+    await expect(form.getByLabel("Handle or profile link")).toHaveValue("");
+    await clean(view);
+    await wholeShot(view, `buffer-no-handle-form-${look.name}`);
+    expect([...connections.errors, ...view.errors]).toEqual([]);
+    await context.close();
+  }
+});
