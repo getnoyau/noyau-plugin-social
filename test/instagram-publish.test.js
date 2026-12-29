@@ -354,6 +354,17 @@ test("reasons given before planning", async () => {
   ]) assert.match(issue(await schedule((await create(change)).id)), expected);
 });
 
+test("a file from the device: said when it is picked, also when LinkedIn could store it", async () => {
+  const { call, all, state } = await bench();
+  const pick = () => call("POST", "/media", { body: { project, accounts: all, file: "any" } });
+  assert.match((await pick()).error, /^Instagram cannot take a file from this device directly\. Put it in this project's Files/);
+  await call("PUT", "/connections/linkedin", { body: { key: KEYS.linkedin } });
+  assert.match((await pick()).error, /^Instagram cannot take a file/);
+  const { accounts } = await call("GET", "/calendar", { query: { project, from: at(0), to: at(24 * HOUR) } });
+  assert.match(accounts[0].filesNote, /^Instagram cannot take a file/);
+  assert.equal(state.linkedinFiles, undefined);
+});
+
 test("next to Zernio: Zernio keeps publishing until the user chooses Instagram, and a photo then uses its storage", async () => {
   const { state, call, all, create, schedule, plan, later, sent } = await bench();
   await call("PUT", "/connections/zernio", { body: { key: KEY } });

@@ -25,9 +25,9 @@
     mod
   ));
 
-  // ../social-090/node_modules/react/cjs/react.production.js
+  // ../../../../../../home/gniax/projects/gniax-wt/social-090/node_modules/react/cjs/react.production.js
   var require_react_production = __commonJS({
-    "../social-090/node_modules/react/cjs/react.production.js"(exports) {
+    "../../../../../../home/gniax/projects/gniax-wt/social-090/node_modules/react/cjs/react.production.js"(exports) {
       "use strict";
       /**
        * @license React
@@ -486,9 +486,9 @@
     }
   });
 
-  // ../social-090/node_modules/react/index.js
+  // ../../../../../../home/gniax/projects/gniax-wt/social-090/node_modules/react/index.js
   var require_react = __commonJS({
-    "../social-090/node_modules/react/index.js"(exports, module) {
+    "../../../../../../home/gniax/projects/gniax-wt/social-090/node_modules/react/index.js"(exports, module) {
       "use strict";
       if (true) {
         module.exports = require_react_production();
@@ -498,9 +498,9 @@
     }
   });
 
-  // ../social-090/node_modules/scheduler/cjs/scheduler.production.js
+  // ../../../../../../home/gniax/projects/gniax-wt/social-090/node_modules/scheduler/cjs/scheduler.production.js
   var require_scheduler_production = __commonJS({
-    "../social-090/node_modules/scheduler/cjs/scheduler.production.js"(exports) {
+    "../../../../../../home/gniax/projects/gniax-wt/social-090/node_modules/scheduler/cjs/scheduler.production.js"(exports) {
       "use strict";
       /**
        * @license React
@@ -780,9 +780,9 @@
     }
   });
 
-  // ../social-090/node_modules/scheduler/index.js
+  // ../../../../../../home/gniax/projects/gniax-wt/social-090/node_modules/scheduler/index.js
   var require_scheduler = __commonJS({
-    "../social-090/node_modules/scheduler/index.js"(exports, module) {
+    "../../../../../../home/gniax/projects/gniax-wt/social-090/node_modules/scheduler/index.js"(exports, module) {
       "use strict";
       if (true) {
         module.exports = require_scheduler_production();
@@ -792,9 +792,9 @@
     }
   });
 
-  // ../social-090/node_modules/react-dom/cjs/react-dom.production.js
+  // ../../../../../../home/gniax/projects/gniax-wt/social-090/node_modules/react-dom/cjs/react-dom.production.js
   var require_react_dom_production = __commonJS({
-    "../social-090/node_modules/react-dom/cjs/react-dom.production.js"(exports) {
+    "../../../../../../home/gniax/projects/gniax-wt/social-090/node_modules/react-dom/cjs/react-dom.production.js"(exports) {
       "use strict";
       /**
        * @license React
@@ -958,9 +958,9 @@
     }
   });
 
-  // ../social-090/node_modules/react-dom/index.js
+  // ../../../../../../home/gniax/projects/gniax-wt/social-090/node_modules/react-dom/index.js
   var require_react_dom = __commonJS({
-    "../social-090/node_modules/react-dom/index.js"(exports, module) {
+    "../../../../../../home/gniax/projects/gniax-wt/social-090/node_modules/react-dom/index.js"(exports, module) {
       "use strict";
       function checkDCE() {
         if (typeof __REACT_DEVTOOLS_GLOBAL_HOOK__ === "undefined" || typeof __REACT_DEVTOOLS_GLOBAL_HOOK__.checkDCE !== "function") {
@@ -984,9 +984,9 @@
     }
   });
 
-  // ../social-090/node_modules/react-dom/cjs/react-dom-client.production.js
+  // ../../../../../../home/gniax/projects/gniax-wt/social-090/node_modules/react-dom/cjs/react-dom-client.production.js
   var require_react_dom_client_production = __commonJS({
-    "../social-090/node_modules/react-dom/cjs/react-dom-client.production.js"(exports) {
+    "../../../../../../home/gniax/projects/gniax-wt/social-090/node_modules/react-dom/cjs/react-dom-client.production.js"(exports) {
       "use strict";
       /**
        * @license React
@@ -14539,9 +14539,9 @@
     }
   });
 
-  // ../social-090/node_modules/react-dom/client.js
+  // ../../../../../../home/gniax/projects/gniax-wt/social-090/node_modules/react-dom/client.js
   var require_client = __commonJS({
-    "../social-090/node_modules/react-dom/client.js"(exports, module) {
+    "../../../../../../home/gniax/projects/gniax-wt/social-090/node_modules/react-dom/client.js"(exports, module) {
       "use strict";
       function checkDCE() {
         if (typeof __REACT_DEVTOOLS_GLOBAL_HOOK__ === "undefined" || typeof __REACT_DEVTOOLS_GLOBAL_HOOK__.checkDCE !== "function") {
@@ -14565,9 +14565,9 @@
     }
   });
 
-  // ../social-090/node_modules/react/cjs/react-jsx-runtime.production.js
+  // ../../../../../../home/gniax/projects/gniax-wt/social-090/node_modules/react/cjs/react-jsx-runtime.production.js
   var require_react_jsx_runtime_production = __commonJS({
-    "../social-090/node_modules/react/cjs/react-jsx-runtime.production.js"(exports) {
+    "../../../../../../home/gniax/projects/gniax-wt/social-090/node_modules/react/cjs/react-jsx-runtime.production.js"(exports) {
       "use strict";
       /**
        * @license React
@@ -14604,9 +14604,9 @@
     }
   });
 
-  // ../social-090/node_modules/react/jsx-runtime.js
+  // ../../../../../../home/gniax/projects/gniax-wt/social-090/node_modules/react/jsx-runtime.js
   var require_jsx_runtime = __commonJS({
-    "../social-090/node_modules/react/jsx-runtime.js"(exports, module) {
+    "../../../../../../home/gniax/projects/gniax-wt/social-090/node_modules/react/jsx-runtime.js"(exports, module) {
       "use strict";
       if (true) {
         module.exports = require_react_jsx_runtime_production();
@@ -17032,7 +17032,7 @@ Rules:
     ] }),
     /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Button, { kind: "ghost", icon: "trash", label: `Remove ${name}`, onClick: onRemove })
   ] });
-  function MediaFields({ project, media, sending, uploads, error, onChange, onPick, onDrop, onProject }) {
+  function MediaFields({ project, media, sending, uploads, filesNote, error, onChange, onPick, onDrop, onProject }) {
     const id = (0, import_react18.useId)();
     const input = (0, import_react18.useRef)(null);
     const thumbs = useThumbs(project, media.map(({ thumb }) => thumb));
@@ -17063,7 +17063,7 @@ Rules:
         /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Button, { icon: "folder", onClick: onProject, children: "From the project" }),
         /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Button, { kind: "ghost", icon: "link", onClick: () => onChange([...media, { type: "image", url: "" }]), children: "Add by link" })
       ] }),
-      error ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "field-error", children: error }) : !uploads ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "field-hint", children: "Connect a service to add files from this device. Files of the project can be added now." }) : media.some(({ name }) => !name) ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "field-hint", children: "Public links that start with https://. The networks download the files when the post goes out." }) : !media.length && !sending.length && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "field-hint", children: "Images up to 20 MB, videos up to 100 MB." })
+      error ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "field-error", children: error }) : filesNote ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "field-hint", children: filesNote }) : !uploads ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "field-hint", children: "Connect a service to add files from this device. Files of the project can be added now." }) : media.some(({ name }) => !name) ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "field-hint", children: "Public links that start with https://. The networks download the files when the post goes out." }) : !media.length && !sending.length && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "field-hint", children: "Images up to 20 MB, videos up to 100 MB." })
     ] });
   }
 
@@ -17348,6 +17348,7 @@ Rules:
     const offered = NETWORK_IDS.filter((network) => form.tags.includes(network) || start.current.tags.includes(network) || (!listed.length || others) && untagged.includes(network));
     const more = listed.length > 0 && !others && untagged.some((network) => !offered.includes(network));
     const late = [...new Set(listed.filter((account) => account.late && form.chosen.includes(account.id)).map(({ label }) => label))];
+    const filesNote = listed.find((account) => account.filesNote && form.chosen.includes(account.id))?.filesNote || "";
     const has = (network) => networks.some(([item]) => item === network);
     const dirty = uploading || JSON.stringify(form) !== JSON.stringify(start.current);
     const close = () => dirty && !busy ? setAsking("discard") : onClose();
@@ -17462,7 +17463,7 @@ Rules:
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Field, { label: "Text", children: (props) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("textarea", { ...props, rows: 4, value: form.text, onChange: (event2) => set({ text: event2.target.value }) }) }),
         /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Counters, { networks, text: form.text, hasMedia: form.media.length > 0 || sending.length > 0 }),
-        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(MediaFields, { project, media: form.media, sending, uploads, error: errorAt("media"), onChange: (media) => set({ media }), onPick: pick, onDrop: drop, onProject: () => setChoosing(true) }),
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(MediaFields, { project, media: form.media, sending, uploads: uploads && !filesNote, filesNote, error: errorAt("media"), onChange: (media) => set({ media }), onPick: pick, onDrop: drop, onProject: () => setChoosing(true) }),
         has("youtube") && /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("div", { className: "form-pair", children: [
           /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Field, { label: "YouTube title", hint: "The first line of the text if left empty", children: (props) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("input", { ...props, type: "text", maxLength: 100, value: form.options.title, onChange: (event2) => set({ options: { ...form.options, title: event2.target.value } }) }) }),
           /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Field, { label: "YouTube visibility", children: (props) => /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("select", { ...props, value: form.options.visibility, onChange: (event2) => set({ options: { ...form.options, visibility: event2.target.value } }), children: [

@@ -85,7 +85,7 @@ for (const look of LOOKS) {
     // The only account of the project is chosen in advance.
     await expect(button(editor, "@atlas.app on Instagram")).toHaveAttribute("aria-pressed", "true");
     await editor.getByLabel("Text").fill(text);
-    await expect(editor).toContainText("Connect a service to add files from this device. Files of the project can be added now.");
+    await expect(editor).toContainText("Instagram cannot take a file from this device directly. Put it in this project's Files");
     await button(editor, "From the project").click();
     await frame.getByRole("dialog", { name: "Files of the project" }).getByRole("button", { name: /launch\.mp4/ }).click();
     await expect(editor.getByRole("group", { name: "File 1" })).toContainText("From the project");

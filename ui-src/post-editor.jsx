@@ -71,6 +71,7 @@ function Editor({ project, accounts, connected, uploads, post, copy, day, onSave
   const offered = NETWORK_IDS.filter((network) => form.tags.includes(network) || start.current.tags.includes(network) || ((!listed.length || others) && untagged.includes(network)));
   const more = listed.length > 0 && !others && untagged.some((network) => !offered.includes(network));
   const late = [...new Set(listed.filter((account) => account.late && form.chosen.includes(account.id)).map(({ label }) => label))];
+  const filesNote = listed.find((account) => account.filesNote && form.chosen.includes(account.id))?.filesNote || "";
   const has = (network) => networks.some(([item]) => item === network);
   const dirty = uploading || JSON.stringify(form) !== JSON.stringify(start.current);
   const close = () => (dirty && !busy ? setAsking("discard") : onClose());
@@ -145,7 +146,7 @@ function Editor({ project, accounts, connected, uploads, post, copy, day, onSave
       </div>
       <Field label="Text">{(props) => <textarea {...props} rows={4} value={form.text} onChange={(event) => set({ text: event.target.value })} />}</Field>
       <Counters networks={networks} text={form.text} hasMedia={form.media.length > 0 || sending.length > 0} />
-      <MediaFields project={project} media={form.media} sending={sending} uploads={uploads} error={errorAt("media")} onChange={(media) => set({ media })} onPick={pick} onDrop={drop} onProject={() => setChoosing(true)} />
+      <MediaFields project={project} media={form.media} sending={sending} uploads={uploads && !filesNote} filesNote={filesNote} error={errorAt("media")} onChange={(media) => set({ media })} onPick={pick} onDrop={drop} onProject={() => setChoosing(true)} />
       {has("youtube") && <div className="form-pair">
         <Field label="YouTube title" hint="The first line of the text if left empty">{(props) => <input {...props} type="text" maxLength={100} value={form.options.title} onChange={(event) => set({ options: { ...form.options, title: event.target.value } })} />}</Field>
         <Field label="YouTube visibility">{(props) => <select {...props} value={form.options.visibility} onChange={(event) => set({ options: { ...form.options, visibility: event.target.value } })}><option value="public">Public</option><option value="unlisted">Unlisted</option><option value="private">Private</option></select>}</Field>
