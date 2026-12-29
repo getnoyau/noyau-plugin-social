@@ -203,6 +203,11 @@ th[aria-sort="ascending"] .sort-head, th[aria-sort="descending"] .sort-head { co
 .form--ask > .btn { margin-top: calc(1lh + 6px); }
 .form { display: grid; gap: var(--s4); padding: var(--s4); }
 .form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s4); }
+/* No field alone on the last line: four make two lines of two, seven or ten end with a wide one. */
+@media (min-width: 600px) {
+  .form-grid:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .form-grid > :nth-child(3n + 7):last-child { grid-column: 1 / -1; }
+}
 .form-actions { display: flex; justify-content: flex-end; gap: var(--s2); }
 
 .banner { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); border: 1px solid color-mix(in srgb, var(--bad) 35%, transparent); border-radius: var(--radius); background: var(--ny-error-surface, transparent); font-size: var(--sm); }

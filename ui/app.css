@@ -2574,6 +2574,14 @@ th[aria-sort=descending] .sort-head {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--s4);
 }
+@media (min-width: 600px) {
+  .form-grid:has(> :nth-child(4):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .form-grid > :nth-child(3n+7):last-child {
+    grid-column: 1 / -1;
+  }
+}
 .form-actions {
   display: flex;
   justify-content: flex-end;

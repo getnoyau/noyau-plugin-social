@@ -90,7 +90,7 @@ function Proposals({ project, services, accounts, onAdded, onClose }) {
     {error && <div className="panel-body"><Banner action={<Button busy={busy || saving} onClick={() => (addError ? add() : load())}>Try again</Button>}>{error}</Banner></div>}
     {found?.errors.map((message) => <div key={message} className="panel-body"><Banner tone="warning">{message}</Banner></div>)}
     {!found && !error && <div className="rows" aria-busy="true" aria-label="Searching">{[0, 1, 2].map((index) => <div key={index} className="row"><Skeleton width="45%" /></div>)}</div>}
-    {found && !found.proposals.length && <p className="panel-body note">{asked.length ? "Nothing else was found." : "No new account found. Add one by hand with its handle."}</p>}
+    {found && !found.proposals.length && !found.unknown?.length && <p className="panel-body note">{asked.length ? "Nothing else was found." : "No new account found. Add one by hand with its handle."}</p>}
     {found && found.proposals.length > 0 && <div className="rows">{found.proposals.map((item) => <label key={keyOf(item)} className="row row--choice">
       <input type="checkbox" checked={chosen.has(keyOf(item))} onChange={() => toggle(keyOf(item))} />
       <NetworkIcon network={item.network} />

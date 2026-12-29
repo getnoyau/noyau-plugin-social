@@ -125,6 +125,7 @@ test("a channel Buffer gives without its address: named, never taken for the acc
     await expect(found).toContainText(`Buffer does not give the handle of “${nameless.displayName}” (TikTok).`, { timeout: 20_000 });
     await expect(found).not.toContainText(nameless.id);
     await expect(found.getByRole("checkbox")).toHaveCount(0);
+    await expect(found.getByText("No new account found")).toHaveCount(0);
     await clean(view);
     await wholeShot(view, `buffer-no-handle-found-${look.name}`);
     await found.getByRole("button", { name: "Close" }).click();
