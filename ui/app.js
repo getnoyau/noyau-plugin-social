@@ -25,9 +25,9 @@
     mod
   ));
 
-  // ../../../../../../home/gniax/projects/gniax-wt/social-090/node_modules/react/cjs/react.production.js
+  // ../social-090/node_modules/react/cjs/react.production.js
   var require_react_production = __commonJS({
-    "../../../../../../home/gniax/projects/gniax-wt/social-090/node_modules/react/cjs/react.production.js"(exports) {
+    "../social-090/node_modules/react/cjs/react.production.js"(exports) {
       "use strict";
       /**
        * @license React
@@ -486,9 +486,9 @@
     }
   });
 
-  // ../../../../../../home/gniax/projects/gniax-wt/social-090/node_modules/react/index.js
+  // ../social-090/node_modules/react/index.js
   var require_react = __commonJS({
-    "../../../../../../home/gniax/projects/gniax-wt/social-090/node_modules/react/index.js"(exports, module) {
+    "../social-090/node_modules/react/index.js"(exports, module) {
       "use strict";
       if (true) {
         module.exports = require_react_production();
@@ -498,9 +498,9 @@
     }
   });
 
-  // ../../../../../../home/gniax/projects/gniax-wt/social-090/node_modules/scheduler/cjs/scheduler.production.js
+  // ../social-090/node_modules/scheduler/cjs/scheduler.production.js
   var require_scheduler_production = __commonJS({
-    "../../../../../../home/gniax/projects/gniax-wt/social-090/node_modules/scheduler/cjs/scheduler.production.js"(exports) {
+    "../social-090/node_modules/scheduler/cjs/scheduler.production.js"(exports) {
       "use strict";
       /**
        * @license React
@@ -780,9 +780,9 @@
     }
   });
 
-  // ../../../../../../home/gniax/projects/gniax-wt/social-090/node_modules/scheduler/index.js
+  // ../social-090/node_modules/scheduler/index.js
   var require_scheduler = __commonJS({
-    "../../../../../../home/gniax/projects/gniax-wt/social-090/node_modules/scheduler/index.js"(exports, module) {
+    "../social-090/node_modules/scheduler/index.js"(exports, module) {
       "use strict";
       if (true) {
         module.exports = require_scheduler_production();
@@ -792,9 +792,9 @@
     }
   });
 
-  // ../../../../../../home/gniax/projects/gniax-wt/social-090/node_modules/react-dom/cjs/react-dom.production.js
+  // ../social-090/node_modules/react-dom/cjs/react-dom.production.js
   var require_react_dom_production = __commonJS({
-    "../../../../../../home/gniax/projects/gniax-wt/social-090/node_modules/react-dom/cjs/react-dom.production.js"(exports) {
+    "../social-090/node_modules/react-dom/cjs/react-dom.production.js"(exports) {
       "use strict";
       /**
        * @license React
@@ -958,9 +958,9 @@
     }
   });
 
-  // ../../../../../../home/gniax/projects/gniax-wt/social-090/node_modules/react-dom/index.js
+  // ../social-090/node_modules/react-dom/index.js
   var require_react_dom = __commonJS({
-    "../../../../../../home/gniax/projects/gniax-wt/social-090/node_modules/react-dom/index.js"(exports, module) {
+    "../social-090/node_modules/react-dom/index.js"(exports, module) {
       "use strict";
       function checkDCE() {
         if (typeof __REACT_DEVTOOLS_GLOBAL_HOOK__ === "undefined" || typeof __REACT_DEVTOOLS_GLOBAL_HOOK__.checkDCE !== "function") {
@@ -984,9 +984,9 @@
     }
   });
 
-  // ../../../../../../home/gniax/projects/gniax-wt/social-090/node_modules/react-dom/cjs/react-dom-client.production.js
+  // ../social-090/node_modules/react-dom/cjs/react-dom-client.production.js
   var require_react_dom_client_production = __commonJS({
-    "../../../../../../home/gniax/projects/gniax-wt/social-090/node_modules/react-dom/cjs/react-dom-client.production.js"(exports) {
+    "../social-090/node_modules/react-dom/cjs/react-dom-client.production.js"(exports) {
       "use strict";
       /**
        * @license React
@@ -14539,9 +14539,9 @@
     }
   });
 
-  // ../../../../../../home/gniax/projects/gniax-wt/social-090/node_modules/react-dom/client.js
+  // ../social-090/node_modules/react-dom/client.js
   var require_client = __commonJS({
-    "../../../../../../home/gniax/projects/gniax-wt/social-090/node_modules/react-dom/client.js"(exports, module) {
+    "../social-090/node_modules/react-dom/client.js"(exports, module) {
       "use strict";
       function checkDCE() {
         if (typeof __REACT_DEVTOOLS_GLOBAL_HOOK__ === "undefined" || typeof __REACT_DEVTOOLS_GLOBAL_HOOK__.checkDCE !== "function") {
@@ -14565,9 +14565,9 @@
     }
   });
 
-  // ../../../../../../home/gniax/projects/gniax-wt/social-090/node_modules/react/cjs/react-jsx-runtime.production.js
+  // ../social-090/node_modules/react/cjs/react-jsx-runtime.production.js
   var require_react_jsx_runtime_production = __commonJS({
-    "../../../../../../home/gniax/projects/gniax-wt/social-090/node_modules/react/cjs/react-jsx-runtime.production.js"(exports) {
+    "../social-090/node_modules/react/cjs/react-jsx-runtime.production.js"(exports) {
       "use strict";
       /**
        * @license React
@@ -14604,9 +14604,9 @@
     }
   });
 
-  // ../../../../../../home/gniax/projects/gniax-wt/social-090/node_modules/react/jsx-runtime.js
+  // ../social-090/node_modules/react/jsx-runtime.js
   var require_jsx_runtime = __commonJS({
-    "../../../../../../home/gniax/projects/gniax-wt/social-090/node_modules/react/jsx-runtime.js"(exports, module) {
+    "../social-090/node_modules/react/jsx-runtime.js"(exports, module) {
       "use strict";
       if (true) {
         module.exports = require_react_jsx_runtime_production();
@@ -15522,9 +15522,9 @@ Rules:
       optional(service, networks) && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "panel-body note", children: optional(service, networks) }),
       form === FORMS.leave && (sharedWith.length > 0 || service.can.includes("publish")) && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "panel-body note", children: [
         sharedWith.length > 0 && `${list(sharedWith.map(({ name: other }) => other))} ${sharedWith.length > 1 ? "use" : "uses"} this connection too and will lose it.`,
-        service.can.includes("publish") && (service.holds ? "Posts already scheduled with this key will not be published: Social sends them itself, at their time." : `Posts already scheduled stay in ${name} and will still be published. Cancel them first if you do not want them.`)
+        service.can.includes("publish") && (service.handsOver ? `Posts ${name} already has will still be published. Cancel them first if you do not want them. The others will not be: Social gives them later, with this key.` : service.holds ? "Posts already scheduled with this key will not be published: Social sends them itself, at their time." : `Posts already scheduled stay in ${name} and will still be published. Cancel them first if you do not want them.`)
       ].filter(Boolean).join(" ") }),
-      left.map((item) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "panel-body note", children: item.lost ? `${plural(item.count, "scheduled post")} of this project will not be published: the key was deleted. Schedule ${item.count > 1 ? "them" : "it"} again once ${name} is connected.` : `${plural(item.count, "scheduled post")} of this project ${item.count > 1 ? "stay" : "stays"} with ${item.name} and will still be published from there.` }, item.id)),
+      left.map((item) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "panel-body note", children: item.lost ? `${plural(item.count, "scheduled post")} of this project will not be published: the key was deleted. Schedule ${item.count > 1 ? "them" : "it"} again once ${name} is connected.` : `${plural(item.count, "scheduled post")} of this project ${item.count > 1 ? "stay" : "stays"} with ${service.handsOver ? name : item.name} and will still be published from there.` }, `${item.id}${item.lost ? " lost" : ""}`)),
       making && form === "" && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(AgentKeyState, { name, agent }),
       (form === FORMS.add || form === FORMS.replace) && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(KeyForm, { service, replace: form === FORMS.replace, first, busy: busy === "save", error, onSave: saveKey, onCancel: mode ? () => go("") : null }, form),
       form === FORMS.name && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(NameForm, { connection, busy: busy === "save", error, onSave: (next3) => run("save", () => noyau.patch(`/connections/${connection.id}`, { name: next3, project })), onCancel: () => go("") }),
@@ -17348,6 +17348,7 @@ Rules:
     const offered = NETWORK_IDS.filter((network) => form.tags.includes(network) || start.current.tags.includes(network) || (!listed.length || others) && untagged.includes(network));
     const more = listed.length > 0 && !others && untagged.some((network) => !offered.includes(network));
     const late = [...new Set(listed.filter((account) => account.late && form.chosen.includes(account.id)).map(({ label }) => label))];
+    const timeNotes = [late.length > 0 && `On ${names.format(late)} it goes out up to 15 minutes after this time, while Noyau is running.`, ...new Set(listed.filter(({ id: id2, timeNote }) => timeNote && form.chosen.includes(id2)).map(({ timeNote }) => timeNote))].filter(Boolean);
     const filesNote = listed.find((account) => account.filesNote && form.chosen.includes(account.id))?.filesNote || "";
     const has = (network) => networks.some(([item]) => item === network);
     const dirty = uploading || JSON.stringify(form) !== JSON.stringify(start.current);
@@ -17443,6 +17444,8 @@ Rules:
           post.service || "The service",
           " has not confirmed this post yet. It may already be scheduled."
         ] }),
+        post?.note && !failure && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Banner, { tone: "warning", children: post.note }),
+        post?.isThere !== null && post?.isThere !== void 0 && !post.note && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("p", { className: "note", children: post.isThere ? `${post.service} has this post and will publish it, even when this computer is off.` : `${post.service} does not have this post yet. Until then, Noyau must be running for it to go out.` }),
         /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("div", { className: "field", role: "group", "aria-label": listed.length ? "Accounts" : "Networks", children: [
           /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { className: "field-label", children: listed.length ? "Accounts" : "Networks" }),
           /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("div", { className: "choices", children: [
@@ -17484,7 +17487,7 @@ Rules:
           ] }),
           errorAt("consent") && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("p", { className: "field-error", children: errorAt("consent") })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(DateTime, { date: form.date, time: form.time, error: errorAt("at"), note: late.length ? `On ${names.format(late)} it goes out up to 15 minutes after this time, while Noyau is running.` : "", onChange: set })
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(DateTime, { date: form.date, time: form.time, error: errorAt("at"), note: timeNotes.join(" "), onChange: set })
       ] }),
       choosing && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(ProjectFiles, { project, onClose: () => setChoosing(false), onChoose: (item) => {
         setForm((before) => ({ ...before, media: [...before.media, item] }));

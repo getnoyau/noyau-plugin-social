@@ -71,6 +71,7 @@ function Editor({ project, accounts, connected, uploads, post, copy, day, onSave
   const offered = NETWORK_IDS.filter((network) => form.tags.includes(network) || start.current.tags.includes(network) || ((!listed.length || others) && untagged.includes(network)));
   const more = listed.length > 0 && !others && untagged.some((network) => !offered.includes(network));
   const late = [...new Set(listed.filter((account) => account.late && form.chosen.includes(account.id)).map(({ label }) => label))];
+  const timeNotes = [late.length > 0 && `On ${names.format(late)} it goes out up to 15 minutes after this time, while Noyau is running.`, ...new Set(listed.filter(({ id, timeNote }) => timeNote && form.chosen.includes(id)).map(({ timeNote }) => timeNote))].filter(Boolean);
   const filesNote = listed.find((account) => account.filesNote && form.chosen.includes(account.id))?.filesNote || "";
   const has = (network) => networks.some(([item]) => item === network);
   const dirty = uploading || JSON.stringify(form) !== JSON.stringify(start.current);
@@ -134,6 +135,8 @@ function Editor({ project, accounts, connected, uploads, post, copy, day, onSave
       {general && <Banner>{general}</Banner>}
       {issues.length > 0 && <Banner><strong>{planned ? "Not changed." : "Saved as a draft, not scheduled."}</strong>{issues.map(({ label, message }, index) => <span key={index}>{label ? `${label}: ` : ""}{message}</span>)}</Banner>}
       {post?.unsure && !failure && <Banner tone="warning">{post.service || "The service"} has not confirmed this post yet. It may already be scheduled.</Banner>}
+      {post?.note && !failure && <Banner tone="warning">{post.note}</Banner>}
+      {post?.isThere !== null && post?.isThere !== undefined && !post.note && <p className="note">{post.isThere ? `${post.service} has this post and will publish it, even when this computer is off.` : `${post.service} does not have this post yet. Until then, Noyau must be running for it to go out.`}</p>}
       <div className="field" role="group" aria-label={listed.length ? "Accounts" : "Networks"}>
         <span className="field-label">{listed.length ? "Accounts" : "Networks"}</span>
         <div className="choices">{listed.map((account) => <button key={account.id} type="button" className="chip chip--network" data-network={account.network} aria-pressed={form.chosen.includes(account.id)} aria-label={`${at(account.handle)} on ${account.label}`} onClick={() => toggle(account)}><NetworkMark network={account.network} />{at(account.handle)}</button>)}
@@ -156,7 +159,7 @@ function Editor({ project, accounts, connected, uploads, post, copy, day, onSave
         {form.options.tiktok !== "inbox" && <label className="check"><input type="checkbox" checked={form.consent} onChange={(event) => set({ consent: event.target.checked })} /><span>I have checked this post and agree to publish it on TikTok</span></label>}
         {errorAt("consent") && <p className="field-error">{errorAt("consent")}</p>}
       </div>}
-      <DateTime date={form.date} time={form.time} error={errorAt("at")} note={late.length ? `On ${names.format(late)} it goes out up to 15 minutes after this time, while Noyau is running.` : ""} onChange={set} />
+      <DateTime date={form.date} time={form.time} error={errorAt("at")} note={timeNotes.join(" ")} onChange={set} />
     </div>
     {choosing && <ProjectFiles project={project} onClose={() => setChoosing(false)} onChoose={(item) => { setForm((before) => ({ ...before, media: [...before.media, item] })); setFailure(null); setIssues([]); setChoosing(false); }} />}
     <footer className="dialog-foot">
