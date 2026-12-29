@@ -80,7 +80,7 @@ for (const service of ["instagram", "facebook", "youtube", "x", "twitterapis"]) 
     await connect(service);
     const { status } = await row();
     assert.equal(status.ok, false);
-    assert.match(status.note || status.error, { instagram: /belongs to another account/, facebook: /does not manage this Page/, youtube: /does not know this channel/ }[service] || /does not know this account/);
+    assert.match(status.note || status.error, { instagram: /is not for this account/, facebook: /does not manage this Page/, youtube: /does not know this channel/ }[service] || /does not know this account/);
   });
 
   test(`${name}: when it fails the last figures stay`, async () => {
@@ -131,6 +131,88 @@ test("Instagram: the token is renewed before its end, once, and an ended one is 
   state.instagramToken = "replaced-elsewhere";
   await later(60);
   assert.match((await row()).status.error, /it expired, was revoked or is incomplete/);
+});
+
+const unifiedKey = KEYS["instagram-unified"];
+const askedOf = (state, host) => state.asked.filter((line) => line.startsWith(`${host} `));
+
+test("Instagram, Unified Login: every account of the token, each with its own figures, and only on its own host", async () => {
+  const beacon = { id: "178400002", username: "beacon.app" };
+  const { app, state, call, connect, add, history, later, row } = bench({ unified: { accounts: [{ id: "178400001", username: "atlas.app" }, beacon] } });
+  await add("instagram");
+  await add("instagram", "beacon.app");
+  const reply = await connect("instagram", unifiedKey);
+  assert.equal(reply.services.find(({ id }) => id === "instagram").connected, true);
+  const { accounts } = await call("GET", "/accounts", { query: { project } });
+  assert.deepEqual(accounts.map(({ handle, links, status }) => [handle, links.instagram, status.ok, status.source, status.partial]), [["atlas.app", "178400001", true, "instagram", undefined], ["beacon.app", beacon.id, true, "instagram", undefined]]);
+  const { at: _at, ...values } = history()[today].instagram;
+  assert.deepEqual(values, { followers: 5200, posts: 41, views: 1000, reach: 800, likes: 60, comments: 10, shares: 5, saves: 5 });
+  assert.equal(Object.keys(history()).length, 30);
+  await later(40);
+  assert.equal((await row()).status.ok, true);
+  assert.deepEqual(askedOf(state, "instagram"), [], "the token never goes to the host of the other login, not even to be renewed");
+  assert.ok(askedOf(state, "facebook").every((line) => !/ \/v[\d.]+\/me(?:\?|\/insights)/.test(line)), "/me is not an Instagram account");
+  assert.ok(!JSON.stringify([reply, accounts, app.storage(), state.asked]).includes(unifiedKey), "the key stays sealed");
+});
+
+test("Instagram: a new kind of token takes the place of the old one and keeps the link and the figures", async () => {
+  const { state, connect, add, row, card, history, later } = bench();
+  await add("instagram");
+  await connect("instagram");
+  const before = await row();
+  const days = Object.keys(history()).length;
+  state.asked.length = 0;
+  await connect("instagram", unifiedKey);
+  await later(1);
+  const after = await row();
+  assert.deepEqual([after.id, after.links, after.status.ok], [before.id, before.links, true]);
+  assert.equal(Object.keys(history()).length, days + 1);
+  assert.equal((await card()).followers, 5200);
+  assert.deepEqual(askedOf(state, "instagram"), []);
+});
+
+test("Instagram, Unified Login: a missing right, no account and a token of Facebook each say what to do", async () => {
+  for (const [given, key, expected] of [
+    [{ unified: { lacks: "instagram_basic" } }, unifiedKey, /needs instagram_basic and instagram_manage_insights/],
+    [{ unified: { lacks: "instagram_manage_insights" } }, unifiedKey, /needs instagram_basic and instagram_manage_insights/],
+    [{ unified: { accounts: [] } }, unifiedKey, /gives no Instagram account/],
+    [{}, KEYS["facebook-page"], /gives no Instagram account.*Facebook Page does not work here/],
+    [{}, "EAAwrongtoken0001", /^Instagram refused the access token/],
+  ]) {
+    const { call, connect, state } = bench(given);
+    const refused = await connect("instagram", key);
+    assert.equal(refused.status, 422);
+    assert.match(refused.error, expected);
+    assert.ok(!JSON.stringify(refused).includes("private words"));
+    assert.equal((await call("GET", "/connections")).services.find(({ id }) => id === "instagram").connected, false);
+    assert.deepEqual(askedOf(state, "instagram"), []);
+  }
+});
+
+test("Instagram, Unified Login: a limit when connecting does not refuse the token; an ended one is said", async () => {
+  const { state, connect, add, row, later } = bench();
+  await add("instagram");
+  state.missingMetric = "views";
+  assert.equal((await connect("instagram", unifiedKey)).services.find(({ id }) => id === "instagram").connected, true);
+  assert.deepEqual([(await row()).status.ok, (await row()).status.partial], [true, true]);
+  state.unifiedEnded = true;
+  await later(1);
+  assert.match((await row()).status.error, /it expired, was revoked or is incomplete/);
+});
+
+test("Instagram, Unified Login: a right that one account lacks later is said on it, with its followers, and leaves the others alone", async () => {
+  const atlas = { id: "178400001", username: "atlas.app" };
+  const { state, call, connect, add, history, later } = bench({ unified: { accounts: [atlas, { id: "178400002", username: "beacon.app" }] } });
+  await add("instagram");
+  await add("instagram", "beacon.app");
+  await connect("instagram", unifiedKey);
+  atlas.lacks = true;
+  await later(1);
+  const [first, second] = (await call("GET", "/accounts", { query: { project } })).accounts;
+  assert.match(first.status.error, /lacks a permission: it needs instagram_basic and instagram_manage_insights/);
+  assert.equal(second.status.ok, true);
+  assert.deepEqual([history()[addDays(today, 1)].instagram.followers, history()[addDays(today, 1)].instagram.views], [5200, undefined]);
+  assert.equal(state.asked.some((line) => line.startsWith("instagram ")), false);
 });
 
 test("Facebook: the token of a person or of a Page; plays that cannot be read keep the rest; a reel counts once", async () => {

@@ -50,6 +50,19 @@ for (const look of LOOKS) {
     await clean(view, `services-choice-${look.name}`);
     await context.close();
   });
+
+  test(`Instagram names the rights of its two kinds of token, and says when a token is not one of them, ${look.name}`, async () => {
+    const context = await social.open(look);
+    const view = await social.openTab(context, "Connections");
+    const instagram = part(view.frame, "Instagram");
+    await instagram.getByRole("button", { name: "Connect", exact: true }).click();
+    for (const right of ["instagram_basic and instagram_manage_insights", "instagram_business_basic and instagram_business_manage_insights", "Social never uses it"]) await expect(instagram).toContainText(right);
+    await instagram.getByLabel("Access token").fill(KEYS["facebook-page"]);
+    await instagram.getByRole("button", { name: "Connect Instagram" }).click();
+    await expect(instagram.getByText("This token gives no Instagram account.")).toBeVisible();
+    await clean(view, `services-instagram-token-${look.name}`);
+    await context.close();
+  });
 }
 
 test("a refused key is said; good ones link the accounts and give their figures", async () => {
@@ -91,3 +104,23 @@ for (const look of LOOKS) {
     await context.close();
   });
 }
+
+test("a token of Unified Login takes the place of the Instagram one: same account, same figures", async () => {
+  const context = await social.open();
+  const connections = await social.openTab(context, "Connections");
+  const instagram = part(connections.frame, "Instagram");
+  await instagram.getByRole("button", { name: "Replace key" }).click();
+  const form = instagram.getByRole("form", { name: "Instagram connection" });
+  await form.getByLabel("Access token").fill(KEYS["instagram-unified"]);
+  await form.getByRole("button", { name: "Replace key" }).click();
+  await expect(form).toHaveCount(0);
+  await expect(instagram.getByRole("list", { name: "Accounts in Instagram" })).toContainText("@atlas.app");
+  await expect(instagram.getByRole("list", { name: "Accounts in Instagram" })).toContainText("In this project");
+  expect(await connections.document.evaluate(() => document.documentElement.outerHTML)).not.toContain(KEYS["instagram-unified"]);
+  const accounts = await social.openTab(context, "Accounts");
+  await expect(row(accounts.frame, "Instagram · Official API")).toContainText("@atlas.app", { timeout: 20_000 });
+  const overview = await social.openTab(context, "Overview");
+  await expect(overview.frame.locator('article[data-network="instagram"]')).toContainText("5,200", { timeout: 20_000 });
+  expect([...connections.errors, ...accounts.errors, ...overview.errors]).toEqual([]);
+  await context.close();
+});

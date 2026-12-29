@@ -1,6 +1,6 @@
 // The read-only services and LinkedIn, as their documentation describes them, with made-up accounts. Used by the unit and browser tests.
 export const KEYS = {
-  instagram: "IGAAfaketoken0001", "facebook-person": "EAAfakeperson0001", "facebook-page": "EAAfakepage00001",
+  instagram: "IGAAfaketoken0001", "instagram-unified": "EAAfakeunified001", "facebook-person": "EAAfakeperson0001", "facebook-page": "EAAfakepage00001",
   youtube: "AIzaFakeKey000001", x: "AAAAfakeBearer001", twitterapis: "tw-fake-key-0001", linkedin: "AQFakeLinkedIn001",
 };
 export const HOSTS = { "graph.instagram.com": "instagram", "graph.facebook.com": "facebook", "www.googleapis.com": "youtube", "api.x.com": "x", "api.twitterapis.com": "twitterapis", "api.linkedin.com": "linkedin" };
@@ -19,16 +19,36 @@ function instagram(url, token, state) {
   const path = url.pathname.replace(/^\/v[\d.]+/, "");
   if (path === "/refresh_access_token") { state.instagramToken = `${KEYS.instagram}-renewed`; return ok({ access_token: state.instagramToken, token_type: "bearer", expires_in: 5_184_000 }); }
   if (path === "/me") return ok({ user_id: "178400001", username: "atlas.app", name: "Atlas", followers_count: 5200, media_count: 41 });
-  if (path !== "/me/insights") return meta(100);
+  return path === "/me/insights" ? figures(url, state) : meta(100);
+}
+function figures(url, state) {
   const names = url.searchParams.get("metric").split(",");
   if (names.includes(state.missingMetric)) return meta(100);
   const values = { views: 1000, reach: 800, likes: 60, comments: 10, shares: 5, saves: 5 };
   return ok({ data: names.map((name) => ({ name, period: "day", total_value: { value: values[name] } })) });
 }
 
+// Unified Login: a token of the business portfolio, for the accounts it shares. `state.unified` replaces what it gives.
+function unified(url, state) {
+  const { accounts = [{ id: "178400001", username: "atlas.app" }], lacks = null } = state.unified || {};
+  const path = url.pathname.replace(/^\/v[\d.]+/, "");
+  // Not an Instagram account: the system user of the portfolio.
+  if (path === "/me") return ok({ id: "9000001" });
+  if (path === "/me/assigned_instagram_accounts") return lacks === "instagram_basic" ? meta(10, 403) : ok({ data: accounts, paging: { cursors: { before: "a", after: "b" } } });
+  const [, id, edge] = path.split("/");
+  const account = accounts.find((item) => item.id === id);
+  if (!account) return meta(100);
+  if (!edge) return ok({ ...account, name: "Atlas", followers_count: 5200, media_count: 41 });
+  if (edge !== "insights") return meta(100);
+  return lacks === "instagram_manage_insights" || account.lacks ? meta(10, 403) : figures(url, state);
+}
+
 const summary = (count) => ({ data: [], summary: { total_count: count } });
 function facebook(url, token, state) {
   const path = url.pathname.replace(/^\/v[\d.]+/, "");
+  if (token === KEYS["instagram-unified"] && !state.unifiedEnded) return unified(url, state);
+  // A token of Facebook itself has no list of Instagram accounts.
+  if (path === "/me/assigned_instagram_accounts" && [KEYS["facebook-person"], KEYS["facebook-page"]].includes(token)) return meta(100);
   const page = { id: "1001", name: "Atlas", username: "atlas.page", followers_count: 900, fan_count: 880 };
   if (path === "/me/accounts") return token === (state.facebookToken || KEYS["facebook-person"]) ? ok({ data: state.noPages ? [] : [{ ...page, access_token: KEYS["facebook-page"] }] }) : token === KEYS["facebook-page"] ? meta(100) : meta(190, 401);
   if (token !== KEYS["facebook-page"]) return meta(190, 401);

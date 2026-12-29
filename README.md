@@ -99,19 +99,34 @@ Each one takes a key you create yourself, in **Connections**. Accounts you alrea
 
 | Service | Key | What it reads |
 |---|---|---|
-| Instagram | Access token of the Instagram API with Instagram Login, for a professional account. Permissions: `instagram_business_basic`, `instagram_business_manage_insights`. | The account of the token: followers, posts, and views, reach, likes, comments, shares and saves of each of the last 30 days. |
+| Instagram | Access token for professional accounts, of one of [two kinds](#instagram-tokens). | The accounts of the token: followers, posts, and views, reach, likes, comments, shares and saves of each of the last 30 days. |
 | Facebook | Token of a Page, or of a person who manages it. Permissions: `pages_show_list`, `pages_read_engagement`, `read_insights`. | The Pages of the token: followers, plays of reels, likes, comments and shares of the last 50 posts and 50 reels. |
 | YouTube | Google Cloud API key with the YouTube Data API v3. Free, without any sign-in to YouTube. | Any channel: subscribers, videos, and views, likes and comments of the last 50 videos. |
 | X | Bearer token of the official X API. X bills each read. | Any account: followers, posts, and views, likes, comments, shares and saves of its last 20 posts. |
 | TwitterAPIs | API key of [twitterapis.com](https://twitterapis.com), which bills each read. | The same, without the number of posts. |
 
-- **Instagram tokens** last 60 days. Social renews them 10 days ahead and keeps the new one sealed. When a token has ended, the account says so.
 - **Facebook tokens** of a person last about 60 days, and Social cannot renew them: create another one when the account says so.
 - **X** reads nothing until your app has prepaid credits. The token is accepted before that, and the account says what is missing.
 - **Billed reads**: an account is read once a day at most. **Refresh**, or the same account in another project with the same key, shows the last answer for 20 hours.
 - **Figures of a day**: Facebook, YouTube, X and TwitterAPIs only give the running total of each post. Social compares two readings, so views, likes and comments start on the second day, and count on the day they were read. A post that is too old to be in the last ones read is no longer counted.
 - YouTube channels with an old `youtube.com/c/` address must be entered with their @handle. Hidden subscriber counts stay unknown.
 - When one figure cannot be read, the others are kept and the account says that some are missing.
+
+### Instagram tokens
+
+Meta has two kinds. Social recognises the one you paste, and both can be connected side by side.
+
+| | Unified Login | Instagram Login |
+|---|---|---|
+| For | Every new Meta app. The app belongs to a business portfolio. | A Meta app that already had it. New apps cannot use it. |
+| Permissions | `instagram_basic`, `instagram_manage_insights` | `instagram_business_basic`, `instagram_business_manage_insights` |
+| Accounts | Every professional account you share with the app. No Facebook Page is needed. | One professional account. |
+| Life | As chosen in the configuration of the app: without end by default. Social does not renew it. | 60 days. Social renews it 10 days ahead and keeps the new one sealed. |
+
+- **Replacing one kind by the other** keeps the account, its link and its figures.
+- **Messages**: the configuration that Meta makes for Unified Login also asks for the right to manage messages. Social never uses it. `instagram_manage_insights` is not in that configuration: add it with **Edit permissions**.
+- A missing permission, a token without any Instagram account, and a token that has ended are each said in **Connections** or on the account.
+- Unified Login follows [Meta's documentation](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-unified-login). It has not been tried on a real account yet.
 
 ## Figures from your agents
 
