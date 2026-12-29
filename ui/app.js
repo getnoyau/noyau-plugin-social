@@ -15522,9 +15522,9 @@ Rules:
       optional(service, networks) && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "panel-body note", children: optional(service, networks) }),
       form === FORMS.leave && (sharedWith.length > 0 || service.can.includes("publish")) && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "panel-body note", children: [
         sharedWith.length > 0 && `${list(sharedWith.map(({ name: other }) => other))} ${sharedWith.length > 1 ? "use" : "uses"} this connection too and will lose it.`,
-        service.can.includes("publish") && (service.holds ? "Posts already scheduled with this key will not be published: Social sends them itself, at their time." : `Posts already scheduled stay in ${name} and will still be published. Cancel them first if you do not want them.`)
+        service.can.includes("publish") && (service.handsOver ? `Posts ${name} already has will still be published. Cancel them first if you do not want them. The others will not be: Social gives them later, with this key.` : service.holds ? "Posts already scheduled with this key will not be published: Social sends them itself, at their time." : `Posts already scheduled stay in ${name} and will still be published. Cancel them first if you do not want them.`)
       ].filter(Boolean).join(" ") }),
-      left.map((item) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "panel-body note", children: item.lost ? `${plural(item.count, "scheduled post")} of this project will not be published: the key was deleted. Schedule ${item.count > 1 ? "them" : "it"} again once ${name} is connected.` : `${plural(item.count, "scheduled post")} of this project ${item.count > 1 ? "stay" : "stays"} with ${item.name} and will still be published from there.` }, item.id)),
+      left.map((item) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "panel-body note", children: item.lost ? `${plural(item.count, "scheduled post")} of this project will not be published: the key was deleted. Schedule ${item.count > 1 ? "them" : "it"} again once ${name} is connected.` : `${plural(item.count, "scheduled post")} of this project ${item.count > 1 ? "stay" : "stays"} with ${service.handsOver ? name : item.name} and will still be published from there.` }, `${item.id}${item.lost ? " lost" : ""}`)),
       making && form === "" && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(AgentKeyState, { name, agent }),
       (form === FORMS.add || form === FORMS.replace) && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(KeyForm, { service, replace: form === FORMS.replace, first, busy: busy === "save", error, onSave: saveKey, onCancel: mode ? () => go("") : null }, form),
       form === FORMS.name && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(NameForm, { connection, busy: busy === "save", error, onSave: (next3) => run("save", () => noyau.patch(`/connections/${connection.id}`, { name: next3, project })), onCancel: () => go("") }),
@@ -15541,11 +15541,12 @@ Rules:
       ] }) }),
       choices2.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("ul", { className: "rows", "aria-label": `Other ${name} connections`, children: choices2.map((item) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(ConnectionRow, { name: item.name, about: usedBy(item.projects.map(projectOf).filter(Boolean)), children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Button, { kind: connected ? "secondary" : "primary", label: `Use for this project: ${item.name}`, busy: busy === item.id, disabled: Boolean(busy), onClick: () => use(item.id), children: "Use for this project" }) }, item.id)) }),
       connected && service.byHandle && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "panel-body panel-body--first note", children: "Reads the accounts of this project by their handle. There is nothing to link." }),
+      connected && service.note && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "panel-body panel-body--first note", children: service.note }),
       accounts.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("ul", { className: "rows", "aria-label": `Accounts in ${name}`, children: accounts.map((item) => /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("li", { className: "row", children: [
         /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(NetworkIcon, { network: item.network, size: 18 }),
         /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "row-text", children: [
           /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("strong", { children: item.handle && !item.unknown ? at(item.handle.replace(/^@/, "")) : item.name }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: [item.group, item.followers !== null && `${count(item.followers)} followers`, followed(item.id) && "In this project"].filter(Boolean).join(" \xB7 ") || item.name }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: [item.group, item.followers !== null && `${count(item.followers)} followers`, item.publishes === true && "Can publish", item.publishes === false && "Figures only", followed(item.id) && "In this project"].filter(Boolean).join(" \xB7 ") || item.name }),
           item.lost && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: "row-error", children: [
             "Reconnect this account in ",
             name
@@ -15630,7 +15631,7 @@ Rules:
       const chosen = optionsOf(service).find((item) => item.id === id);
       if (chosen?.handle && !chosen.unknown && !handle.trim()) setHandle(chosen.handle);
     };
-    const choices2 = Object.entries(USES).map(([use, label]) => ({ use, label, able: usable.filter((service) => linkIn(links, service) && service.can.includes(use)) })).filter(({ able }) => able.length > 1);
+    const choices2 = Object.entries(USES).map(([use, label]) => ({ use, label, able: usable.filter((service) => linkIn(links, service) && service.can.includes(use)).sort((a, b) => use === "publish" ? Number(a.holds) - Number(b.holds) : 0) })).filter(({ able }) => able.length > 1);
     const save = async (event2) => {
       event2.preventDefault();
       setSaving(true);
@@ -17031,7 +17032,7 @@ Rules:
     ] }),
     /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Button, { kind: "ghost", icon: "trash", label: `Remove ${name}`, onClick: onRemove })
   ] });
-  function MediaFields({ project, media, sending, uploads, error, onChange, onPick, onDrop, onProject }) {
+  function MediaFields({ project, media, sending, uploads, filesNote, error, onChange, onPick, onDrop, onProject }) {
     const id = (0, import_react18.useId)();
     const input = (0, import_react18.useRef)(null);
     const thumbs = useThumbs(project, media.map(({ thumb }) => thumb));
@@ -17062,7 +17063,7 @@ Rules:
         /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Button, { icon: "folder", onClick: onProject, children: "From the project" }),
         /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Button, { kind: "ghost", icon: "link", onClick: () => onChange([...media, { type: "image", url: "" }]), children: "Add by link" })
       ] }),
-      error ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "field-error", children: error }) : !uploads ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "field-hint", children: "Connect a service to add files from this device. Files of the project can be added now." }) : media.some(({ name }) => !name) ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "field-hint", children: "Public links that start with https://. The networks download the files when the post goes out." }) : !media.length && !sending.length && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "field-hint", children: "Images up to 20 MB, videos up to 100 MB." })
+      error ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "field-error", children: error }) : filesNote ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "field-hint", children: filesNote }) : !uploads ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "field-hint", children: "Connect a service to add files from this device. Files of the project can be added now." }) : media.some(({ name }) => !name) ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "field-hint", children: "Public links that start with https://. The networks download the files when the post goes out." }) : !media.length && !sending.length && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "field-hint", children: "Images up to 20 MB, videos up to 100 MB." })
     ] });
   }
 
@@ -17346,6 +17347,9 @@ Rules:
     const untagged = NETWORK_IDS.filter((network) => !listed.some((account) => account.network === network));
     const offered = NETWORK_IDS.filter((network) => form.tags.includes(network) || start.current.tags.includes(network) || (!listed.length || others) && untagged.includes(network));
     const more = listed.length > 0 && !others && untagged.some((network) => !offered.includes(network));
+    const late = [...new Set(listed.filter((account) => account.late && form.chosen.includes(account.id)).map(({ label }) => label))];
+    const timeNotes = [late.length > 0 && `On ${names.format(late)} it goes out up to 15 minutes after this time, while Noyau is running.`, ...new Set(listed.filter(({ id: id2, timeNote }) => timeNote && form.chosen.includes(id2)).map(({ timeNote }) => timeNote))].filter(Boolean);
+    const filesNote = listed.find((account) => account.filesNote && form.chosen.includes(account.id))?.filesNote || "";
     const has = (network) => networks.some(([item]) => item === network);
     const dirty = uploading || JSON.stringify(form) !== JSON.stringify(start.current);
     const close = () => dirty && !busy ? setAsking("discard") : onClose();
@@ -17440,6 +17444,8 @@ Rules:
           post.service || "The service",
           " has not confirmed this post yet. It may already be scheduled."
         ] }),
+        post?.note && !failure && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Banner, { tone: "warning", children: post.note }),
+        post?.isThere !== null && post?.isThere !== void 0 && !post.note && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("p", { className: "note", children: post.isThere ? `${post.service} has this post and will publish it, even when this computer is off.` : `${post.service} does not have this post yet. Until then, Noyau must be running for it to go out.` }),
         /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("div", { className: "field", role: "group", "aria-label": listed.length ? "Accounts" : "Networks", children: [
           /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { className: "field-label", children: listed.length ? "Accounts" : "Networks" }),
           /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("div", { className: "choices", children: [
@@ -17460,7 +17466,7 @@ Rules:
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Field, { label: "Text", children: (props) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("textarea", { ...props, rows: 4, value: form.text, onChange: (event2) => set({ text: event2.target.value }) }) }),
         /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Counters, { networks, text: form.text, hasMedia: form.media.length > 0 || sending.length > 0 }),
-        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(MediaFields, { project, media: form.media, sending, uploads, error: errorAt("media"), onChange: (media) => set({ media }), onPick: pick, onDrop: drop, onProject: () => setChoosing(true) }),
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(MediaFields, { project, media: form.media, sending, uploads: uploads && !filesNote, filesNote, error: errorAt("media"), onChange: (media) => set({ media }), onPick: pick, onDrop: drop, onProject: () => setChoosing(true) }),
         has("youtube") && /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("div", { className: "form-pair", children: [
           /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Field, { label: "YouTube title", hint: "The first line of the text if left empty", children: (props) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("input", { ...props, type: "text", maxLength: 100, value: form.options.title, onChange: (event2) => set({ options: { ...form.options, title: event2.target.value } }) }) }),
           /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Field, { label: "YouTube visibility", children: (props) => /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("select", { ...props, value: form.options.visibility, onChange: (event2) => set({ options: { ...form.options, visibility: event2.target.value } }), children: [
@@ -17481,7 +17487,7 @@ Rules:
           ] }),
           errorAt("consent") && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("p", { className: "field-error", children: errorAt("consent") })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(DateTime, { date: form.date, time: form.time, error: errorAt("at"), note: listed.some((account) => account.late && form.chosen.includes(account.id)) ? "On LinkedIn it goes out up to 15 minutes after this time, while Noyau is running." : "", onChange: set })
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(DateTime, { date: form.date, time: form.time, error: errorAt("at"), note: timeNotes.join(" "), onChange: set })
       ] }),
       choosing && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(ProjectFiles, { project, onClose: () => setChoosing(false), onChoose: (item) => {
         setForm((before) => ({ ...before, media: [...before.media, item] }));
@@ -17566,10 +17572,10 @@ Rules:
         ] }),
         post.text && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("p", { className: "post-body", children: post.text }),
         post.agents && KINDS[post.format] && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("p", { className: "note", children: KINDS[post.format] }),
-        post.media.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("ul", { className: "files", children: post.media.map(({ url, name, type, thumb }) => /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("li", { children: [
+        post.media.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("ul", { className: "files", children: post.media.map(({ url, name, type, thumb }, index) => /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("li", { children: [
           /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Picture2, { src: thumbs.get(thumb), kind: type }),
-          /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("button", { type: "button", className: "link", onClick: () => open(url), children: name || fileName(url) })
-        ] }, url)) }),
+          url ? /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("button", { type: "button", className: "link", onClick: () => open(url), children: name || fileName(url) }) : /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { children: name })
+        ] }, index)) }),
         /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("ul", { className: "results", "aria-label": "Networks", children: post.targets.map((target, index) => /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("li", { children: [
           /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(NetworkTag, { network: target.network, children: target.label }),
           /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("span", { className: "result-text", children: [

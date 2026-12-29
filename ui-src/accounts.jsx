@@ -35,8 +35,8 @@ function AccountForm({ project, account, networks, services, agents, onSaved, on
     const chosen = optionsOf(service).find((item) => item.id === id);
     if (chosen?.handle && !chosen.unknown && !handle.trim()) setHandle(chosen.handle);
   };
-  // Asked only when two connected services can do the same work for this account.
-  const choices = Object.entries(USES).map(([use, label]) => ({ use, label, able: usable.filter((service) => linkIn(links, service) && service.can.includes(use)) })).filter(({ able }) => able.length > 1);
+  // Asked only when two connected services can do the same work for this account. The first is the one used without a choice: lib/publishing.js.
+  const choices = Object.entries(USES).map(([use, label]) => ({ use, label, able: usable.filter((service) => linkIn(links, service) && service.can.includes(use)).sort((a, b) => (use === "publish" ? Number(a.holds) - Number(b.holds) : 0)) })).filter(({ able }) => able.length > 1);
   const save = async (event) => {
     event.preventDefault();
     setSaving(true);

@@ -70,6 +70,9 @@ function Editor({ project, accounts, connected, uploads, post, copy, day, onSave
   const untagged = NETWORK_IDS.filter((network) => !listed.some((account) => account.network === network));
   const offered = NETWORK_IDS.filter((network) => form.tags.includes(network) || start.current.tags.includes(network) || ((!listed.length || others) && untagged.includes(network)));
   const more = listed.length > 0 && !others && untagged.some((network) => !offered.includes(network));
+  const late = [...new Set(listed.filter((account) => account.late && form.chosen.includes(account.id)).map(({ label }) => label))];
+  const timeNotes = [late.length > 0 && `On ${names.format(late)} it goes out up to 15 minutes after this time, while Noyau is running.`, ...new Set(listed.filter(({ id, timeNote }) => timeNote && form.chosen.includes(id)).map(({ timeNote }) => timeNote))].filter(Boolean);
+  const filesNote = listed.find((account) => account.filesNote && form.chosen.includes(account.id))?.filesNote || "";
   const has = (network) => networks.some(([item]) => item === network);
   const dirty = uploading || JSON.stringify(form) !== JSON.stringify(start.current);
   const close = () => (dirty && !busy ? setAsking("discard") : onClose());
@@ -132,6 +135,8 @@ function Editor({ project, accounts, connected, uploads, post, copy, day, onSave
       {general && <Banner>{general}</Banner>}
       {issues.length > 0 && <Banner><strong>{planned ? "Not changed." : "Saved as a draft, not scheduled."}</strong>{issues.map(({ label, message }, index) => <span key={index}>{label ? `${label}: ` : ""}{message}</span>)}</Banner>}
       {post?.unsure && !failure && <Banner tone="warning">{post.service || "The service"} has not confirmed this post yet. It may already be scheduled.</Banner>}
+      {post?.note && !failure && <Banner tone="warning">{post.note}</Banner>}
+      {post?.isThere !== null && post?.isThere !== undefined && !post.note && <p className="note">{post.isThere ? `${post.service} has this post and will publish it, even when this computer is off.` : `${post.service} does not have this post yet. Until then, Noyau must be running for it to go out.`}</p>}
       <div className="field" role="group" aria-label={listed.length ? "Accounts" : "Networks"}>
         <span className="field-label">{listed.length ? "Accounts" : "Networks"}</span>
         <div className="choices">{listed.map((account) => <button key={account.id} type="button" className="chip chip--network" data-network={account.network} aria-pressed={form.chosen.includes(account.id)} aria-label={`${at(account.handle)} on ${account.label}`} onClick={() => toggle(account)}><NetworkMark network={account.network} />{at(account.handle)}</button>)}
@@ -144,7 +149,7 @@ function Editor({ project, accounts, connected, uploads, post, copy, day, onSave
       </div>
       <Field label="Text">{(props) => <textarea {...props} rows={4} value={form.text} onChange={(event) => set({ text: event.target.value })} />}</Field>
       <Counters networks={networks} text={form.text} hasMedia={form.media.length > 0 || sending.length > 0} />
-      <MediaFields project={project} media={form.media} sending={sending} uploads={uploads} error={errorAt("media")} onChange={(media) => set({ media })} onPick={pick} onDrop={drop} onProject={() => setChoosing(true)} />
+      <MediaFields project={project} media={form.media} sending={sending} uploads={uploads && !filesNote} filesNote={filesNote} error={errorAt("media")} onChange={(media) => set({ media })} onPick={pick} onDrop={drop} onProject={() => setChoosing(true)} />
       {has("youtube") && <div className="form-pair">
         <Field label="YouTube title" hint="The first line of the text if left empty">{(props) => <input {...props} type="text" maxLength={100} value={form.options.title} onChange={(event) => set({ options: { ...form.options, title: event.target.value } })} />}</Field>
         <Field label="YouTube visibility">{(props) => <select {...props} value={form.options.visibility} onChange={(event) => set({ options: { ...form.options, visibility: event.target.value } })}><option value="public">Public</option><option value="unlisted">Unlisted</option><option value="private">Private</option></select>}</Field>
@@ -154,7 +159,7 @@ function Editor({ project, accounts, connected, uploads, post, copy, day, onSave
         {form.options.tiktok !== "inbox" && <label className="check"><input type="checkbox" checked={form.consent} onChange={(event) => set({ consent: event.target.checked })} /><span>I have checked this post and agree to publish it on TikTok</span></label>}
         {errorAt("consent") && <p className="field-error">{errorAt("consent")}</p>}
       </div>}
-      <DateTime date={form.date} time={form.time} error={errorAt("at")} note={listed.some((account) => account.late && form.chosen.includes(account.id)) ? "On LinkedIn it goes out up to 15 minutes after this time, while Noyau is running." : ""} onChange={set} />
+      <DateTime date={form.date} time={form.time} error={errorAt("at")} note={timeNotes.join(" ")} onChange={set} />
     </div>
     {choosing && <ProjectFiles project={project} onClose={() => setChoosing(false)} onChoose={(item) => { setForm((before) => ({ ...before, media: [...before.media, item] })); setFailure(null); setIssues([]); setChoosing(false); }} />}
     <footer className="dialog-foot">
@@ -201,7 +206,7 @@ function Details({ project, post, onCopy, onSaved, onClose }) {
       <p className="note">{longDay(dayKey(time))} at {timeOf(time)}</p>
       {post.text && <p className="post-body">{post.text}</p>}
       {post.agents && KINDS[post.format] && <p className="note">{KINDS[post.format]}</p>}
-      {post.media.length > 0 && <ul className="files">{post.media.map(({ url, name, type, thumb }) => <li key={url}><Picture src={thumbs.get(thumb)} kind={type} /><button type="button" className="link" onClick={() => open(url)}>{name || fileName(url)}</button></li>)}</ul>}
+      {post.media.length > 0 && <ul className="files">{post.media.map(({ url, name, type, thumb }, index) => <li key={index}><Picture src={thumbs.get(thumb)} kind={type} />{url ? <button type="button" className="link" onClick={() => open(url)}>{name || fileName(url)}</button> : <span>{name}</span>}</li>)}</ul>}
       <ul className="results" aria-label="Networks">{post.targets.map((target, index) => <li key={index}>
         <NetworkTag network={target.network}>{target.label}</NetworkTag><span className="result-text"><span>{at(target.handle)}</span>{target.status && <span className={target.status === "failed" ? "field-error" : "note"}>{RESULT[target.status] || ""}{target.error ? `: ${target.error}` : ""}</span>}</span>
         {target.url && <Button kind="ghost" onClick={() => open(target.url)}>View post</Button>}

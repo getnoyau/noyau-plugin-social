@@ -35,6 +35,7 @@
     "network:api.zernio.com",
     "network:graph.instagram.com",
     "network:graph.facebook.com",
+    "network:rupload.facebook.com",
     "network:www.googleapis.com",
     "network:api.x.com",
     "network:api.twitterapis.com",

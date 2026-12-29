@@ -14,7 +14,7 @@ Only the posts you schedule yourself are published. The plugin never likes, repl
 - **Brand**: the art direction of the project: colours with their contrast ratios, fonts, logos and avatars, tone, writing rules and examples of posts to write or to avoid. The first opening fills it from the project's folder, its [brand documents](#brand-documents) first; you change everything afterwards. Its second view is the project's [design bible](#design-bible).
 - **Audit**: your last 20 posts ranked by engagement, reach or time, the formats, times and hashtags that work, and at least 3 recommendations written by the AI of your Noyau account every week. Each one shows the figures behind it.
 - **Trends**: with nothing to set up, **Analyze trends** finds what works now on each network the project posts on: formats of the whole network (an animation style, a meme template, a sound, a hook) and what works in its niche, each with why, dated sources and one post idea that **Add to calendar** turns into a draft. It runs again every week unless switched off. Below, optional topics to follow: subjects and ways of posting, hashtags and sounds of the project's niche, read every day. The topics come from the [brand documents](#niche) or from you: up to 6, with up to 10 competitors or media to follow. Each trend shows its date and links to the posts it comes from.
-- **Connections**: the services that read figures and publish: [Zernio](https://zernio.com) for every network, [Buffer](#buffer) to publish and read the results of its posts, [LinkedIn](#linkedin) to publish on your own profile, and [official read-only sources](#read-only-services) for Instagram, Facebook, YouTube and X. Each project has [its own keys, or shares those of another](#connections-per-project). [Others can be added](#add-a-service).
+- **Connections**: the services that read figures and publish: [Zernio](https://zernio.com) for every network, [Buffer](#buffer) to publish and read the results of its posts, [LinkedIn](#linkedin) to publish on your own profile, [Instagram](#instagram) to read your figures and publish on your own account, [Facebook](#facebook) for your Pages, and [official read-only sources](#read-only-services) for YouTube and X. Each project has [its own keys, or shares those of another](#connections-per-project). [Others can be added](#add-a-service).
 
 ## Install
 
@@ -94,9 +94,42 @@ Social publishes on LinkedIn with a token of your own LinkedIn app. The token ge
 - **Figures**: none. LinkedIn gives them only after a review. Connect Zernio, or let your agents write them.
 - A token lasts about 60 days and Social cannot renew it. Create another one and choose **Replace key**.
 
+## Instagram
+
+Social publishes on your own professional account with a token of your own Meta app, without another service. The same token reads the figures. Without the right to publish, it reads them only, and **Connections** says **Figures only**.
+
+| | Unified Login | Instagram Login |
+|---|---|---|
+| Permission to add | `instagram_content_publish` | `instagram_business_content_publish` |
+| Photo | JPEG, at a public address | JPEG, at a public address |
+| Reel | From the project's files, or at a public address | At a public address |
+| Carousel of 2 to 20 | Photos at a public address, videos as above | Photos and videos at a public address |
+
+- **Files**: Meta only takes a photo from a public address: add it by link. With Zernio connected, a file from your device or the project is stored there first. A video from the project's files is sent to Instagram itself: 100 MB at most, MP4 or MOV, 3 seconds to 15 minutes.
+- **A video from your device** must be in the project's files first: Instagram takes a video together with its text, so Social sends both close to the time of the post.
+- **Time**: Social prepares the post up to 20 minutes ahead and publishes it up to 15 minutes after its time, while Noyau is running. After 6 hours it is too late: the post is not sent and Noyau tells you.
+- **Once only**: when Instagram does not confirm a post, Social reads whether it arrived and never sends it again.
+- **Limit**: Social reads Instagram's own limit of posts in 24 hours before each post. When it is reached, the post waits.
+- **Development mode**: while your Meta app is in this mode, only people with a role on it see the posts.
+- **With Zernio or Buffer** too, they keep publishing for the account. Choose Instagram in **Accounts › Edit** to publish with your own key.
+- It follows [Meta's documentation](https://developers.facebook.com/documentation/instagram-platform/content-publishing). It has not been tried on a real account yet.
+
+## Facebook
+
+Social publishes on the Pages you manage with a token of your own Meta app, without another service. Add the permission `pages_manage_posts` to the ones that read the figures. Your role on the Page must allow you to create content. Without this right, Social reads the figures only.
+
+- **Posts**: a text, a link (the first one of the text gets its preview), up to 10 photos, or one reel.
+- **Files**: from the project's files or a public address. JPEG or PNG photos of 4 MB at most. A video is published as a reel: vertical MP4 or MOV, 3 to 90 seconds, 100 MB at most.
+- **Time**: Facebook receives the post in advance and publishes it itself, even when this computer is off. It takes posts 29 days ahead: a later one is given to it then, while Noyau is running. A post less than about 10 minutes away is sent by Social itself, up to 15 minutes after its time.
+- **Change, move, cancel**: Social deletes the post Facebook has, then gives it the new one. When Facebook does not confirm the deletion, nothing changes.
+- **Once only**: when an answer is lost, Social looks for the post on the Page before anything else, and never publishes it twice. If it cannot tell, it asks you to look at the Page.
+- **Disconnecting**: the posts Facebook already has are still published. The others are not.
+- **Development mode**: while your Meta app is in this mode, only people with a role on it see the posts.
+- It follows [Meta's documentation](https://developers.facebook.com/documentation/pages-api/posts). It has not been tried on a real Page yet.
+
 ## Read-only services
 
-Each one takes a key you create yourself, in **Connections**. Accounts you already follow are then linked by themselves. None of them can publish.
+Each one takes a key you create yourself, in **Connections**. Accounts you already follow are then linked by themselves. None of them can publish, except [Instagram](#instagram) and [Facebook](#facebook) with a key that has that right.
 
 | Service | Key | What it reads |
 |---|---|---|
@@ -333,6 +366,7 @@ Instagram, TikTok, X and YouTube do not let their public pages be read, so a com
 | `web:read` | Read public profile pages, and the public posts of the trends. |
 | `network:api.zernio.com` | Read your figures from Zernio, and send it the posts you schedule. |
 | `network:graph.instagram.com`, `network:graph.facebook.com`, `network:www.googleapis.com`, `network:api.x.com`, `network:api.twitterapis.com` | Read your figures from the read-only services you connect. Nothing is sent there before. |
+| `network:graph.facebook.com`, `network:graph.instagram.com`, `network:rupload.facebook.com` | Send the posts you schedule on Instagram and Facebook, and their files. Nothing is sent there before you connect a key that can publish. |
 | `network:api.buffer.com`, `network:uploads.buffer.com` | Send the posts you schedule and their files to Buffer, and read their results. Nothing is sent there before you connect it. |
 | `network:api.linkedin.com`, `network:www.linkedin.com` | Send the posts you schedule on LinkedIn, and their files. Nothing is sent there before you connect it. |
 | `network:media.zernio.com`, `network:*.r2.cloudflarestorage.com` | Send files to Zernio and show them. |
@@ -360,6 +394,8 @@ Other fields of a service:
 - `paid: true`, with `byHandle`: it bills each read. An account is asked once a day at most.
 - `missing`: what to say of an account of its networks that it does not have.
 - `holds: true`: it cannot plan a post. `lib/outbox.js` keeps the posts and sends them at their time.
+- `handsOver: true`, with `holds`: it plans posts itself once they are close enough. `lib/outbox.js` gives them to it (`there`). `timeNote` says it in the editor.
+- `asksRight: true`: a key may read without being allowed to publish. `accounts()` then gives `publishes` for each one, `true`, `false` or `null` when it is not known (`lib/providers/publish-right.js`). `publishNote` and `publishHint` are what the page says in the first two cases.
 - `creates: true`: Noyau has an agent that knows how to create its key. Also `create` in `noyau-plugin.json`.
 - `followers: false`: it has figures but never the number of followers. Those then come from the public page or the agents' file.
 - `renew(ctx, key, now)` → `{ key, expiresAt }`: a key with an end date, renewed 10 days ahead.
@@ -370,6 +406,7 @@ A planned post comes back as `{ remoteId, ownId, status, text, at, media, result
 
 A service that publishes may also have:
 
+- `takesFile({ type, file })` → `true` when it sends a file of the project itself, near the time of the post. The post then keeps the name of the file instead of an address, and `project` comes with it.
 - `several(remoteIds)` → a `Map` of planned posts by `remoteId`, `null` for a deleted one: `one` for many posts in one request.
 - `parts(remoteId)`: the ids of the service's own posts, when one post of the calendar is several there. `own`, given to `list`, holds the `remoteId` of every post of the calendar, to put them together.
 

@@ -40,7 +40,7 @@ const Row = ({ label, src, kind, name, note, error, progress, onRemove }) => <di
   <Button kind="ghost" icon="trash" label={`Remove ${name}`} onClick={onRemove} />
 </div>;
 
-export function MediaFields({ project, media, sending, uploads, error, onChange, onPick, onDrop, onProject }) {
+export function MediaFields({ project, media, sending, uploads, filesNote, error, onChange, onPick, onDrop, onProject }) {
   const id = useId();
   const input = useRef(null);
   const thumbs = useThumbs(project, media.map(({ thumb }) => thumb));
@@ -64,6 +64,6 @@ export function MediaFields({ project, media, sending, uploads, error, onChange,
       <Button icon="folder" onClick={onProject}>From the project</Button>
       <Button kind="ghost" icon="link" onClick={() => onChange([...media, { type: "image", url: "" }])}>Add by link</Button>
     </div>
-    {error ? <p className="field-error">{error}</p> : !uploads ? <p className="field-hint">Connect a service to add files from this device. Files of the project can be added now.</p> : media.some(({ name }) => !name) ? <p className="field-hint">Public links that start with https://. The networks download the files when the post goes out.</p> : !media.length && !sending.length && <p className="field-hint">Images up to 20 MB, videos up to 100 MB.</p>}
+    {error ? <p className="field-error">{error}</p> : filesNote ? <p className="field-hint">{filesNote}</p> : !uploads ? <p className="field-hint">Connect a service to add files from this device. Files of the project can be added now.</p> : media.some(({ name }) => !name) ? <p className="field-hint">Public links that start with https://. The networks download the files when the post goes out.</p> : !media.length && !sending.length && <p className="field-hint">Images up to 20 MB, videos up to 100 MB.</p>}
   </div>;
 }
