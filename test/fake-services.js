@@ -91,6 +91,7 @@ function unified(url, state, options) {
 
 // Publishing on the Page. `state.pagePosts`: its posts, planned or out. `state.reels`: its videos. `state.photos`: the ones waiting for a post.
 // `state.clock`: what time it is for Facebook. `state.feedAnswer`: the answer instead of a post. `state.feedLost`: the post is made, then the answer is lost.
+// `state.reelWorking`: the videos are being processed. `state.finishMissed`: the last request of a reel never arrives. `state.finishRefused`: it is refused. `state.manyPlanned`: the list of planned posts has a next page.
 const isOut = (state, item) => !item.scheduled_publish_time || Number(item.scheduled_publish_time) * 1000 <= (state.clock || Date.now());
 function pagePublishing(path, state, { method = "GET", body, form, headers = {} }) {
   const [, id, edge] = path.split("/");
@@ -103,13 +104,14 @@ function pagePublishing(path, state, { method = "GET", body, form, headers = {} 
   }
   if (made?.kind === "post") return ok({ id, is_published: isOut(state, made) });
   if (made) {
+    if (state.reelWorking) return ok({ id, status: { video_status: "processing", processing_phase: { status: "in_progress" }, publishing_phase: { status: "not_started" } } });
     const publish = state.reelBroken ? "error" : !made.video_state ? "draft" : isOut(state, made) ? "published" : "scheduled";
     return ok({ id, status: { video_status: state.reelBroken ? "error" : "ready", processing_phase: { status: state.reelBroken ? "error" : "completed" }, publishing_phase: { status: "completed", publish_status: publish } } });
   }
   if (/^(1001_\d+|80\d+)$/.test(id) && !edge) return meta(100, 400, 33);
   if (id !== "1001") return null;
   const line = ({ id: post, message, scheduled_publish_time: at, made: time }) => ({ id: post, message, ...(at ? { scheduled_publish_time: Number(at) } : {}), created_time: new Date(time).toISOString() });
-  if (edge === "scheduled_posts") return ok({ data: (state.pagePosts || []).filter((item) => !isOut(state, item)).map(line) });
+  if (edge === "scheduled_posts") return ok({ data: (state.pagePosts || []).filter((item) => !isOut(state, item)).map(line).filter(() => !state.manyPlanned), ...(state.manyPlanned ? { paging: { next: "https://graph.facebook.com/next" } } : {}) });
   if (edge === "published_posts" && state.pagePosts) return ok({ data: state.pagePosts.filter((item) => isOut(state, item)).map(line) });
   if (method !== "POST" || !["feed", "photos", "video_reels"].includes(edge)) return null;
   if (state.publishes !== true) return meta(200, 403);
@@ -119,7 +121,8 @@ function pagePublishing(path, state, { method = "GET", body, form, headers = {} 
   if (edge === "video_reels") {
     if (sent.upload_phase === "start") { (state.reels ||= []).push({ id: String(8000 + (state.reelCount = (state.reelCount || 0) + 1)), kind: "reel", made: Date.now() }); return ok({ video_id: state.reels.at(-1).id, upload_url: "https://rupload.facebook.com/video-upload/x" }); }
     const reel = state.reels.find((item) => item.id === sent.video_id);
-    if (!reel?.file) return meta(100);
+    if (!reel?.file || state.finishRefused) return meta(100);
+    if (state.finishMissed) return { status: 503, body: {} };
     Object.assign(reel, sent);
     return state.feedLost ? { status: 503, body: {} } : ok({ success: true });
   }

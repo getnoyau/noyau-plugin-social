@@ -290,3 +290,131 @@ test("neither a token nor Facebook's own words leave the server", async () => {
   assert.match((await get(id)).targets[0].error, /Facebook refused this post/);
   assert.ok(!JSON.stringify([await get(id), notices, await service(), app.storage()]).match(/private words|EAAfake/));
 });
+
+// A reel whose last answer was lost, while Facebook still prepares the video.
+const lostReel = async (change = {}, more = {}) => {
+  const made = await bench({ state: { feedLost: true, reelWorking: true, ...more } });
+  const { id } = await made.plan({ media: [REEL], ...change });
+  Object.assign(made.state, { feedLost: false, finishMissed: false });
+  assert.equal(made.reels().length, 1);
+  return { ...made, id, starts: () => made.state.reelCount };
+};
+
+test("a reel whose answer is lost and that Facebook still prepares: never sent a second time by the next checks", async () => {
+  const { state, later, sync, get, id, starts } = await lostReel();
+  for (const minutes of [15, 30, 60]) await later(minutes * MINUTE);
+  await sync();
+  assert.deepEqual([starts(), (await get(id)).isThere], [1, false]);
+  state.reelWorking = false;
+  await later(75 * MINUTE);
+  await sync();
+  assert.deepEqual([starts(), (await get(id)).isThere], [1, true]);
+  await later(DUE);
+  assert.deepEqual([starts(), (await get(id)).status], [1, "published"]);
+});
+
+test("the same reel when its time comes: waited for, then published, or its owner is told to look", async () => {
+  const out = await lostReel();
+  await out.later(DUE);
+  await out.later(DUE + 15 * MINUTE);
+  assert.deepEqual([out.starts(), (await out.get(out.id)).status], [1, "scheduled"]);
+  out.state.reelWorking = false;
+  await out.later(DUE + 30 * MINUTE);
+  assert.deepEqual([out.starts(), (await out.get(out.id)).status], [1, "published"]);
+
+  const silent = await lostReel();
+  for (const minutes of [0, 30, 75, 90]) await silent.later(DUE + minutes * MINUTE);
+  assert.deepEqual([silent.starts(), silent.notices.length], [1, 1]);
+  assert.match((await silent.get(silent.id)).targets[0].error, /did not confirm this post\. Look at the account/);
+});
+
+test("the same reel cancelled or changed: the first video is deleted, or nothing changes", async () => {
+  const { state, call, id, reels, get, all, starts } = await lostReel();
+  const [{ id: first }] = reels();
+  state.deleteAnswer = metaError(100, 400);
+  assert.match((await call("POST", `/posts/${id}/cancel`, { body: { project } })).error, /unchanged there/);
+  assert.deepEqual([(await get(id)).status, reels().length], ["scheduled", 1]);
+  state.deleteAnswer = null;
+  await call("PATCH", `/posts/${id}`, { body: { project, text: "Better", media: [REEL], accounts: all, at: at(3 * HOUR) } });
+  assert.deepEqual([state.deleted, reels().map(({ description }) => description), starts()], [[first], ["Better"], 2]);
+  state.reelWorking = false;
+  assert.equal((await call("POST", `/posts/${id}/cancel`, { body: { project } })).post.status, "cancelled");
+  assert.equal(reels().length, 0);
+});
+
+test("a reel sent at its time whose answer is lost: its video is followed, never sent again", async () => {
+  const { state, later, get, starts, id } = await (async () => {
+    const made = await bench({ state: { feedLost: true, reelWorking: true } });
+    const post = await made.plan({ media: [REEL], at: at(8 * MINUTE) });
+    await made.later(9 * MINUTE);
+    return { ...made, id: post.id, starts: () => made.state.reelCount };
+  })();
+  await later(24 * MINUTE);
+  assert.deepEqual([starts(), (await get(id)).status], [1, "scheduled"]);
+  state.reelWorking = false;
+  await later(39 * MINUTE);
+  assert.deepEqual([starts(), (await get(id)).status], [1, "published"]);
+});
+
+test("the last request of a reel never arrived: its video is deleted, and another is sent only once it is gone", async (t) => {
+  const { state, later, get, sync, reels, starts, id } = await lostReel({ at: at(6 * HOUR) }, { feedLost: false, reelWorking: false, finishMissed: true });
+  const [{ id: first }] = reels();
+  await later(15 * MINUTE);
+  assert.deepEqual([starts(), state.deleted], [1, undefined]);
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() + 45 * MINUTE });
+  state.deleteAnswer = { status: 503, body: {} };
+  await later(0);
+  assert.equal(starts(), 1, "not deleted: no second video");
+  state.deleteAnswer = null;
+  await later(0);
+  assert.deepEqual([starts(), state.deleted], [1, [first]]);
+  await later(0);
+  await sync();
+  assert.deepEqual([starts(), reels().length, (await get(id)).isThere], [2, 1, true]);
+});
+
+test("Facebook refused the last request of a reel: said, and tried once more at its time", async () => {
+  const { state, plan, later, get, sync } = await bench({ state: { finishRefused: true } });
+  const { id } = await plan({ media: [REEL] });
+  await sync();
+  assert.match((await get(id)).note, /did not take this post in advance/);
+  state.finishRefused = false;
+  await later(DUE);
+  await later(DUE + 15 * MINUTE);
+  assert.deepEqual([state.reelCount, (await get(id)).status], [2, "published"]);
+});
+
+test("the answer is lost, then Noyau is off for more than 6 hours: looked for, and never called unpublished", async () => {
+  const found = await bench({ state: { feedLost: true } });
+  const first = await found.plan();
+  found.state.feedLost = false;
+  await found.later(DAY);
+  assert.deepEqual([found.posts().length, (await found.get(first.id)).status], [1, "published"]);
+
+  const lost = await bench({ state: { feedLost: true } });
+  const second = await lost.plan();
+  lost.state.feedLost = false;
+  lost.state.pagePosts.length = 0;
+  await lost.later(DAY);
+  assert.equal(lost.posts().length, 0, "too late to send it");
+  assert.match((await lost.get(second.id)).targets[0].error, /did not confirm this post\. Look at the account/);
+});
+
+test("the answer is lost, then the key loses its access: its owner is told to look, not that it failed", async () => {
+  const { state, plan, later, get } = await bench({ state: { feedLost: true } });
+  const { id } = await plan();
+  state.feedLost = false;
+  state.facebookToken = "another";
+  await later(DUE);
+  assert.match((await get(id)).targets[0].error, /did not confirm this post\. Look at the account/);
+});
+
+test("too many planned posts to find a lost one: not taken for missing", async () => {
+  const { state, plan, later, call, posts } = await bench({ state: { feedLost: true, manyPlanned: true } });
+  const { id } = await plan();
+  state.feedLost = false;
+  await later(15 * MINUTE);
+  assert.equal(posts().length, 1);
+  assert.match((await call("POST", `/posts/${id}/cancel`, { body: { project } })).error, /too many planned posts/);
+  assert.equal(posts().length, 1);
+});
