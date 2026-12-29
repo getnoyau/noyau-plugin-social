@@ -70,6 +70,7 @@ function Editor({ project, accounts, connected, uploads, post, copy, day, onSave
   const untagged = NETWORK_IDS.filter((network) => !listed.some((account) => account.network === network));
   const offered = NETWORK_IDS.filter((network) => form.tags.includes(network) || start.current.tags.includes(network) || ((!listed.length || others) && untagged.includes(network)));
   const more = listed.length > 0 && !others && untagged.some((network) => !offered.includes(network));
+  const late = [...new Set(listed.filter((account) => account.late && form.chosen.includes(account.id)).map(({ label }) => label))];
   const has = (network) => networks.some(([item]) => item === network);
   const dirty = uploading || JSON.stringify(form) !== JSON.stringify(start.current);
   const close = () => (dirty && !busy ? setAsking("discard") : onClose());
@@ -154,7 +155,7 @@ function Editor({ project, accounts, connected, uploads, post, copy, day, onSave
         {form.options.tiktok !== "inbox" && <label className="check"><input type="checkbox" checked={form.consent} onChange={(event) => set({ consent: event.target.checked })} /><span>I have checked this post and agree to publish it on TikTok</span></label>}
         {errorAt("consent") && <p className="field-error">{errorAt("consent")}</p>}
       </div>}
-      <DateTime date={form.date} time={form.time} error={errorAt("at")} note={listed.some((account) => account.late && form.chosen.includes(account.id)) ? "On LinkedIn it goes out up to 15 minutes after this time, while Noyau is running." : ""} onChange={set} />
+      <DateTime date={form.date} time={form.time} error={errorAt("at")} note={late.length ? `On ${names.format(late)} it goes out up to 15 minutes after this time, while Noyau is running.` : ""} onChange={set} />
     </div>
     {choosing && <ProjectFiles project={project} onClose={() => setChoosing(false)} onChoose={(item) => { setForm((before) => ({ ...before, media: [...before.media, item] })); setFailure(null); setIssues([]); setChoosing(false); }} />}
     <footer className="dialog-foot">
@@ -201,7 +202,7 @@ function Details({ project, post, onCopy, onSaved, onClose }) {
       <p className="note">{longDay(dayKey(time))} at {timeOf(time)}</p>
       {post.text && <p className="post-body">{post.text}</p>}
       {post.agents && KINDS[post.format] && <p className="note">{KINDS[post.format]}</p>}
-      {post.media.length > 0 && <ul className="files">{post.media.map(({ url, name, type, thumb }) => <li key={url}><Picture src={thumbs.get(thumb)} kind={type} /><button type="button" className="link" onClick={() => open(url)}>{name || fileName(url)}</button></li>)}</ul>}
+      {post.media.length > 0 && <ul className="files">{post.media.map(({ url, name, type, thumb }, index) => <li key={index}><Picture src={thumbs.get(thumb)} kind={type} />{url ? <button type="button" className="link" onClick={() => open(url)}>{name || fileName(url)}</button> : <span>{name}</span>}</li>)}</ul>}
       <ul className="results" aria-label="Networks">{post.targets.map((target, index) => <li key={index}>
         <NetworkTag network={target.network}>{target.label}</NetworkTag><span className="result-text"><span>{at(target.handle)}</span>{target.status && <span className={target.status === "failed" ? "field-error" : "note"}>{RESULT[target.status] || ""}{target.error ? `: ${target.error}` : ""}</span>}</span>
         {target.url && <Button kind="ghost" onClick={() => open(target.url)}>View post</Button>}

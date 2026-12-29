@@ -3,23 +3,65 @@ export const KEYS = {
   instagram: "IGAAfaketoken0001", "instagram-unified": "EAAfakeunified001", "facebook-person": "EAAfakeperson0001", "facebook-page": "EAAfakepage00001",
   youtube: "AIzaFakeKey000001", x: "AAAAfakeBearer001", twitterapis: "tw-fake-key-0001", linkedin: "AQFakeLinkedIn001",
 };
-export const HOSTS = { "graph.instagram.com": "instagram", "graph.facebook.com": "facebook", "www.googleapis.com": "youtube", "api.x.com": "x", "api.twitterapis.com": "twitterapis", "api.linkedin.com": "linkedin" };
+export const HOSTS = { "graph.instagram.com": "instagram", "graph.facebook.com": "facebook", "rupload.facebook.com": "instagram-publish", "www.googleapis.com": "youtube", "api.x.com": "x", "api.twitterapis.com": "twitterapis", "api.linkedin.com": "linkedin" };
 const SECRET = "private words of the service";
 const DAY = 86_400_000;
 
 const ok = (body) => ({ status: 200, body });
-const meta = (code, status = 400) => ({ status, body: { error: { message: SECRET, type: "OAuthException", code } } });
+const meta = (code, status = 400, subcode = undefined) => ({ status, body: { error: { message: SECRET, type: "OAuthException", code, error_subcode: subcode } } });
 const ago = (days) => new Date(Date.now() - days * DAY).toISOString();
 
 // What grows between two readings: `state.growth` adds to every running total.
 const total = (state, value) => value + (state.growth || 0);
 
-function instagram(url, token, state) {
+// Publishing on Instagram, for the accounts in `ids`. Without `state.publishes`, the key only reads. `state.instagramPosts` holds what was published.
+// `state.containers`: what Meta prepares. `state.containerStates`: the state given at each reading, the last one for good. `state.publishAnswer`: what the request that publishes answers, `state.publishLost`: it publishes, then answers nothing useful.
+const containerOf = (state, id) => (state.containers ||= []).find((item) => item.id === id);
+function publishing(url, path, ids, state, { method = "GET", body } = {}) {
+  const [, id, edge] = path.split("/");
+  const container = containerOf(state, id);
+  if (container && !edge) {
+    const [code, status = code] = container.isPublished ? ["PUBLISHED"] : [(state.containerStates?.length > 1 ? state.containerStates.shift() : state.containerStates?.[0]) || (container.upload_type && !container.file ? "IN_PROGRESS" : "FINISHED")].flat();
+    return ok({ id, status_code: code, status });
+  }
+  if (/^95\d+$/.test(id) && !edge) return ok({ id, permalink: `https://www.instagram.com/p/made-${id}/` });
+  if (!ids.includes(id) || !["content_publishing_limit", "media", "media_publish"].includes(edge)) return null;
+  if (state.limitDown && edge === "content_publishing_limit") return { status: 503, body: { error: SECRET } };
+  if (state.publishes !== true) return meta(10, 403);
+  if (edge === "content_publishing_limit") return ok({ data: [{ quota_usage: state.quotaUsed || 0, config: { quota_total: 25, quota_duration: 86_400 } }] });
+  if (method !== "POST") return meta(100);
+  const sent = Object.fromEntries(new URLSearchParams(String(body)));
+  if (edge === "media") {
+    if (state.mediaAnswer) return state.mediaAnswer;
+    const made = { id: String(9000 + state.containers.length), account: id, ...sent };
+    state.containers.push(made);
+    return ok({ id: made.id, ...(sent.upload_type ? { uri: `https://rupload.facebook.com/ig-api-upload/v27.0/${made.id}` } : {}) });
+  }
+  const answer = state.publishAnswer;
+  if (answer) return answer;
+  const ready = containerOf(state, sent.creation_id);
+  if (ready?.account !== id || ready.isPublished) return meta(24, 400, 2207008);
+  ready.isPublished = true;
+  (state.instagramPosts ||= []).push(ready);
+  if (state.publishLost) return { status: 503, body: { error: SECRET } };
+  return ok({ id: String(9500 + state.instagramPosts.length), ...(state.configIssue ? { config_issue: state.configIssue } : {}) });
+}
+export const metaError = meta;
+// The host that receives the videos.
+function uploads(url, token, state, { method, headers }) {
+  const container = containerOf(state, url.pathname.split("/").at(-1));
+  if (method !== "POST" || token !== `OAuth ${KEYS["instagram-unified"]}` || headers.offset !== "0" || !Number(headers.file_size)) return { status: 401, body: { debug_info: { retriable: false, type: "NotAuthorizedError", message: SECRET } } };
+  if (state.uploadAnswer) return state.uploadAnswer;
+  container.file = Number(headers.file_size);
+  return ok({ success: true, message: "Upload successful." });
+}
+
+function instagram(url, token, state, options) {
   if (token !== (state.instagramToken || KEYS.instagram)) return meta(190, 401);
   const path = url.pathname.replace(/^\/v[\d.]+/, "");
   if (path === "/refresh_access_token") { state.instagramToken = `${KEYS.instagram}-renewed`; return ok({ access_token: state.instagramToken, token_type: "bearer", expires_in: 5_184_000 }); }
   if (path === "/me") return ok({ user_id: "178400001", username: "atlas.app", name: "Atlas", followers_count: 5200, media_count: 41 });
-  return path === "/me/insights" ? figures(url, state) : meta(100);
+  return path === "/me/insights" ? figures(url, state) : publishing(url, path, ["178400001"], state, options) || meta(100);
 }
 function figures(url, state) {
   const names = url.searchParams.get("metric").split(",");
@@ -29,12 +71,14 @@ function figures(url, state) {
 }
 
 // Unified Login: a token of the business portfolio, for the accounts it shares. `state.unified` replaces what it gives.
-function unified(url, state) {
+function unified(url, state, options) {
   const { accounts = [{ id: "178400001", username: "atlas.app" }], lacks = null } = state.unified || {};
   const path = url.pathname.replace(/^\/v[\d.]+/, "");
   // Not an Instagram account: the system user of the portfolio.
   if (path === "/me") return ok({ id: "9000001" });
   if (path === "/me/assigned_instagram_accounts") return lacks === "instagram_basic" ? meta(10, 403) : ok({ data: accounts, paging: { cursors: { before: "a", after: "b" } } });
+  const published = publishing(url, path, accounts.map((item) => item.id), state, options);
+  if (published) return published;
   const [, id, edge] = path.split("/");
   const account = accounts.find((item) => item.id === id);
   if (!account) return meta(100);
@@ -44,9 +88,9 @@ function unified(url, state) {
 }
 
 const summary = (count) => ({ data: [], summary: { total_count: count } });
-function facebook(url, token, state) {
+function facebook(url, token, state, options) {
   const path = url.pathname.replace(/^\/v[\d.]+/, "");
-  if (token === KEYS["instagram-unified"] && !state.unifiedEnded) return unified(url, state);
+  if (token === KEYS["instagram-unified"] && !state.unifiedEnded) return unified(url, state, options);
   // A token of Facebook itself has no list of Instagram accounts.
   if (path === "/me/assigned_instagram_accounts" && [KEYS["facebook-person"], KEYS["facebook-page"]].includes(token)) return meta(100);
   const page = { id: "1001", name: "Atlas", username: "atlas.page", followers_count: 900, fan_count: 880 };
@@ -124,7 +168,7 @@ function linkedin(url, token, state, { method = "GET", body, headers = {} } = {}
   return { status: 201, body: isPage ? {} : { id }, headers: { "x-restli-id": id } };
 }
 
-const SERVICES = { instagram, facebook, youtube, x, twitterapis, linkedin };
+const SERVICES = { instagram, facebook, "instagram-publish": uploads, youtube, x, twitterapis, linkedin };
 // { status, body } of one request, or null when the address belongs to none of them. `state.asked` lists them.
 export function answerService(url, headers, state, { method, body } = {}) {
   const id = HOSTS[url.hostname];

@@ -25,9 +25,9 @@
     mod
   ));
 
-  // node_modules/react/cjs/react.production.js
+  // ../social-090/node_modules/react/cjs/react.production.js
   var require_react_production = __commonJS({
-    "node_modules/react/cjs/react.production.js"(exports) {
+    "../social-090/node_modules/react/cjs/react.production.js"(exports) {
       "use strict";
       /**
        * @license React
@@ -486,9 +486,9 @@
     }
   });
 
-  // node_modules/react/index.js
+  // ../social-090/node_modules/react/index.js
   var require_react = __commonJS({
-    "node_modules/react/index.js"(exports, module) {
+    "../social-090/node_modules/react/index.js"(exports, module) {
       "use strict";
       if (true) {
         module.exports = require_react_production();
@@ -498,9 +498,9 @@
     }
   });
 
-  // node_modules/scheduler/cjs/scheduler.production.js
+  // ../social-090/node_modules/scheduler/cjs/scheduler.production.js
   var require_scheduler_production = __commonJS({
-    "node_modules/scheduler/cjs/scheduler.production.js"(exports) {
+    "../social-090/node_modules/scheduler/cjs/scheduler.production.js"(exports) {
       "use strict";
       /**
        * @license React
@@ -780,9 +780,9 @@
     }
   });
 
-  // node_modules/scheduler/index.js
+  // ../social-090/node_modules/scheduler/index.js
   var require_scheduler = __commonJS({
-    "node_modules/scheduler/index.js"(exports, module) {
+    "../social-090/node_modules/scheduler/index.js"(exports, module) {
       "use strict";
       if (true) {
         module.exports = require_scheduler_production();
@@ -792,9 +792,9 @@
     }
   });
 
-  // node_modules/react-dom/cjs/react-dom.production.js
+  // ../social-090/node_modules/react-dom/cjs/react-dom.production.js
   var require_react_dom_production = __commonJS({
-    "node_modules/react-dom/cjs/react-dom.production.js"(exports) {
+    "../social-090/node_modules/react-dom/cjs/react-dom.production.js"(exports) {
       "use strict";
       /**
        * @license React
@@ -958,9 +958,9 @@
     }
   });
 
-  // node_modules/react-dom/index.js
+  // ../social-090/node_modules/react-dom/index.js
   var require_react_dom = __commonJS({
-    "node_modules/react-dom/index.js"(exports, module) {
+    "../social-090/node_modules/react-dom/index.js"(exports, module) {
       "use strict";
       function checkDCE() {
         if (typeof __REACT_DEVTOOLS_GLOBAL_HOOK__ === "undefined" || typeof __REACT_DEVTOOLS_GLOBAL_HOOK__.checkDCE !== "function") {
@@ -984,9 +984,9 @@
     }
   });
 
-  // node_modules/react-dom/cjs/react-dom-client.production.js
+  // ../social-090/node_modules/react-dom/cjs/react-dom-client.production.js
   var require_react_dom_client_production = __commonJS({
-    "node_modules/react-dom/cjs/react-dom-client.production.js"(exports) {
+    "../social-090/node_modules/react-dom/cjs/react-dom-client.production.js"(exports) {
       "use strict";
       /**
        * @license React
@@ -14539,9 +14539,9 @@
     }
   });
 
-  // node_modules/react-dom/client.js
+  // ../social-090/node_modules/react-dom/client.js
   var require_client = __commonJS({
-    "node_modules/react-dom/client.js"(exports, module) {
+    "../social-090/node_modules/react-dom/client.js"(exports, module) {
       "use strict";
       function checkDCE() {
         if (typeof __REACT_DEVTOOLS_GLOBAL_HOOK__ === "undefined" || typeof __REACT_DEVTOOLS_GLOBAL_HOOK__.checkDCE !== "function") {
@@ -14565,9 +14565,9 @@
     }
   });
 
-  // node_modules/react/cjs/react-jsx-runtime.production.js
+  // ../social-090/node_modules/react/cjs/react-jsx-runtime.production.js
   var require_react_jsx_runtime_production = __commonJS({
-    "node_modules/react/cjs/react-jsx-runtime.production.js"(exports) {
+    "../social-090/node_modules/react/cjs/react-jsx-runtime.production.js"(exports) {
       "use strict";
       /**
        * @license React
@@ -14604,9 +14604,9 @@
     }
   });
 
-  // node_modules/react/jsx-runtime.js
+  // ../social-090/node_modules/react/jsx-runtime.js
   var require_jsx_runtime = __commonJS({
-    "node_modules/react/jsx-runtime.js"(exports, module) {
+    "../social-090/node_modules/react/jsx-runtime.js"(exports, module) {
       "use strict";
       if (true) {
         module.exports = require_react_jsx_runtime_production();
@@ -15541,11 +15541,12 @@ Rules:
       ] }) }),
       choices2.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("ul", { className: "rows", "aria-label": `Other ${name} connections`, children: choices2.map((item) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(ConnectionRow, { name: item.name, about: usedBy(item.projects.map(projectOf).filter(Boolean)), children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Button, { kind: connected ? "secondary" : "primary", label: `Use for this project: ${item.name}`, busy: busy === item.id, disabled: Boolean(busy), onClick: () => use(item.id), children: "Use for this project" }) }, item.id)) }),
       connected && service.byHandle && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "panel-body panel-body--first note", children: "Reads the accounts of this project by their handle. There is nothing to link." }),
+      connected && service.note && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "panel-body panel-body--first note", children: service.note }),
       accounts.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("ul", { className: "rows", "aria-label": `Accounts in ${name}`, children: accounts.map((item) => /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("li", { className: "row", children: [
         /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(NetworkIcon, { network: item.network, size: 18 }),
         /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "row-text", children: [
           /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("strong", { children: item.handle && !item.unknown ? at(item.handle.replace(/^@/, "")) : item.name }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: [item.group, item.followers !== null && `${count(item.followers)} followers`, followed(item.id) && "In this project"].filter(Boolean).join(" \xB7 ") || item.name }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: [item.group, item.followers !== null && `${count(item.followers)} followers`, item.publishes === true && "Can publish", item.publishes === false && "Figures only", followed(item.id) && "In this project"].filter(Boolean).join(" \xB7 ") || item.name }),
           item.lost && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: "row-error", children: [
             "Reconnect this account in ",
             name
@@ -15630,7 +15631,7 @@ Rules:
       const chosen = optionsOf(service).find((item) => item.id === id);
       if (chosen?.handle && !chosen.unknown && !handle.trim()) setHandle(chosen.handle);
     };
-    const choices2 = Object.entries(USES).map(([use, label]) => ({ use, label, able: usable.filter((service) => linkIn(links, service) && service.can.includes(use)) })).filter(({ able }) => able.length > 1);
+    const choices2 = Object.entries(USES).map(([use, label]) => ({ use, label, able: usable.filter((service) => linkIn(links, service) && service.can.includes(use)).sort((a, b) => use === "publish" ? Number(a.holds) - Number(b.holds) : 0) })).filter(({ able }) => able.length > 1);
     const save = async (event2) => {
       event2.preventDefault();
       setSaving(true);
@@ -17346,6 +17347,7 @@ Rules:
     const untagged = NETWORK_IDS.filter((network) => !listed.some((account) => account.network === network));
     const offered = NETWORK_IDS.filter((network) => form.tags.includes(network) || start.current.tags.includes(network) || (!listed.length || others) && untagged.includes(network));
     const more = listed.length > 0 && !others && untagged.some((network) => !offered.includes(network));
+    const late = [...new Set(listed.filter((account) => account.late && form.chosen.includes(account.id)).map(({ label }) => label))];
     const has = (network) => networks.some(([item]) => item === network);
     const dirty = uploading || JSON.stringify(form) !== JSON.stringify(start.current);
     const close = () => dirty && !busy ? setAsking("discard") : onClose();
@@ -17481,7 +17483,7 @@ Rules:
           ] }),
           errorAt("consent") && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("p", { className: "field-error", children: errorAt("consent") })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(DateTime, { date: form.date, time: form.time, error: errorAt("at"), note: listed.some((account) => account.late && form.chosen.includes(account.id)) ? "On LinkedIn it goes out up to 15 minutes after this time, while Noyau is running." : "", onChange: set })
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(DateTime, { date: form.date, time: form.time, error: errorAt("at"), note: late.length ? `On ${names.format(late)} it goes out up to 15 minutes after this time, while Noyau is running.` : "", onChange: set })
       ] }),
       choosing && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(ProjectFiles, { project, onClose: () => setChoosing(false), onChoose: (item) => {
         setForm((before) => ({ ...before, media: [...before.media, item] }));
@@ -17566,10 +17568,10 @@ Rules:
         ] }),
         post.text && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("p", { className: "post-body", children: post.text }),
         post.agents && KINDS[post.format] && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("p", { className: "note", children: KINDS[post.format] }),
-        post.media.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("ul", { className: "files", children: post.media.map(({ url, name, type, thumb }) => /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("li", { children: [
+        post.media.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("ul", { className: "files", children: post.media.map(({ url, name, type, thumb }, index) => /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("li", { children: [
           /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Picture2, { src: thumbs.get(thumb), kind: type }),
-          /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("button", { type: "button", className: "link", onClick: () => open(url), children: name || fileName(url) })
-        ] }, url)) }),
+          url ? /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("button", { type: "button", className: "link", onClick: () => open(url), children: name || fileName(url) }) : /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { children: name })
+        ] }, index)) }),
         /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("ul", { className: "results", "aria-label": "Networks", children: post.targets.map((target, index) => /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("li", { children: [
           /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(NetworkTag, { network: target.network, children: target.label }),
           /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("span", { className: "result-text", children: [

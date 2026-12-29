@@ -92,10 +92,12 @@ export async function pickProject(frame, name) {
 
 // One server with the plugin on and a project whose folder holds `files`.
 // SOCIAL_REAL_WEB=1 reads real public pages and SOCIAL_AI_URL names a real model proxy: for a real run, never in the suites.
-export async function startSocial(browser, { files, rootPath, name = "Atlas", claudeScript = "#!/bin/sh\nexit 0\n", engines = null }) {
+export async function startSocial(browser, { files, rootPath, name = "Atlas", claudeScript = "#!/bin/sh\nexit 0\n", engines = null, patch = null }) {
   const [zernio, ai] = await Promise.all([startFakeZernio(), startFakeAi()]);
   ai.state.engines = engines;
   if (!process.env.SOCIAL_REAL_WEB) await fakeWeb(zernio.plugin);
+  // `patch(folder)` changes the copy before it is installed.
+  await patch?.(zernio.plugin);
   const noyau = await startIsolatedNoyau({ claudeScript, env: { NODE_EXTRA_CA_CERTS: zernio.cert, NOYAU_LLM_PROXY_URL: process.env.SOCIAL_AI_URL || ai.url } });
   // Made-up sign-ins: Noyau only looks whether they exist.
   for (const file of engines ? [".codex/auth.json", ".claude/.credentials.json"] : []) { await fs.mkdir(path.dirname(path.join(noyau.directory, file)), { recursive: true }); await fs.writeFile(path.join(noyau.directory, file), "{}"); }
