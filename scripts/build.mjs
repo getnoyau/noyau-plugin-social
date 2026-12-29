@@ -10,6 +10,8 @@ await build({
   // Readable output: the catalogue refuses minified code, and reviewers read what runs.
   target: ["es2020", "safari15"],
   jsx: "automatic",
+  // A linked node_modules would otherwise write folder names of this computer into the public file.
+  preserveSymlinks: true,
   define: { "process.env.NODE_ENV": '"production"' },
   legalComments: "inline",
   logLevel: "info",
