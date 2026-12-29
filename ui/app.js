@@ -25,9 +25,9 @@
     mod
   ));
 
-  // node_modules/react/cjs/react.production.js
+  // ../noyau-plugin-social-release/node_modules/react/cjs/react.production.js
   var require_react_production = __commonJS({
-    "node_modules/react/cjs/react.production.js"(exports) {
+    "../noyau-plugin-social-release/node_modules/react/cjs/react.production.js"(exports) {
       "use strict";
       /**
        * @license React
@@ -486,9 +486,9 @@
     }
   });
 
-  // node_modules/react/index.js
+  // ../noyau-plugin-social-release/node_modules/react/index.js
   var require_react = __commonJS({
-    "node_modules/react/index.js"(exports, module) {
+    "../noyau-plugin-social-release/node_modules/react/index.js"(exports, module) {
       "use strict";
       if (true) {
         module.exports = require_react_production();
@@ -498,9 +498,9 @@
     }
   });
 
-  // node_modules/scheduler/cjs/scheduler.production.js
+  // ../noyau-plugin-social-release/node_modules/scheduler/cjs/scheduler.production.js
   var require_scheduler_production = __commonJS({
-    "node_modules/scheduler/cjs/scheduler.production.js"(exports) {
+    "../noyau-plugin-social-release/node_modules/scheduler/cjs/scheduler.production.js"(exports) {
       "use strict";
       /**
        * @license React
@@ -780,9 +780,9 @@
     }
   });
 
-  // node_modules/scheduler/index.js
+  // ../noyau-plugin-social-release/node_modules/scheduler/index.js
   var require_scheduler = __commonJS({
-    "node_modules/scheduler/index.js"(exports, module) {
+    "../noyau-plugin-social-release/node_modules/scheduler/index.js"(exports, module) {
       "use strict";
       if (true) {
         module.exports = require_scheduler_production();
@@ -792,9 +792,9 @@
     }
   });
 
-  // node_modules/react-dom/cjs/react-dom.production.js
+  // ../noyau-plugin-social-release/node_modules/react-dom/cjs/react-dom.production.js
   var require_react_dom_production = __commonJS({
-    "node_modules/react-dom/cjs/react-dom.production.js"(exports) {
+    "../noyau-plugin-social-release/node_modules/react-dom/cjs/react-dom.production.js"(exports) {
       "use strict";
       /**
        * @license React
@@ -958,9 +958,9 @@
     }
   });
 
-  // node_modules/react-dom/index.js
+  // ../noyau-plugin-social-release/node_modules/react-dom/index.js
   var require_react_dom = __commonJS({
-    "node_modules/react-dom/index.js"(exports, module) {
+    "../noyau-plugin-social-release/node_modules/react-dom/index.js"(exports, module) {
       "use strict";
       function checkDCE() {
         if (typeof __REACT_DEVTOOLS_GLOBAL_HOOK__ === "undefined" || typeof __REACT_DEVTOOLS_GLOBAL_HOOK__.checkDCE !== "function") {
@@ -984,9 +984,9 @@
     }
   });
 
-  // node_modules/react-dom/cjs/react-dom-client.production.js
+  // ../noyau-plugin-social-release/node_modules/react-dom/cjs/react-dom-client.production.js
   var require_react_dom_client_production = __commonJS({
-    "node_modules/react-dom/cjs/react-dom-client.production.js"(exports) {
+    "../noyau-plugin-social-release/node_modules/react-dom/cjs/react-dom-client.production.js"(exports) {
       "use strict";
       /**
        * @license React
@@ -14539,9 +14539,9 @@
     }
   });
 
-  // node_modules/react-dom/client.js
+  // ../noyau-plugin-social-release/node_modules/react-dom/client.js
   var require_client = __commonJS({
-    "node_modules/react-dom/client.js"(exports, module) {
+    "../noyau-plugin-social-release/node_modules/react-dom/client.js"(exports, module) {
       "use strict";
       function checkDCE() {
         if (typeof __REACT_DEVTOOLS_GLOBAL_HOOK__ === "undefined" || typeof __REACT_DEVTOOLS_GLOBAL_HOOK__.checkDCE !== "function") {
@@ -14565,9 +14565,9 @@
     }
   });
 
-  // node_modules/react/cjs/react-jsx-runtime.production.js
+  // ../noyau-plugin-social-release/node_modules/react/cjs/react-jsx-runtime.production.js
   var require_react_jsx_runtime_production = __commonJS({
-    "node_modules/react/cjs/react-jsx-runtime.production.js"(exports) {
+    "../noyau-plugin-social-release/node_modules/react/cjs/react-jsx-runtime.production.js"(exports) {
       "use strict";
       /**
        * @license React
@@ -14604,9 +14604,9 @@
     }
   });
 
-  // node_modules/react/jsx-runtime.js
+  // ../noyau-plugin-social-release/node_modules/react/jsx-runtime.js
   var require_jsx_runtime = __commonJS({
-    "node_modules/react/jsx-runtime.js"(exports, module) {
+    "../noyau-plugin-social-release/node_modules/react/jsx-runtime.js"(exports, module) {
       "use strict";
       if (true) {
         module.exports = require_react_jsx_runtime_production();
@@ -14885,6 +14885,102 @@ Rules:
       note: `Give these instructions to an agent of this project. It writes the figures to ${FILE}, and this page reads them at every update.`
     }
   );
+
+  // lib/networks.js
+  var segment = (pattern, reserved = []) => (parts) => parts.length === 1 && pattern.test(parts[0]) && !reserved.includes(parts[0].toLowerCase()) ? parts[0] : null;
+  var LINKEDIN = /^(?:company|in|school|showcase)\/[\p{L}\p{M}\p{N}_-]{2,100}$/u;
+  var decoded = (handle) => {
+    let text = String(handle);
+    try {
+      text = decodeURIComponent(text);
+    } catch {
+    }
+    return text.normalize("NFC");
+  };
+  var NETWORKS = {
+    instagram: {
+      label: "Instagram",
+      hosts: ["instagram.com"],
+      handle: /^[\w.]{1,30}$/,
+      parse: segment(/^[\w.]{1,30}$/, ["p", "reel", "reels", "explore", "stories", "accounts", "about", "developer", "direct", "tv"]),
+      url: (handle) => `https://www.instagram.com/${handle}/`
+    },
+    tiktok: {
+      label: "TikTok",
+      hosts: ["tiktok.com"],
+      handle: /^[\w.]{2,24}$/,
+      parse: (parts) => parts.length === 1 && /^@[\w.]{2,24}$/.test(parts[0]) ? parts[0].slice(1) : null,
+      url: (handle) => `https://www.tiktok.com/@${handle}`
+    },
+    x: {
+      label: "X",
+      hosts: ["x.com", "twitter.com"],
+      handle: /^\w{1,15}$/,
+      parse: segment(/^\w{1,15}$/, ["i", "home", "share", "intent", "search", "explore", "hashtag", "login", "signup", "settings", "messages", "notifications", "tos", "privacy", "about", "jobs", "widgets", "oauth"]),
+      url: (handle) => `https://x.com/${handle}`
+    },
+    youtube: {
+      label: "YouTube",
+      hosts: ["youtube.com"],
+      handle: /^(?:channel\/UC[\w-]{22}|(?:c|user)\/[\w.%-]{1,100}|[\w.-]{3,30})$/,
+      parse(parts) {
+        if (parts.length === 1 && /^@[\w.-]{3,30}$/.test(parts[0])) return parts[0].slice(1);
+        return parts.length === 2 && /^(?:channel\/UC[\w-]{22}|(?:c|user)\/[\w.%-]{1,100})$/.test(parts.join("/")) ? parts.join("/") : null;
+      },
+      url: (handle) => `https://www.youtube.com/${handle.includes("/") ? handle : `@${handle}`}`
+    },
+    facebook: {
+      label: "Facebook",
+      hosts: ["facebook.com", "fb.com"],
+      handle: /^[\w.-]{2,75}$/,
+      parse: segment(/^[\w.-]{2,75}$/, ["sharer", "sharer.php", "share", "share.php", "dialog", "plugins", "tr", "groups", "events", "pages", "login", "login.php", "help", "policies", "privacy", "profile.php", "watch", "marketplace", "business", "gaming", "legal", "v2.0"]),
+      url: (handle) => `https://www.facebook.com/${handle}`
+    },
+    linkedin: {
+      label: "LinkedIn",
+      hosts: ["linkedin.com"],
+      // Profile slugs can hold any letter, as LinkedIn shows them: "in/léo-martin".
+      handle: LINKEDIN,
+      parse: (parts) => {
+        const handle = decoded(parts.join("/"));
+        return parts.length === 2 && LINKEDIN.test(handle) ? handle : null;
+      },
+      url: (handle) => `https://www.linkedin.com/${handle.split("/").map((part) => encodeURIComponent(decoded(part))).join("/")}/`
+    },
+    threads: {
+      label: "Threads",
+      hosts: ["threads.com", "threads.net"],
+      handle: /^[\w.]{1,30}$/,
+      parse: (parts) => parts.length === 1 && /^@[\w.]{1,30}$/.test(parts[0]) ? parts[0].slice(1) : null,
+      url: (handle) => `https://www.threads.com/@${handle}`
+    },
+    telegram: {
+      label: "Telegram",
+      hosts: ["t.me", "telegram.me"],
+      handle: /^[a-z]\w{3,31}$/i,
+      parse(parts) {
+        const names2 = parts[0] === "s" ? parts.slice(1) : parts;
+        return names2.length === 1 && /^[a-z]\w{3,31}$/i.test(names2[0]) && !["share", "joinchat", "addstickers", "proxy", "socks", "iv"].includes(names2[0].toLowerCase()) ? names2[0] : null;
+      },
+      url: (handle) => `https://t.me/${handle}`
+    }
+  };
+  var NETWORK_IDS = Object.keys(NETWORKS);
+  var ALL_HOSTS = Object.values(NETWORKS).flatMap(({ hosts }) => hosts);
+  var bare = (handle) => decoded(handle).toLowerCase().replace(/^(?:company|in|school|showcase|c|user|channel)\//, "");
+  var sameHandle = (a, b) => bare(a) === bare(b);
+  var kindOf = (handle) => handle.includes("/") ? handle.split("/")[0].toLowerCase() : null;
+  var sameKind = (a, b) => !kindOf(a) || !kindOf(b) || kindOf(a) === kindOf(b);
+
+  // lib/link-check.js
+  function linkToCheck(service, account) {
+    const id = service.connection?.id;
+    const link = account.links?.[id];
+    if (service.id !== "buffer" || !link || account.checked?.[id] === link) return null;
+    const channel2 = service.accounts.find((item) => item.id === link);
+    if (!channel2 || !channel2.unknown && sameHandle(channel2.handle, account.handle) && sameKind(channel2.handle, account.handle)) return null;
+    return { connection: id, link, name: channel2.name || null, handle: channel2.unknown ? null : channel2.handle };
+  }
 
   // ui-src/abilities.js
   var ABILITIES = { stats: "Figures", publish: "Scheduled posts", media: "Files from your device", posts: "Recent posts", insights: "Results of each post", trends: "Trends" };
@@ -15758,6 +15854,44 @@ Rules:
       ] })
     ] });
   }
+  var channelText = ({ handle, name }, service) => {
+    const named2 = name ? ` under the name \u201C${name}\u201D` : "";
+    if (!handle) return `${service} gives this channel without its handle${name ? `, only${named2}` : ""}.`;
+    return handle.startsWith("channel/") ? `${service} gives this channel by its id, ${handle}${named2 ? `,${named2}` : ""}.` : `In ${service}, this channel is ${at(handle)}.`;
+  };
+  function LinkCheck({ project, account, service, found, onConfirmed, onEdit }) {
+    const [error, setError] = (0, import_react8.useState)("");
+    const [saving, setSaving] = (0, import_react8.useState)(false);
+    const who = `${at(account.handle)} on ${account.label}`;
+    const confirm = async () => {
+      setSaving(true);
+      setError("");
+      try {
+        onConfirmed((await noyau.post(`/accounts/${account.id}/confirm-link`, { project, connection: found.connection, link: found.link })).accounts);
+      } catch (failure) {
+        setError(failure.message);
+        setSaving(false);
+      }
+    };
+    return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("li", { className: "row row--wrap", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(NetworkIcon, { network: account.network, size: 18 }),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "row-text", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("strong", { children: [
+          "Check this link: ",
+          who
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("span", { children: [
+          channelText(found, service.name),
+          " Its posts and results go through it. Is it the right account?"
+        ] }),
+        error && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "row-error", role: "alert", children: error })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "row-actions", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button, { label: `Change the link of ${who}`, onClick: onEdit, children: "Change" }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button, { label: `Yes, the link of ${who} is right`, busy: saving, onClick: confirm, children: "Yes" })
+      ] })
+    ] });
+  }
   function ServiceNotice({ accounts, onOpen, onTell }) {
     const without = accounts.filter(({ status }) => status?.code);
     const names2 = [...new Set(without.filter(({ status }) => status.code === "needs-service").map(({ label }) => label))];
@@ -15788,6 +15922,10 @@ Rules:
     };
     const remove = (id) => noyau.delete(withQuery(`/accounts/${id}`, { project })).then((reply) => saved(reply.accounts), (failure) => setError(failure.message));
     const edited = accounts?.find(({ id }) => id === open);
+    const doubtful = (accounts || []).filter((account) => account !== edited).flatMap((account) => services.flatMap((service) => {
+      const found = linkToCheck(service, account);
+      return found ? [{ account, service, found }] : [];
+    }));
     return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "stack", children: [
       /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "section-head", children: [
         /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { children: [
@@ -15809,6 +15947,7 @@ Rules:
       accounts?.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(AgentsNotice, { agents, added: fromAgents }),
       accounts && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(ServiceNotice, { accounts, onOpen, onTell: telling ? null : () => setTelling(true) }),
       accounts?.length > 0 && telling && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(AgentInstructions, { accounts, onClose: () => setTelling(false) }),
+      doubtful.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("section", { className: "panel", "aria-label": "Links to check", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("ul", { className: "rows", children: doubtful.map((item) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(LinkCheck, { project, ...item, onConfirmed: setAccounts, onEdit: () => setOpen(item.account.id) }, `${item.account.id}/${item.found.link}`)) }) }),
       open === "find" && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Proposals, { project, services, accounts: accounts || [], onAdded: saved, onClose: () => setOpen(null) }),
       (open === "add" || edited) && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(AccountForm, { project, account: edited, networks, services, agents, onSaved: saved, onCancel: () => setOpen(null) }, open),
       !accounts && !error && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "panel rows", "aria-busy": "true", "aria-label": "Reading accounts", children: [0, 1, 2].map((index) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "row", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Skeleton, { width: "45%" }) }, index)) }),
@@ -17067,88 +17206,6 @@ Rules:
     ] });
   }
 
-  // lib/networks.js
-  var segment = (pattern, reserved = []) => (parts) => parts.length === 1 && pattern.test(parts[0]) && !reserved.includes(parts[0].toLowerCase()) ? parts[0] : null;
-  var LINKEDIN = /^(?:company|in|school|showcase)\/[\p{L}\p{M}\p{N}_-]{2,100}$/u;
-  var decoded = (handle) => {
-    let text = String(handle);
-    try {
-      text = decodeURIComponent(text);
-    } catch {
-    }
-    return text.normalize("NFC");
-  };
-  var NETWORKS = {
-    instagram: {
-      label: "Instagram",
-      hosts: ["instagram.com"],
-      handle: /^[\w.]{1,30}$/,
-      parse: segment(/^[\w.]{1,30}$/, ["p", "reel", "reels", "explore", "stories", "accounts", "about", "developer", "direct", "tv"]),
-      url: (handle) => `https://www.instagram.com/${handle}/`
-    },
-    tiktok: {
-      label: "TikTok",
-      hosts: ["tiktok.com"],
-      handle: /^[\w.]{2,24}$/,
-      parse: (parts) => parts.length === 1 && /^@[\w.]{2,24}$/.test(parts[0]) ? parts[0].slice(1) : null,
-      url: (handle) => `https://www.tiktok.com/@${handle}`
-    },
-    x: {
-      label: "X",
-      hosts: ["x.com", "twitter.com"],
-      handle: /^\w{1,15}$/,
-      parse: segment(/^\w{1,15}$/, ["i", "home", "share", "intent", "search", "explore", "hashtag", "login", "signup", "settings", "messages", "notifications", "tos", "privacy", "about", "jobs", "widgets", "oauth"]),
-      url: (handle) => `https://x.com/${handle}`
-    },
-    youtube: {
-      label: "YouTube",
-      hosts: ["youtube.com"],
-      handle: /^(?:channel\/UC[\w-]{22}|(?:c|user)\/[\w.%-]{1,100}|[\w.-]{3,30})$/,
-      parse(parts) {
-        if (parts.length === 1 && /^@[\w.-]{3,30}$/.test(parts[0])) return parts[0].slice(1);
-        return parts.length === 2 && /^(?:channel\/UC[\w-]{22}|(?:c|user)\/[\w.%-]{1,100})$/.test(parts.join("/")) ? parts.join("/") : null;
-      },
-      url: (handle) => `https://www.youtube.com/${handle.includes("/") ? handle : `@${handle}`}`
-    },
-    facebook: {
-      label: "Facebook",
-      hosts: ["facebook.com", "fb.com"],
-      handle: /^[\w.-]{2,75}$/,
-      parse: segment(/^[\w.-]{2,75}$/, ["sharer", "sharer.php", "share", "share.php", "dialog", "plugins", "tr", "groups", "events", "pages", "login", "login.php", "help", "policies", "privacy", "profile.php", "watch", "marketplace", "business", "gaming", "legal", "v2.0"]),
-      url: (handle) => `https://www.facebook.com/${handle}`
-    },
-    linkedin: {
-      label: "LinkedIn",
-      hosts: ["linkedin.com"],
-      // Profile slugs can hold any letter, as LinkedIn shows them: "in/léo-martin".
-      handle: LINKEDIN,
-      parse: (parts) => {
-        const handle = decoded(parts.join("/"));
-        return parts.length === 2 && LINKEDIN.test(handle) ? handle : null;
-      },
-      url: (handle) => `https://www.linkedin.com/${handle.split("/").map((part) => encodeURIComponent(decoded(part))).join("/")}/`
-    },
-    threads: {
-      label: "Threads",
-      hosts: ["threads.com", "threads.net"],
-      handle: /^[\w.]{1,30}$/,
-      parse: (parts) => parts.length === 1 && /^@[\w.]{1,30}$/.test(parts[0]) ? parts[0].slice(1) : null,
-      url: (handle) => `https://www.threads.com/@${handle}`
-    },
-    telegram: {
-      label: "Telegram",
-      hosts: ["t.me", "telegram.me"],
-      handle: /^[a-z]\w{3,31}$/i,
-      parse(parts) {
-        const names2 = parts[0] === "s" ? parts.slice(1) : parts;
-        return names2.length === 1 && /^[a-z]\w{3,31}$/i.test(names2[0]) && !["share", "joinchat", "addstickers", "proxy", "socks", "iv"].includes(names2[0].toLowerCase()) ? names2[0] : null;
-      },
-      url: (handle) => `https://t.me/${handle}`
-    }
-  };
-  var NETWORK_IDS = Object.keys(NETWORKS);
-  var ALL_HOSTS = Object.values(NETWORKS).flatMap(({ hosts }) => hosts);
-
   // ui-src/project-files.jsx
   var import_react19 = __toESM(require_react(), 1);
   var import_jsx_runtime21 = __toESM(require_jsx_runtime(), 1);
@@ -17988,7 +18045,7 @@ Rules:
     if (networkId === "reddit") text = text.replace(/^u\//i, "");
     return text;
   };
-  var sameHandle = (networkId, a, b) => cleanHandle(networkId, a).toLowerCase() === cleanHandle(networkId, b).toLowerCase();
+  var sameHandle2 = (networkId, a, b) => cleanHandle(networkId, a).toLowerCase() === cleanHandle(networkId, b).toLowerCase();
   var formatHandle = (networkId, value) => {
     const clean = cleanHandle(networkId, value);
     if (!clean) return "";
@@ -18005,13 +18062,13 @@ Rules:
     const list2 = [];
     const push = (handle, source) => {
       const clean = cleanHandle(network.id, handle);
-      if (!clean || list2.some((item) => sameHandle(network.id, item.handle, clean))) return;
+      if (!clean || list2.some((item) => sameHandle2(network.id, item.handle, clean))) return;
       list2.push({ handle: clean, source });
     };
     for (const item of Array.isArray(candidates) ? candidates : []) {
       if (item?.handle) push(item.handle, item.source || "folder");
     }
-    if (network.handle && !list2.some((item) => sameHandle(network.id, item.handle, network.handle))) {
+    if (network.handle && !list2.some((item) => sameHandle2(network.id, item.handle, network.handle))) {
       list2.unshift({ handle: cleanHandle(network.id, network.handle), source: "saved" });
     }
     return list2;
@@ -18161,7 +18218,7 @@ Rules:
     const known = (0, import_react22.useMemo)(() => JSON.parse(knownText), [knownText]);
     const initialChoice = (0, import_react22.useCallback)(() => {
       if (network.handle) {
-        const match = known.find((item) => sameHandle(network.id, item.handle, network.handle));
+        const match = known.find((item) => sameHandle2(network.id, item.handle, network.handle));
         return match ? match.handle : OTHER_ACCOUNT;
       }
       if (known.length === 1) return known[0].handle;

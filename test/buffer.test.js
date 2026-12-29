@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { linkToCheck } from "../lib/link-check.js";
 import test from "node:test";
 import { bench, DAY, HOUR, inMs, MINUTE, project } from "./buffer-bench.js";
 import { BUFFER_KEY, CHANNELS, publishDue, SCOPES, sentPosts } from "./fake-buffer.js";
@@ -236,4 +237,59 @@ test("a channel is known by its address, never by its name: without an address t
   // The person's choice is kept, and no longer asked.
   await call("PATCH", `/accounts/${accounts[0].id}`, { body: { project, network: "instagram", handle: "atlas.app", links: { buffer: instagram.id } } });
   assert.deepEqual((await call("GET", "/proposals", { query: { project } })).unknown, []);
+});
+
+test("an old link the address does not confirm is asked about until the person answers, never undone, without another request", async () => {
+  const channel = (id, service, name, externalLink) => ({ id: `65b00000000000000000000${id}`, type: "business", service, name, displayName: name, externalLink });
+  const channels = [channel("a", "instagram", "atlas.app", "https://www.instagram.com/atlas.app"), channel("b", "twitter", "atlas_hq", "https://x.com/atlas_hq"), channel("c", "linkedin", "atlas", "https://www.linkedin.com/company/atlas"), channel("d", "tiktok", "atlas", "https://www.tiktok.com/@atlas")];
+  const { app, state, call, enter } = await bench({ channels }, { connect: false });
+  await enter();
+  await call("POST", "/accounts", { body: { project, items: [{ network: "instagram", handle: "atlas.app" }, { network: "x", handle: "atlas_hq" }, { network: "linkedin", handle: "company/atlas" }, { network: "tiktok", handle: "atlas" }] } });
+  await app.schedule("snapshots", { as: "test" });
+  // What Buffer really says of them: no address, another account, another kind of page, and the right one.
+  state.channels = [{ ...channels[0], externalLink: null }, { ...channels[1], externalLink: "https://x.com/someone_else" }, { ...channels[2], externalLink: "https://www.linkedin.com/in/atlas" }, channels[3]];
+  await enter();
+  const page = async () => {
+    const [{ services }, { accounts }] = await Promise.all([call("GET", "/connections", { query: { project } }), call("GET", "/accounts", { query: { project } })]);
+    const buffer = services.find(({ id }) => id === "buffer");
+    return { accounts, asked: accounts.flatMap((account) => { const found = linkToCheck(buffer, account); return found ? [[account.network, found.handle]] : []; }) };
+  };
+  await page();
+  state.requests.length = 0;
+  const first = await page();
+  assert.deepEqual(first.asked, [["instagram", null], ["x", "someone_else"], ["linkedin", "in/atlas"]]);
+  assert.deepEqual(first.accounts.map(({ links }) => links.buffer), channels.map(({ id }) => id), "no link is undone");
+
+  const [instagram, x, linkedin] = first.accounts;
+  const confirm = (account, link, connection = "buffer") => call("POST", `/accounts/${account.id}/confirm-link`, { body: { project, connection, link } });
+  for (const [link, connection] of [[channels[1].id], [undefined, "zernio"], [null], [{}, "__proto__"]]) assert.equal((await confirm(instagram, link, connection)).status, 409);
+  assert.equal((await confirm({ id: "gone" }, channels[0].id)).status, 404);
+  // Two answers given at the same time are both kept.
+  await Promise.all([confirm(instagram, channels[0].id), confirm(x, channels[1].id)]);
+  assert.deepEqual((await page()).asked, [["linkedin", "in/atlas"]]);
+  assert.equal(state.requests.length, 0);
+
+  // Saving something else is not an answer, and does not forget one. Another handle asks again.
+  const save = (account, change) => call("PATCH", `/accounts/${account.id}`, { body: { project, network: account.network, handle: account.handle, links: account.links, ...change } });
+  await save(linkedin);
+  await save(x);
+  assert.deepEqual((await page()).asked, [["linkedin", "in/atlas"]]);
+  await save(x, { handle: "atlas_new" });
+  assert.deepEqual((await page()).asked, [["x", "someone_else"], ["linkedin", "in/atlas"]]);
+  await save(x, { handle: "someone_else" });
+  await save(linkedin, { links: { buffer: null } });
+  assert.deepEqual((await page()).asked, []);
+  // A channel the person chooses is an answer too.
+  await save(linkedin, { links: { buffer: channels[2].id } });
+  assert.deepEqual((await page()).asked, []);
+});
+
+test("only a Buffer link is asked about, and a channel that is gone is not", () => {
+  const account = { network: "instagram", handle: "atlas", links: { buffer: "1", "zernio.k3": "2" } };
+  const service = (id, connection, item) => ({ id, connection: { id: connection }, accounts: [{ network: "instagram", name: "Other", handle: "other", ...item }] });
+  assert.equal(linkToCheck(service("zernio", "zernio.k3", { id: "2" }), account), null);
+  assert.equal(linkToCheck(service("buffer", "buffer", { id: "9" }), account), null);
+  assert.equal(linkToCheck({ id: "buffer", connection: null, accounts: [] }, account), null);
+  assert.equal(linkToCheck(service("buffer", "buffer", { id: "1", handle: "Atlas" }), account), null);
+  assert.deepEqual(linkToCheck(service("buffer", "buffer", { id: "1" }), account), { connection: "buffer", link: "1", name: "Other", handle: "other" });
 });

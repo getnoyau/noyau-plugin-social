@@ -1,6 +1,6 @@
 // Social: figures and publishing calendar of each project's social accounts.
 import { definePlugin } from "@getnoyau/plugin-sdk";
-import { addAccounts, byNetwork, linkAccounts, listAccounts, projectKey, proposals, removeAccount, updateAccount } from "./lib/accounts.js";
+import { addAccounts, byNetwork, confirmLink, linkAccounts, listAccounts, projectKey, proposals, removeAccount, updateAccount } from "./lib/accounts.js";
 import { commentsLog, commentsView, editCommentCard, openCommentCard, resumeCommentNetwork, sendCommentCard, setCommentsPaused, settleCommentCard, skipCommentCard, updateCommentNetwork } from "./lib/comments.js";
 import { readFile } from "./lib/agents.js";
 import { audit, auditJob, requestAudit } from "./lib/audit.js";
@@ -72,6 +72,10 @@ const routes = {
   "PATCH /accounts/:id": async ({ params, body }, ctx) => {
     await updateAccount(ctx, body?.project, params.id, body);
     await requestRun(ctx);
+    return { accounts: await accountRows(ctx, body.project) };
+  },
+  "POST /accounts/:id/confirm-link": async ({ params, body }, ctx) => {
+    await confirmLink(ctx, body?.project, params.id, body);
     return { accounts: await accountRows(ctx, body.project) };
   },
   "DELETE /accounts/:id": async ({ params, query }, ctx) => {

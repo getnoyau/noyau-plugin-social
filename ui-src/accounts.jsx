@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AgentsNotice } from "./agents-notice.jsx";
 import { AgentInstructions } from "./agent-instructions.jsx";
+import { linkToCheck } from "../lib/link-check.js";
 import { readsFigures } from "./abilities.js";
 import { noyau, withQuery } from "./bridge.js";
 import { readAccounts, readServices } from "./connections.jsx";
@@ -117,6 +118,30 @@ function AccountRow({ account, services, onEdit, onRemove }) {
   </li>;
 }
 
+// What the service says of the linked channel, for the person to compare with the account.
+const channelText = ({ handle, name }, service) => {
+  const named = name ? ` under the name “${name}”` : "";
+  if (!handle) return `${service} gives this channel without its handle${name ? `, only${named}` : ""}.`;
+  return handle.startsWith("channel/") ? `${service} gives this channel by its id, ${handle}${named ? `,${named}` : ""}.` : `In ${service}, this channel is ${at(handle)}.`;
+};
+
+function LinkCheck({ project, account, service, found, onConfirmed, onEdit }) {
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const who = `${at(account.handle)} on ${account.label}`;
+  const confirm = async () => {
+    setSaving(true);
+    setError("");
+    try { onConfirmed((await noyau.post(`/accounts/${account.id}/confirm-link`, { project, connection: found.connection, link: found.link })).accounts); }
+    catch (failure) { setError(failure.message); setSaving(false); }
+  };
+  return <li className="row row--wrap">
+    <NetworkIcon network={account.network} size={18} />
+    <div className="row-text"><strong>Check this link: {who}</strong><span>{channelText(found, service.name)} Its posts and results go through it. Is it the right account?</span>{error && <span className="row-error" role="alert">{error}</span>}</div>
+    <div className="row-actions"><Button label={`Change the link of ${who}`} onClick={onEdit}>Change</Button><Button label={`Yes, the link of ${who} is right`} busy={saving} onClick={confirm}>Yes</Button></div>
+  </li>;
+}
+
 // Said once for all the accounts concerned; their rows only carry a short state.
 function ServiceNotice({ accounts, onOpen, onTell }) {
   const without = accounts.filter(({ status }) => status?.code);
@@ -152,6 +177,7 @@ export function Accounts({ project, networks, sync, agents, fromAgents, refreshe
   };
   const remove = (id) => noyau.delete(withQuery(`/accounts/${id}`, { project })).then((reply) => saved(reply.accounts), (failure) => setError(failure.message));
   const edited = accounts?.find(({ id }) => id === open);
+  const doubtful = (accounts || []).filter((account) => account !== edited).flatMap((account) => services.flatMap((service) => { const found = linkToCheck(service, account); return found ? [{ account, service, found }] : []; }));
   return <div className="stack">
     <div className="section-head"><div><h2>Accounts</h2><p>Social accounts followed for this project.</p></div><div className="actions"><Button icon="search" onClick={() => setOpen("find")}>Find accounts</Button><Button kind={open ? "secondary" : "primary"} icon="plus" onClick={() => setOpen("add")}>Add account</Button></div></div>
     {error && <Banner action={<Button busy={busy} onClick={() => load()}>Try again</Button>}>{error}</Banner>}
@@ -159,6 +185,7 @@ export function Accounts({ project, networks, sync, agents, fromAgents, refreshe
     {accounts?.length > 0 && <AgentsNotice agents={agents} added={fromAgents} />}
     {accounts && <ServiceNotice accounts={accounts} onOpen={onOpen} onTell={telling ? null : () => setTelling(true)} />}
     {accounts?.length > 0 && telling && <AgentInstructions accounts={accounts} onClose={() => setTelling(false)} />}
+    {doubtful.length > 0 && <section className="panel" aria-label="Links to check"><ul className="rows">{doubtful.map((item) => <LinkCheck key={`${item.account.id}/${item.found.link}`} project={project} {...item} onConfirmed={setAccounts} onEdit={() => setOpen(item.account.id)} />)}</ul></section>}
     {open === "find" && <Proposals project={project} services={services} accounts={accounts || []} onAdded={saved} onClose={() => setOpen(null)} />}
     {(open === "add" || edited) && <AccountForm key={open} project={project} account={edited} networks={networks} services={services} agents={agents} onSaved={saved} onCancel={() => setOpen(null)} />}
     {!accounts && !error && <div className="panel rows" aria-busy="true" aria-label="Reading accounts">{[0, 1, 2].map((index) => <div key={index} className="row"><Skeleton width="45%" /></div>)}</div>}
