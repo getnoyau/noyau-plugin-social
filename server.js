@@ -13,7 +13,7 @@ import { runInsights } from "./lib/insights.js";
 import { addMedia, addProjectFile, projectFiles, projectFileThumb } from "./lib/media.js";
 import { NETWORKS, NETWORK_IDS } from "./lib/networks.js";
 import { openProject } from "./lib/opening.js";
-import { calendar, cancelPost, createPost, deletePost, getPost, movePost, schedulePost, syncCalendar, updatePost } from "./lib/posts.js";
+import { calendar, cancelPost, createPost, deletePost, getPost, keepLeft, movePost, schedulePost, syncCalendar, updatePost } from "./lib/posts.js";
 import { profile, profiles, syncProfile, thumbs } from "./lib/profile.js";
 import { services } from "./lib/services.js";
 import { readStatus, requestRun, runSnapshots } from "./lib/sync.js";
@@ -146,7 +146,7 @@ const routes = {
   "GET /connected": async ({ query }, ctx) => { projectKey(query.project); return { connected: await connectedIds(ctx, query.project) }; },
   "PUT /connections/:id": async ({ params, body }, ctx) => { await connect(ctx, params.id, body || {}); return servicesChanged(ctx, body.project); },
   "PATCH /connections/:id": async ({ params, body }, ctx) => { await rename(ctx, params.id, body?.name); return services(ctx, body.project); },
-  "DELETE /connections/:id": async ({ params, query }, ctx) => { await disconnect(ctx, params.id); return servicesChanged(ctx, query.project); },
+  "DELETE /connections/:id": async ({ params, query }, ctx) => { await keepLeft(ctx, params.id, await disconnect(ctx, params.id)); return servicesChanged(ctx, query.project); },
   "PUT /connections/:id/use": async ({ params, body }, ctx) => { await use(ctx, params.id, body || {}); return servicesChanged(ctx, body.project); },
 
   "GET /comments": ({ query }, ctx) => commentsView(ctx, query.project),

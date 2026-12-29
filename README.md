@@ -123,7 +123,7 @@ Social publishes on the Pages you manage with a token of your own Meta app, with
 - **Time**: Facebook receives the post in advance and publishes it itself, even when this computer is off. It takes posts 29 days ahead: a later one is given to it then, while Noyau is running. A post less than about 10 minutes away is sent by Social itself, up to 15 minutes after its time.
 - **Change, move, cancel**: Social deletes the post Facebook has, then gives it the new one. When Facebook does not confirm the deletion, nothing changes.
 - **Once only**: when an answer is lost, Social looks for the post on the Page before anything else, and never publishes it twice. If it cannot tell, it asks you to look at the Page.
-- **Disconnecting**: the posts Facebook already has are still published. The others are not.
+- **Disconnecting**: the posts Facebook already has are still published. The others are not. When Social cannot tell whether Facebook has a post, it asks you to look at the Page.
 - **Development mode**: while your Meta app is in this mode, only people with a role on it see the posts.
 - It follows [Meta's documentation](https://developers.facebook.com/documentation/pages-api/posts). It has not been tried on a real Page yet.
 

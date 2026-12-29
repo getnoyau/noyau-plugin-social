@@ -418,3 +418,39 @@ test("too many planned posts to find a lost one: not taken for missing", async (
   assert.match((await call("POST", `/posts/${id}/cancel`, { body: { project } })).error, /too many planned posts/);
   assert.equal(posts().length, 1);
 });
+
+test("the key is deleted while an answer is lost: its owner is told to look, and a new key does not send it again", async () => {
+  const { state, call, key, plan, later, get, posts, service, notices } = await bench({ state: { feedLost: true } });
+  const { id } = await plan();
+  state.feedLost = false;
+  await call("DELETE", "/connections/facebook", { query: { project } });
+  const said = /did not confirm this post\. Look at the account/;
+  assert.deepEqual([(await get(id)).status, (await service()).held], ["failed", []]);
+  assert.match((await get(id)).targets[0].error, said);
+  await key();
+  await later(DUE);
+  await later(DAY);
+  assert.deepEqual([posts().length, notices.length], [1, 1]);
+  assert.match((await get(id)).targets[0].error, said);
+});
+
+test("the key is deleted right after planning, before the calendar was read again: the post Facebook has is not called lost", async () => {
+  const { call, plan, later, get, service } = await bench();
+  const { id } = await plan();
+  await call("DELETE", "/connections/facebook", { query: { project } });
+  assert.deepEqual((await service()).held.map(({ count, lost = false }) => [count, lost]), [[1, false]]);
+  await later(DUE);
+  assert.equal((await get(id)).status, "scheduled");
+});
+
+test("the key is deleted while Social is sending the post: told to look, never sent again", async () => {
+  let leave = null;
+  const { call, key, plan, later, get, posts } = await bench({ fetch: async (url, init) => { if (url.pathname.endsWith("/feed") && init.method === "POST" && leave) { const work = leave; leave = null; await work(); } } });
+  const { id } = await plan({ at: at(8 * MINUTE) });
+  leave = () => call("DELETE", "/connections/facebook", { query: { project } });
+  await later(9 * MINUTE);
+  assert.match((await get(id)).targets[0].error, /did not confirm this post\. Look at the account/);
+  await key();
+  await later(24 * MINUTE);
+  assert.equal(posts().length, 1);
+});
