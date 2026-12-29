@@ -140,3 +140,53 @@ test("a channel Buffer gives without its address: named, never taken for the acc
     await context.close();
   }
 });
+
+test("an old link the address does not confirm: asked on the Accounts page, kept, and the answer is remembered", async () => {
+  test.setTimeout(150_000);
+  const long = "Atlas, les nouveautés de la saison et les coulisses de l'atelier";
+  const tiktok = { id: "65b00000000000000000000a", service: "tiktok", type: "business", name: "atlas.shop", externalLink: "https://www.tiktok.com/@atlas.shop" };
+  const threads = { id: "65b00000000000000000000b", service: "threads", type: "business", name: "atlas.shop", externalLink: "https://www.threads.com/@atlas.shop" };
+  const admin = await social.open();
+  const post = (name, body) => social.noyau.api(admin, "POST", route(name), body);
+  const enter = () => social.noyau.api(admin, "PUT", route("connections/buffer"), { key: BUFFER_KEY });
+  // Linked by themselves while the address is right, then Buffer says something else: what a link made by its name looks like.
+  await post("accounts", { project: social.project.id, items: [{ network: "tiktok", handle: "atlas.shop" }, { network: "threads", handle: "atlas.shop" }] });
+  buffer.channels = [...CHANNELS, tiktok, threads];
+  await enter();
+  buffer.channels = [...CHANNELS, { ...tiktok, displayName: long, externalLink: null }, { ...threads, externalLink: "https://www.threads.com/@someone.else" }];
+  await enter();
+  for (const look of LOOKS) {
+    const context = await social.open(look);
+    const view = await social.openTab(context, "Accounts");
+    const panel = part(view.frame, "Links to check");
+    await expect(panel.getByRole("listitem")).toHaveCount(2, { timeout: 20_000 });
+    await expect(panel).toContainText(`Buffer gives this channel without its handle, only under the name “${long}”.`);
+    await expect(panel).toContainText("In Buffer, this channel is @someone.else.");
+    await clean(view);
+    await wholeShot(view, `buffer-check-link-${look.name}`);
+    expect(view.errors).toEqual([]);
+    await context.close();
+  }
+  const context = await social.open();
+  const view = await social.openTab(context, "Accounts");
+  const panel = part(view.frame, "Links to check");
+  const row = (name) => panel.getByRole("listitem").filter({ hasText: name });
+  await row("on TikTok").getByRole("button", { name: /^Yes/ }).click();
+  await expect(panel.getByRole("listitem")).toHaveCount(1);
+  await row("on Threads").getByRole("button", { name: /^Change/ }).click();
+  const form = view.frame.getByRole("form", { name: "Edit account" });
+  await expect(form.getByLabel("Buffer account")).toHaveValue(threads.id);
+  await form.getByRole("button", { name: "Cancel" }).click();
+  await expect(panel.getByRole("listitem")).toHaveCount(1);
+  await row("on Threads").getByRole("button", { name: /^Change/ }).click();
+  await form.getByLabel("Buffer account").selectOption("");
+  await form.getByRole("button", { name: "Save changes" }).click();
+  await expect(panel).toHaveCount(0);
+  // Read again from the start: the confirmed link is still there, and nothing is asked.
+  const again = await social.openTab(context, "Accounts");
+  await expect(part(again.frame, "Followed accounts").getByRole("listitem").filter({ hasText: "TikTok · Buffer" })).toHaveCount(1, { timeout: 20_000 });
+  await expect(part(again.frame, "Links to check")).toHaveCount(0);
+  expect([...view.errors, ...again.errors]).toEqual([]);
+  await context.close();
+  await admin.close();
+});
