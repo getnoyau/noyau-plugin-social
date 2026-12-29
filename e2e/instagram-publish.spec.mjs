@@ -53,7 +53,6 @@ const shot = async ({ page }, name) => { if (process.env.SOCIAL_SHOTS) await pag
 for (const look of LOOKS) {
   test(`a key that reads, one that publishes, a reel planned then published, ${look.name}`, async () => {
     test.setTimeout(120_000);
-    const size = { width: look.width, height: look.width < 600 ? 844 : 900 };
     const text = `Launch day ${look.name}`;
     const before = (state.instagramPosts || []).length;
     const context = await social.open(look);
@@ -80,10 +79,11 @@ for (const look of LOOKS) {
     await wholeShot(view, `instagram-publishes-${look.name}`);
 
     const calendar = await social.openTab(context, "Calendar");
-    const { frame, page } = calendar;
+    const { frame } = calendar;
     await button(frame, "New post").click();
     const editor = frame.getByRole("dialog", { name: "New post" });
-    await button(editor, "@atlas.app on Instagram").click();
+    // The only account of the project is chosen in advance.
+    await expect(button(editor, "@atlas.app on Instagram")).toHaveAttribute("aria-pressed", "true");
     await editor.getByLabel("Text").fill(text);
     await expect(editor).toContainText("Connect a service to add files from this device. Files of the project can be added now.");
     await button(editor, "From the project").click();
@@ -117,21 +117,22 @@ for (const look of LOOKS) {
     const reel = state.instagramPosts.at(-1);
     expect([reel.media_type, reel.caption, reel.file]).toEqual(["REELS", text, SIZE]);
 
-    await page.setViewportSize(size);
+    // Opened again, on today: a phone shows one day at a time.
+    const today = await social.openTab(context, "Calendar");
     await expect(async () => {
-      await button(frame, "Refresh").click();
-      await expect(frame.getByRole("button", { name: new RegExp(`${text}.*Published`) })).toHaveCount(1, { timeout: 4000 });
+      await button(today.frame, "Refresh").click();
+      await expect(today.frame.getByRole("button", { name: new RegExp(`${text}.*Published`) })).toHaveCount(1, { timeout: 4000 });
     }).toPass({ timeout: 60_000 });
-    await frame.getByRole("button", { name: new RegExp(`${text}.*Published`) }).click();
-    const details = frame.getByRole("dialog", { name: "Post" });
+    await today.frame.getByRole("button", { name: new RegExp(`${text}.*Published`) }).click();
+    const details = today.frame.getByRole("dialog", { name: "Post" });
     await expect(button(details, "View post")).toBeVisible();
     await expect(details).toContainText("launch.mp4");
-    await clean(calendar, "published");
-    await shot(calendar, `instagram-published-${look.name}`);
+    await clean(today, "published");
+    await shot(today, `instagram-published-${look.name}`);
     await api("POST", "run-posts", {});
     expect(state.instagramPosts.length, "published once").toBe(before + 1);
-    expect(await calendar.document.evaluate(() => document.documentElement.outerHTML)).not.toContain(KEYS["instagram-unified"]);
-    expect([...reading.errors, ...view.errors, ...calendar.errors]).toEqual([]);
+    expect(await today.document.evaluate(() => document.documentElement.outerHTML)).not.toContain(KEYS["instagram-unified"]);
+    expect([...reading.errors, ...view.errors, ...calendar.errors, ...today.errors]).toEqual([]);
     await context.close();
   });
 }
