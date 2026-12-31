@@ -129,6 +129,17 @@ test("scout: a network that fails keeps what an earlier run found, with its date
   assert.equal(again.at, first.at);
 });
 
+test("scout: asked again within the millisecond the last run ended, it still runs", async (context) => {
+  context.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-12-21T12:00:00Z") });
+  const { add, view, run, state } = await bench();
+  await add([{ network: "instagram", handle: "atlas.app" }]);
+  await run();
+  const before = state.asked.length;
+  await run();
+  assert.ok(state.asked.length > before);
+  assert.equal((await view()).channels[0].state, "done");
+});
+
 test("checkLinks: read here, recent, at most three; a network post only next to a source that was read", async () => {
   const now = Date.parse("2026-12-21T12:00:00Z");
   const ctx = { web: { read: async (url) => publicPage(url, now) } };
