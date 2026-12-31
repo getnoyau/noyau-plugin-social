@@ -36,6 +36,7 @@
     "network:graph.instagram.com",
     "network:graph.facebook.com",
     "network:rupload.facebook.com",
+    "network:graph.threads.com",
     "network:www.googleapis.com",
     "network:api.x.com",
     "network:api.twitterapis.com",
@@ -74,6 +75,13 @@
         "route": "PUT /connections/facebook",
         "field": "key",
         "create": "facebook"
+      },
+      {
+        "id": "threads",
+        "title": "Threads",
+        "route": "PUT /connections/threads",
+        "field": "key",
+        "create": "threads"
       },
       {
         "id": "youtube",

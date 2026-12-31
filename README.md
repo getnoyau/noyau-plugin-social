@@ -14,7 +14,7 @@ Only the posts you schedule yourself are published. The plugin never likes, repl
 - **Brand**: the art direction of the project: colours with their contrast ratios, fonts, logos and avatars, tone, writing rules and examples of posts to write or to avoid. The first opening fills it from the project's folder, its [brand documents](#brand-documents) first; you change everything afterwards. Its second view is the project's [design bible](#design-bible).
 - **Audit**: your last 20 posts ranked by engagement, reach or time, the formats, times and hashtags that work, and at least 3 recommendations written by the AI of your Noyau account every week. Each one shows the figures behind it.
 - **Trends**: with nothing to set up, **Analyze trends** finds what works now on each network the project posts on: formats of the whole network (an animation style, a meme template, a sound, a hook) and what works in its niche, each with why, dated sources and one post idea that **Add to calendar** turns into a draft. It runs again every week unless switched off. Below, optional topics to follow: subjects and ways of posting, hashtags and sounds of the project's niche, read every day. The topics come from the [brand documents](#niche) or from you: up to 6, with up to 10 competitors or media to follow. Each trend shows its date and links to the posts it comes from.
-- **Connections**: the services that read figures and publish: [Zernio](https://zernio.com) for every network, [Buffer](#buffer) to publish and read the results of its posts, [LinkedIn](#linkedin) to publish on your own profile, [Instagram](#instagram) to read your figures and publish on your own account, [Facebook](#facebook) for your Pages, and [official read-only sources](#read-only-services) for YouTube and X. Each project has [its own keys, or shares those of another](#connections-per-project). [Others can be added](#add-a-service).
+- **Connections**: the services that read figures and publish: [Zernio](https://zernio.com) for every network, [Buffer](#buffer) to publish and read the results of its posts, [LinkedIn](#linkedin) to publish on your own profile, [Instagram](#instagram) to read your figures and publish on your own account, [Facebook](#facebook) for your Pages, [Threads](#threads) for your own account, and [official read-only sources](#read-only-services) for YouTube and X. Each project has [its own keys, or shares those of another](#connections-per-project). [Others can be added](#add-a-service).
 
 ## Install
 
@@ -53,7 +53,7 @@ Social does not publish on Reddit, by itself or through Zernio: a post for Reddi
 A service can hold several connections, each with its own key and name. **Connections** shows what the chosen project uses:
 
 - **The first key** of a service serves every project that does not choose. Tick **Use this key for this project only** to keep it for one.
-- **Connect Zernio**, **Instagram**, **Facebook**, **YouTube**, **X** or **LinkedIn** lets an agent create the key in your own browser, when your version of Noyau can do it. Noyau asks you first, checks the key and seals it for this project. **I already have a key** opens the form.
+- **Connect Zernio**, **Instagram**, **Facebook**, **Threads**, **YouTube**, **X** or **LinkedIn** lets an agent create the key in your own browser, when your version of Noyau can do it. Noyau asks you first, checks the key and seals it for this project. **I already have a key** opens the form.
 - **A YouTube key is in this project's vault**: when your version of Noyau says so, **Accounts** and **Connections** suggest to connect it. Nothing is connected or followed before you tap, and a suggestion you close does not come back in that project.
 - **YouTube is connected**: a YouTube or X key reads any account, so Social has to know which one is yours. With no account of that network followed yet, **Find accounts** puts the project's own first, already ticked: the one its comments use, or the one its Noyau playbook made (with a version of Noyau that tells it). **Accounts** and **Connections** show the same account with one button to add it. When nothing says which one it is, both ask for its handle.
 - **Add a separate key** gives the project its own connection. **Use for this project** takes, in one click, the one of another project. **Stop using** leaves the project without one.
@@ -138,14 +138,35 @@ Social publishes on the Pages you manage with a token of your own Meta app, with
 - **Development mode**: while your Meta app is in this mode, only people with a role on it see the posts.
 - It follows [Meta's documentation](https://developers.facebook.com/documentation/pages-api/posts). It has not been tried on a real Page yet.
 
+## Threads
+
+Social reads the figures of your own Threads account, and publishes on it, with a free token of your own Meta app. It asks for these permissions and no other:
+
+| Permission | Why |
+|---|---|
+| `threads_basic` | Know which account the token is for. Meta requires it. |
+| `threads_manage_insights` | Read the followers, views, likes, replies, reposts and quotes. |
+| `threads_content_publish` | Publish the posts you schedule. Leave it out and Social only reads. |
+
+- **Your account must be a Threads Tester of the app**: in Meta's dashboard, **App roles › Roles › Add People**, then accept in Threads, in **Account settings › Website permissions**. Meta then asks for no review of the app.
+- **Token**: the long-lived one, which lasts 60 days. Social renews its own copy. If the account is private, Meta asks for your agreement again after 90 days: create another token then.
+- **Posts**: a text of 500 characters (an emoji counts for several), with 5 links at most, a photo, a video, or 2 to 20 of them together.
+- **Files**: Meta only takes them from a public address: add them by link. With Zernio connected, a file from your device or the project is stored there first. JPEG or PNG photos, MP4 or MOV videos of 5 minutes at most.
+- **Whether the key can publish**: Social says no when the permission is missing. Otherwise it says that your first post will tell.
+- **Time**: Social prepares the post up to 20 minutes ahead and publishes it up to 15 minutes after its time, while Noyau is running. After 6 hours it is too late: the post is not sent and Noyau tells you.
+- **Once only**: when Threads does not confirm a post, Social reads whether it arrived and never sends it again.
+- **With Zernio or Buffer** too, they keep publishing for the account. Choose Threads in **Accounts › Edit** to publish with your own key.
+- It follows [Meta's documentation](https://developers.facebook.com/documentation/threads). It has not been tried on a real account yet.
+
 ## Read-only services
 
-Each one takes a key you create yourself, in **Connections**. Accounts you already follow are then linked by themselves. None of them can publish, except [Instagram](#instagram) and [Facebook](#facebook) with a key that has that right.
+Each one takes a key you create yourself, in **Connections**. Accounts you already follow are then linked by themselves. None of them can publish, except [Instagram](#instagram), [Facebook](#facebook) and [Threads](#threads) with a key that has that right.
 
 | Service | Key | What it reads |
 |---|---|---|
 | Instagram | Access token for professional accounts, of one of [two kinds](#instagram-tokens). | The accounts of the token: followers, posts, and views, reach, likes, comments, shares and saves of each of the last 30 days. |
 | Facebook | Token of a Page, or of a person who manages it. Permissions: `pages_show_list`, `pages_read_engagement`, `read_insights`. | The Pages of the token: followers, plays of reels, likes, comments and shares of the last 50 posts and 50 reels. |
+| Threads | Long-lived token of your account, with the [permissions above](#threads). | Your account: followers, and views, likes, replies and shares (reposts and quotes) of each of the last 30 days. |
 | YouTube | Google Cloud API key with the YouTube Data API v3. Free, without any sign-in to YouTube. | Any channel: subscribers, videos, and views, likes and comments of the last 50 videos. |
 | X | Bearer token of the official X API. X bills each read. | Any account: followers, posts, and views, likes, comments, shares and saves of its last 20 posts. |
 | TwitterAPIs | API key of [twitterapis.com](https://twitterapis.com), which bills each read. | The same, without the number of posts. |
@@ -378,6 +399,7 @@ Instagram, TikTok, X and YouTube do not let their public pages be read, so a com
 | `network:api.zernio.com` | Read your figures from Zernio, and send it the posts you schedule. |
 | `network:graph.instagram.com`, `network:graph.facebook.com`, `network:www.googleapis.com`, `network:api.x.com`, `network:api.twitterapis.com` | Read your figures from the read-only services you connect. Nothing is sent there before. |
 | `network:graph.facebook.com`, `network:graph.instagram.com`, `network:rupload.facebook.com` | Send the posts you schedule on Instagram and Facebook, and their files. Nothing is sent there before you connect a key that can publish. |
+| `network:graph.threads.com` | Read the figures of your Threads account and send the posts you schedule there. Nothing is sent there before you connect a Threads key. |
 | `network:api.buffer.com`, `network:uploads.buffer.com` | Send the posts you schedule and their files to Buffer, and read their results. Nothing is sent there before you connect it. |
 | `network:api.linkedin.com`, `network:www.linkedin.com` | Send the posts you schedule on LinkedIn, and their files. Nothing is sent there before you connect it. |
 | `network:media.zernio.com`, `network:*.r2.cloudflarestorage.com` | Send files to Zernio and show them. |

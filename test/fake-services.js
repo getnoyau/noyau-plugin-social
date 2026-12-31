@@ -1,11 +1,11 @@
 // The read-only services and LinkedIn, as their documentation describes them, with made-up accounts. Used by the unit and browser tests.
 export const KEYS = {
   instagram: "IGAAfaketoken0001", "instagram-unified": "EAAfakeunified001", "instagram-unified-eab": "EABfakeunified001", "facebook-person": "EAAfakeperson0001", "facebook-page": "EAAfakepage00001",
-  youtube: "AIzaFakeKey000001", x: "AAAAfakeBearer001", twitterapis: "tw-fake-key-0001", linkedin: "AQFakeLinkedIn001",
+  youtube: "AIzaFakeKey000001", x: "AAAAfakeBearer001", twitterapis: "tw-fake-key-0001", linkedin: "AQFakeLinkedIn001", threads: "THAAfakethreads01",
 };
 // Meta starts these tokens with EAA or EAB.
 const UNIFIED = [KEYS["instagram-unified"], KEYS["instagram-unified-eab"]];
-export const HOSTS = { "graph.instagram.com": "instagram", "graph.facebook.com": "facebook", "rupload.facebook.com": "meta-upload", "www.googleapis.com": "youtube", "api.x.com": "x", "api.twitterapis.com": "twitterapis", "api.linkedin.com": "linkedin" };
+export const HOSTS = { "graph.instagram.com": "instagram", "graph.facebook.com": "facebook", "rupload.facebook.com": "meta-upload", "www.googleapis.com": "youtube", "api.x.com": "x", "api.twitterapis.com": "twitterapis", "api.linkedin.com": "linkedin", "graph.threads.com": "threads" };
 const SECRET = "private words of the service";
 const DAY = 86_400_000;
 
@@ -226,7 +226,64 @@ function linkedin(url, token, state, { method = "GET", body, headers = {} } = {}
   return { status: 201, body: isPage ? {} : { id }, headers: { "x-restli-id": id } };
 }
 
-const SERVICES = { instagram, facebook, "meta-upload": uploads, youtube, x, twitterapis, linkedin };
+// Threads: one account. `state.threadsScopes`: the permissions of the key. `state.threadsPosts` holds what was published, `state.threadsContainers` what Meta prepares.
+// `state.threadsStates`: the state given at each reading, the last one for good. `state.threadsAnswer`: what the request that publishes answers. `state.threadsLost`: it publishes, then the answer is lost.
+// Another number each day, so that a figure on the wrong day shows.
+export const threadsViews = (time) => 300 + (Math.floor(time / DAY) % 50);
+export const THREADS_ID = "17841400000000000001";
+function threads(url, token, state, { method = "GET", body } = {}) {
+  if (token !== (state.threadsToken || KEYS.threads)) return meta(190, 401);
+  if (url.pathname === "/refresh_access_token") {
+    if (url.searchParams.get("grant_type") !== "th_refresh_token") return meta(100);
+    state.threadsToken = `${KEYS.threads}-renewed`;
+    return ok({ access_token: state.threadsToken, token_type: "bearer", expires_in: 5_184_000 });
+  }
+  if (!url.pathname.startsWith("/v1.0/")) return meta(100);
+  const scopes = state.threadsScopes || ["threads_basic", "threads_manage_insights", "threads_content_publish"];
+  const [, id, edge] = url.pathname.replace("/v1.0", "").split("/");
+  if (id === "me" && !edge) return ok({ id: state.threadsId ?? THREADS_ID, username: "atlas.app", name: "Atlas" });
+  if (id === "debug_token") return state.scopesDown ? { status: 503, body: {} } : ok({ data: { is_valid: true, scopes, user_id: THREADS_ID } });
+  const container = (state.threadsContainers ||= []).find((item) => item.id === id);
+  if (container && !edge) {
+    const [status, reason] = container.isPublished ? ["PUBLISHED"] : [(state.threadsStates?.length > 1 ? state.threadsStates.shift() : state.threadsStates?.[0]) || "FINISHED"].flat();
+    return ok({ id, status, ...(reason ? { error_message: reason } : {}) });
+  }
+  if (/^97\d+$/.test(id) && !edge) return ok({ id, permalink: `https://www.threads.com/@atlas.app/post/made-${id}` });
+  if (id !== THREADS_ID) return meta(100);
+  if (edge === "threads_insights") {
+    if (!scopes.includes("threads_manage_insights")) return meta(10, 403);
+    const names = url.searchParams.get("metric").split(",");
+    if (names.includes("followers_count")) return state.followersDown ? { status: 503, body: {} } : ok({ data: [{ name: "followers_count", period: "day", total_value: { value: 640 } }] });
+    const [since, until] = ["since", "until"].map((name) => Number(url.searchParams.get(name)) * 1000);
+    if (names.includes("views")) {
+      if (state.noThreadsViews) return meta(100);
+      // Days that end at 8:00, as Meta gives them.
+      const values = [];
+      for (let end = since + DAY + 8 * 3_600_000; end - DAY < until; end += DAY) values.push({ value: threadsViews(end - DAY), end_time: new Date(end).toISOString().replace(".000Z", "+0000") });
+      return ok({ data: [{ name: "views", period: "day", values }] });
+    }
+    const values = { likes: 12, replies: 3, reposts: 2, quotes: 1 };
+    return ok({ data: names.map((name) => ({ name, period: "day", total_value: { value: values[name] } })) });
+  }
+  if (!["threads_publishing_limit", "threads", "threads_publish"].includes(edge)) return meta(100);
+  if (!scopes.includes("threads_content_publish")) return meta(10, 403);
+  if (edge === "threads_publishing_limit") return ok({ data: [{ quota_usage: state.quotaUsed || 0, config: { quota_total: 250, quota_duration: 86_400 } }] });
+  if (method !== "POST") return meta(100);
+  const sent = Object.fromEntries(new URLSearchParams(String(body)));
+  if (edge === "threads") {
+    if (state.threadsRefused) return state.threadsRefused;
+    state.threadsContainers.push({ id: String(9600 + state.threadsContainers.length), ...sent });
+    return ok({ id: state.threadsContainers.at(-1).id });
+  }
+  (state.threadsTries ||= []).push(sent.creation_id);
+  if (state.threadsAnswer) return state.threadsAnswer;
+  const ready = state.threadsContainers.find((item) => item.id === sent.creation_id);
+  if (!ready) return meta(24, 400);
+  if (!ready.isPublished) { ready.isPublished = true; (state.threadsPosts ||= []).push(ready); }
+  return state.threadsLost ? { status: 503, body: { error: SECRET } } : ok({ id: String(9700 + state.threadsPosts.indexOf(ready)) });
+}
+
+const SERVICES = { threads, instagram, facebook, "meta-upload": uploads, youtube, x, twitterapis, linkedin };
 // { status, body } of one request, or null when the address belongs to none of them. `state.asked` lists them.
 export function answerService(url, headers, state, { method, body, form } = {}) {
   const id = HOSTS[url.hostname];

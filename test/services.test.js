@@ -9,7 +9,7 @@ import { PROVIDERS } from "../lib/providers/index.js";
 import { addDays, dayOf } from "../lib/stats.js";
 import { runSnapshots } from "../lib/sync.js";
 import { FILE, instructionsFor } from "../ui-src/instructions.js";
-import { answerService, KEYS } from "./fake-services.js";
+import { answerService, KEYS, threadsViews } from "./fake-services.js";
 import { fakeFetch, KEY } from "./fake-zernio.js";
 
 const manifest = JSON.parse(readFileSync(new URL("../noyau-plugin.json", import.meta.url)));
@@ -17,11 +17,11 @@ const project = "project-abc-0a1b2c";
 const other = "project-def-0a1b2c";
 const DAY = 86_400_000;
 const today = dayOf(Date.now());
-const NAMES = { instagram: "atlas.app", facebook: "atlas.page", youtube: "atlas.tv", x: "atlas_hq" };
+const NAMES = { instagram: "atlas.app", facebook: "atlas.page", youtube: "atlas.tv", x: "atlas_hq", threads: "atlas.app" };
 const NETWORK = { twitterapis: "x" };
 const networkOf = (service) => NETWORK[service] || service;
 // Meta checks a token by itself only in the address.
-const ITSELF = /^https:\/\/graph\.facebook\.com\/v[\d.]+\/debug_token\?input_token=[^&]*$/;
+const ITSELF = /^https:\/\/graph\.(?:facebook|threads)\.com\/v[\d.]+\/debug_token\?input_token=[^&]*$/;
 const keyOf = (service) => KEYS[service] || KEYS["facebook-person"];
 
 function bench(state = {}) {
@@ -54,7 +54,7 @@ test("each service can be connected from outside, and only with its declared hos
   assert.deepEqual(manifest.contributes.connections.map(({ id, route, field }) => [id, route, field]), PROVIDERS.map(({ id }) => [id, `PUT /connections/${id}`, "key"]));
 });
 
-for (const service of ["instagram", "facebook", "youtube", "x", "twitterapis"]) {
+for (const service of ["instagram", "facebook", "threads", "youtube", "x", "twitterapis"]) {
   const name = PROVIDERS.find(({ id }) => id === service).name;
 
   test(`${name}: a refused key is said and not kept; a good one is sealed and links the account already followed`, async () => {
@@ -71,8 +71,9 @@ for (const service of ["instagram", "facebook", "youtube", "x", "twitterapis"]) 
     const account = await row();
     assert.ok(account.links[service]);
     assert.deepEqual([account.status.ok, account.status.source, account.status.error], [true, service, undefined]);
-    assert.equal((await card()).followers, { instagram: 5200, facebook: 900, youtube: 3100 }[service] || 2400);
-    assert.ok(!JSON.stringify([reply, account, app.storage(), state.asked]).includes(keyOf(service)), "the key stays sealed");
+    assert.equal((await card()).followers, { instagram: 5200, facebook: 900, threads: 640, youtube: 3100 }[service] || 2400);
+    const asked = state.asked.filter((address) => !/^threads \/v1\.0\/debug_token\?/.test(address));
+    assert.ok(!JSON.stringify([reply, account, app.storage(), asked]).includes(keyOf(service)), "the key stays sealed");
     assert.ok(!JSON.stringify([reply, app.storage()]).includes(KEYS["facebook-page"]), "nor does the key of a Page leave the service");
   });
 
@@ -82,7 +83,7 @@ for (const service of ["instagram", "facebook", "youtube", "x", "twitterapis"]) 
     await connect(service);
     const { status } = await row();
     assert.equal(status.ok, false);
-    assert.match(status.note || status.error, { instagram: /is not for this account/, facebook: /does not manage this Page/, youtube: /does not know this channel/ }[service] || /does not know this account/);
+    assert.match(status.note || status.error, { instagram: /is not for this account/, threads: /is not for this account/, facebook: /does not manage this Page/, youtube: /does not know this channel/ }[service] || /does not know this account/);
   });
 
   test(`${name}: when it fails the last figures stay`, async () => {
@@ -344,6 +345,55 @@ test("Facebook: without any Page, a limit or a failure is said as such, and only
     assert.match(refused.error || "", expected, JSON.stringify(given));
     assert.ok(!JSON.stringify(refused).match(/EA[AB]fake|private words/));
   }
+});
+
+test("Threads: followers, and the views, likes, replies and shares of each of the last 30 days", async () => {
+  const { connect, add, history, state } = bench();
+  await add("threads");
+  await connect("threads");
+  const days = history();
+  assert.equal(Object.keys(days).length, 30);
+  for (const back of [1, 3, 20]) assert.equal(days[addDays(today, -back)].threads.views, threadsViews(Date.parse(addDays(today, -back))));
+  const { at: _at, views: _views, ...values } = days[addDays(today, -2)].threads;
+  assert.deepEqual(values, { likes: 12, comments: 3, shares: 3 });
+  assert.equal(days[today].threads.followers, 640);
+  assert.ok(state.asked.every((address) => !address.includes("facebook") && !address.startsWith("instagram")), "the key goes to Threads alone");
+});
+
+test("Threads: views that cannot be read stay unknown and keep the rest", async () => {
+  const { connect, add, history } = bench({ noThreadsViews: true });
+  await add("threads");
+  await connect("threads");
+  const { views, likes } = history()[addDays(today, -2)].threads;
+  assert.deepEqual([views, likes], [undefined, 12]);
+});
+
+test("Threads: a missing permission and a token without an account refuse the key; a failure of Meta does not", async () => {
+  assert.match((await bench({ threadsScopes: ["threads_basic"] }).connect("threads")).error, /needs threads_basic and threads_manage_insights/);
+  // A number may have lost its last digits: never used.
+  for (const threadsId of ["", 17841400000000000001]) assert.match((await bench({ threadsId }).connect("threads")).error, /gives no Threads account/);
+  assert.equal((await bench({ followersDown: true }).connect("threads")).services.find(({ id }) => id === "threads").connected, true);
+});
+
+test("Threads: whether the key can publish is no without the permission, else not confirmed, never yes", async () => {
+  const read = async (state) => { const { connect, call, add } = bench(state); await add("threads"); await connect("threads"); return (await call("GET", "/connections", { query: { project } })).services.find(({ id }) => id === "threads"); };
+  const reads = await read({ threadsScopes: ["threads_basic", "threads_manage_insights"] });
+  assert.deepEqual([reads.can, reads.accounts[0].publishes], [["stats"], false]);
+  assert.match(reads.note, /^This key only reads figures\. To publish, create a key that also has threads_content_publish/);
+  for (const state of [{}, { scopesDown: true }]) {
+    const { can, accounts, note } = await read(state);
+    assert.deepEqual([can, accounts[0].publishes, note], [["stats", "publish"], null, "Social cannot confirm that this key can publish. Your first post will tell."]);
+  }
+});
+
+test("Threads: the token is renewed before its end", async () => {
+  const { connect, add, row, state, later } = bench();
+  await add("threads");
+  await connect("threads");
+  await later(2);
+  assert.equal(state.threadsToken, `${KEYS.threads}-renewed`);
+  const { status } = await row();
+  assert.deepEqual([status.ok, status.source], [true, "threads"]);
 });
 
 test("YouTube: hidden subscribers stay unknown, and videos that cannot be read keep the subscribers", async () => {
