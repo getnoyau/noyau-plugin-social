@@ -142,6 +142,15 @@ function facebook(url, token, state, options) {
   const page = { id: "1001", name: "Atlas", username: "atlas.page", followers_count: 900, fan_count: 880 };
   if (path === "/me/accounts") return token === (state.facebookToken || KEYS["facebook-person"]) ? ok({ data: state.noPages ? [] : [{ ...page, access_token: KEYS["facebook-page"], tasks: state.pageTasks || ["ANALYZE", "CREATE_CONTENT"] }] }) : token === KEYS["facebook-page"] ? meta(100) : meta(190, 401);
   if (path === "/me/permissions" && token === (state.facebookToken || KEYS["facebook-person"])) return state.permissionsDown ? { status: 503, body: {} } : ok({ data: [{ permission: "pages_show_list", status: "granted" }, { permission: "pages_manage_posts", status: state.publishes === true ? "granted" : "declined" }] });
+  // A Page of a business portfolio is not in /me/accounts. `state.scopes`: what the token says of itself. `state.portfolio`: what each Page answers to it, by id.
+  if (token === (state.facebookToken || KEYS["facebook-person"])) {
+    if (path === "/debug_token") return url.searchParams.get("input_token") !== token ? meta(100) : state.debugAnswer || ok({ data: { is_valid: true, scopes: ["read_insights", ...(state.scopes || []).map((item) => item?.scope), ...(state.plainScopes || [])], granular_scopes: state.scopes || [] } });
+    const answer = state.portfolio?.[path.slice(1)];
+    // Read by its id, a Page has no `tasks`.
+    if (answer && url.searchParams.get("fields")?.split(",").includes("tasks")) return meta(100);
+    if (answer) return answer.status ? answer : ok({ ...(path === "/1001" ? page : {}), id: path.slice(1), ...answer });
+    if (/^\/\d+$/.test(path)) return meta(100, 400, 33);
+  }
   if (token !== KEYS["facebook-page"]) return meta(190, 401);
   if (path === "/me") return ok(page);
   const published = pagePublishing(path, state, options);

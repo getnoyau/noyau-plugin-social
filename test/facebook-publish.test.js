@@ -29,7 +29,7 @@ async function bench({ state = {}, key: value = KEYS["facebook-person"], fetch: 
     permissions, accountSchedules: ["snapshots", "posts"], projectFiles: FILES, web: async () => ({ status: 200, text: "" }),
     noyau: { notify: (notice) => { notices.push(notice); return { sent: true }; }, projects: { links: () => ({ links: [], truncated: false }) } },
     fetch: async (url, init) => {
-      assert.ok(!Object.values(KEYS).some((key) => String(url).includes(key)), "a token never goes in an address");
+      assert.ok(!Object.values(KEYS).some((key) => String(url).replace(ITSELF, "").includes(key)), "a token never goes in an address");
       const failed = await broken?.(new URL(url), init, state);
       if (failed) throw failed;
       const reply = answerService(new URL(url), init.headers, state, init);
@@ -50,6 +50,8 @@ async function bench({ state = {}, key: value = KEYS["facebook-person"], fetch: 
   const sync = () => call("POST", "/calendar/sync", { body: { project, from: at(-HOUR), to: at(40 * DAY) } });
   return { app, state, call, key, service, all, create, schedule, plan, later, get, sync, notices, posts: () => state.pagePosts, reels: () => state.reels || [] };
 }
+// Meta checks a token by itself only in the address.
+const ITSELF = /^https:\/\/graph\.facebook\.com\/v[\d.]+\/debug_token\?input_token=[^&]*$/;
 const issue = (reply) => reply.issues?.[0].message || reply.error || JSON.stringify(reply);
 const seconds = (time) => String(Math.floor(Date.parse(time) / 1000));
 const asks = (state, end) => (state.asked || []).filter((line) => line.includes(end)).length;
@@ -68,6 +70,22 @@ test("a text with a link is given to Facebook at once, planned there, and publis
   await later(2 * DAY);
   const { status, targets } = await get(id);
   assert.deepEqual([status, targets[0].url, posts().length, notices.length], ["published", `https://www.facebook.com/${post.id}`, 1, 0]);
+});
+
+test("a Page of a business portfolio publishes with its own key, and a moment without an answer never stops its post", async () => {
+  const state = { noPages: true, scopes: ["pages_show_list", "pages_manage_posts"].map((scope) => ({ scope, target_ids: ["1001", "1002"] })), portfolio: { 1001: { access_token: KEYS["facebook-page"] }, 1002: { name: "Beacon", access_token: "EAAfakepage00002" } } };
+  const { plan, later, get, posts } = await bench({ state });
+  await plan();
+  assert.equal(posts().length, 1);
+  const { id, at: time } = await plan({ text: "Later", at: at(40 * DAY) });
+  assert.equal(posts().length, 1, "too far ahead for Facebook");
+  const { 1001: page } = state.portfolio;
+  state.portfolio[1001] = { status: 503, body: {} };
+  await later(40 * DAY + MINUTE);
+  assert.deepEqual([(await get(id)).status, (await get(id)).at, posts().length], ["scheduled", time, 1]);
+  state.portfolio[1001] = page;
+  await later(40 * DAY + 20 * MINUTE);
+  assert.deepEqual([(await get(id)).status, posts().length], ["published", 2]);
 });
 
 test("photos of the project or by address: sent unpublished, then named by the planned post", async () => {

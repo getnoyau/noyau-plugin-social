@@ -118,6 +118,7 @@ Social publishes on your own professional account with a token of your own Meta 
 
 Social publishes on the Pages you manage with a token of your own Meta app, without another service. Add the permission `pages_manage_posts` to the ones that read the figures. Your role on the Page must allow you to create content. Without this right, Social reads the figures only.
 
+- **Pages of a business portfolio**: Facebook may leave them out of the list of your Pages. Social then reads the ones your key names, 25 at most. Facebook does not say what your role allows there, so Connections says that it does not know yet whether the key can publish.
 - **Posts**: a text, a link (the first one of the text gets its preview), up to 10 photos, or one reel.
 - **Files**: from the project's files or a public address. JPEG or PNG photos of 4 MB at most. A video is published as a reel: vertical MP4 or MOV, 3 to 90 seconds, 100 MB at most.
 - **Time**: Facebook receives the post in advance and publishes it itself, even when this computer is off. It takes posts 29 days ahead: a later one is given to it then, while Noyau is running. A post less than about 10 minutes away is sent by Social itself, up to 15 minutes after its time.

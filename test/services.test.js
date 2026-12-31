@@ -20,6 +20,8 @@ const today = dayOf(Date.now());
 const NAMES = { instagram: "atlas.app", facebook: "atlas.page", youtube: "atlas.tv", x: "atlas_hq" };
 const NETWORK = { twitterapis: "x" };
 const networkOf = (service) => NETWORK[service] || service;
+// Meta checks a token by itself only in the address.
+const ITSELF = /^https:\/\/graph\.facebook\.com\/v[\d.]+\/debug_token\?input_token=[^&]*$/;
 const keyOf = (service) => KEYS[service] || KEYS["facebook-person"];
 
 function bench(state = {}) {
@@ -29,7 +31,7 @@ function bench(state = {}) {
     permissions: manifest.permissions, accountSchedules: ["snapshots"], web: async () => ({ status: 200, text: "" }),
     noyau: { projects: { links: () => ({ links: [], truncated: false }), data: () => ({ data: null, updatedAt: null }) } },
     fetch: async (url, init) => {
-      assert.ok(!Object.values(KEYS).some((key) => String(url).includes(key)), "a key never goes in an address");
+      assert.ok(!Object.values(KEYS).some((key) => String(url).replace(ITSELF, "").includes(key)), "a key never goes in an address");
       const reply = answerService(new URL(url), init.headers, state);
       return reply ? new Response(JSON.stringify(reply.body), { status: reply.status }) : zernio(url, init);
     },
@@ -246,6 +248,94 @@ test("Facebook: the token of a person or of a Page; plays that cannot be read ke
     await later(2);
     const next = history()[dayOf(Date.now() + 2 * DAY)].facebook;
     assert.deepEqual([next.followers, next.likes, next.views, (await row()).status.partial], [900, 2, undefined, true]);
+  }
+});
+
+const PAGE_KEY = { access_token: KEYS["facebook-page"] };
+const scoped = (...ids) => ["pages_show_list", "pages_read_engagement", "pages_manage_posts"].map((scope) => ({ scope, target_ids: ids }));
+const DOWN = { status: 503, body: { error: { message: "private words of the service" } } };
+const LIMITED = { status: 400, body: { error: { message: "private words of the service", code: 4 } } };
+const REFUSED = { status: 403, body: { error: { message: "private words of the service", code: 10 } } };
+
+test("Facebook: a Page of a business portfolio, absent from the list, is found by what the token says of itself", async () => {
+  const { app, state, call, add, connect, history, row } = bench({ noPages: true, scopes: scoped("1001"), portfolio: { 1001: PAGE_KEY } });
+  await add("facebook");
+  const reply = await connect("facebook");
+  const service = reply.services.find(({ id }) => id === "facebook");
+  assert.deepEqual([service.connected, service.accounts.map(({ handle, publishes }) => [handle, publishes])], [true, [["atlas.page", null]]], "without its tasks, nobody knows whether the key can publish");
+  assert.equal((await row()).status.ok, true);
+  assert.equal(history()[today].facebook.followers, 900);
+  assert.ok(!JSON.stringify([reply, await call("GET", "/accounts", { query: { project } }), app.storage()]).match(/EA[AB]fake|private words/));
+  assert.ok(askedOf(state, "facebook").every((line) => !line.includes("business")));
+});
+
+test("Facebook: whether a key can publish on a Page of a portfolio is no without the permission for it, else unknown, never yes", async () => {
+  const [list, , posting] = scoped("1001");
+  for (const [given, expected] of [
+    [{ scopes: [list, posting] }, null], [{ scopes: [list, { scope: "pages_manage_posts" }] }, null], [{ scopes: [list], plainScopes: ["pages_manage_posts"] }, null],
+    [{ scopes: [list] }, false], [{ scopes: [list, { scope: "pages_manage_posts", target_ids: ["1002"] }] }, false],
+  ]) {
+    const { connect } = bench({ noPages: true, publishes: true, portfolio: { 1001: PAGE_KEY }, ...given });
+    const service = (await connect("facebook")).services.find(({ id }) => id === "facebook");
+    assert.equal(service.accounts[0].publishes, expected, JSON.stringify(given));
+    assert.doesNotMatch(JSON.stringify(service), /This key can publish/);
+    assert.equal(service.can.includes("publish"), expected === null);
+  }
+});
+
+test("Facebook: a token whose list holds Pages is not asked about itself", async () => {
+  const { state, connect } = bench({ scopes: scoped("1002") });
+  await connect("facebook");
+  assert.ok(askedOf(state, "facebook").every((line) => !/debug_token|\/1002/.test(line)));
+});
+
+test("Facebook: only the Pages of Page permissions are read, once each, 25 at most", async () => {
+  const many = Array.from({ length: 40 }, (_, index) => String(2000 + index));
+  const { state, connect } = bench({ noPages: true, portfolio: { 1001: PAGE_KEY }, scopes: [
+    null, { scope: "instagram_basic", target_ids: ["3001"] }, { scope: "business_management", target_ids: ["3002"] }, { scope: "pages_manage_posts", target_ids: ["3003"] },
+    { scope: "pages_show_list", target_ids: ["1001", "1001", 1001, "me", "../me", "1".repeat(33), null] }, { scope: "read_insights" }, { scope: "pages_read_engagement", target_ids: ["1001", ...many] },
+  ] });
+  await connect("facebook");
+  const read = askedOf(state, "facebook").map((line) => / \/v[\d.]+\/([^/?]+)\?fields=id/.exec(line)?.[1]).filter((id) => id && id !== "me");
+  assert.deepEqual([...new Set(read)], ["1001", ...many.slice(0, 24)]);
+});
+
+test("Facebook: a Page that cannot be read leaves the others", async () => {
+  for (const second of [REFUSED, DOWN, LIMITED, { name: "Beacon" }]) {
+    const { app, connect } = bench({ noPages: true, scopes: scoped("1002", "1001"), portfolio: { 1002: second, 1001: PAGE_KEY } });
+    const reply = await connect("facebook");
+    assert.deepEqual(reply.services.find(({ id }) => id === "facebook").accounts.map(({ handle }) => handle), ["atlas.page"]);
+    assert.ok(!JSON.stringify([reply, app.storage()]).match(/EA[AB]fake|private words/));
+  }
+});
+
+test("Facebook: a Page of a portfolio that Meta limits later keeps its figures and its link, and the next Pages are read", async () => {
+  const portfolio = { 1002: { ...PAGE_KEY, name: "Beacon", username: "beacon.page", followers_count: 300 }, 1001: PAGE_KEY };
+  const { state, call, connect, add, later } = bench({ noPages: true, scopes: scoped("1002", "1001"), portfolio });
+  await add("facebook", "beacon.page");
+  await add("facebook");
+  await connect("facebook");
+  for (const [answer, expected] of [[LIMITED, /is limiting requests/], [DOWN, /did not answer correctly/], [REFUSED, /no longer connected to Facebook/]]) {
+    state.portfolio = { ...portfolio, 1002: answer };
+    await later(1);
+    const [first, second] = (await call("GET", "/accounts", { query: { project } })).accounts;
+    assert.match(first.status.error, expected);
+    assert.deepEqual([first.links.facebook, second.status.ok], ["1002", true]);
+  }
+});
+
+test("Facebook: without any Page, a limit or a failure is said as such, and only the rest as no Page", async () => {
+  const none = /does not manage a Page/;
+  for (const [given, expected] of [
+    [{}, none], [{ scopes: [{ scope: "pages_show_list" }] }, none], [{ scopes: scoped("1001"), portfolio: { 1001: REFUSED } }, none], [{ scopes: scoped("1001"), portfolio: { 1001: { name: "Atlas" } } }, none],
+    [{ scopes: scoped("1001", "1002"), portfolio: { 1001: LIMITED, 1002: REFUSED } }, /is limiting requests/], [{ scopes: scoped("1001"), portfolio: { 1001: DOWN } }, /did not answer correctly/],
+    [{ debugAnswer: DOWN }, /did not answer correctly/], [{ debugAnswer: LIMITED }, /is limiting requests/], [{ debugAnswer: REFUSED }, none],
+    [{ debugAnswer: { status: 200, body: { data: { is_valid: false } } } }, /refused the access token/],
+  ]) {
+    const { connect } = bench({ noPages: true, ...given });
+    const refused = await connect("facebook");
+    assert.match(refused.error || "", expected, JSON.stringify(given));
+    assert.ok(!JSON.stringify(refused).match(/EA[AB]fake|private words/));
   }
 });
 
