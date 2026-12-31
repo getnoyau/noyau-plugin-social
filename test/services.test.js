@@ -280,7 +280,14 @@ test("Facebook: whether a key can publish on a Page of a portfolio is no without
     assert.equal(service.accounts[0].publishes, expected, JSON.stringify(given));
     assert.doesNotMatch(JSON.stringify(service), /This key can publish/);
     assert.equal(service.can.includes("publish"), expected === null);
+    if (expected === null) assert.equal(service.note, "Facebook does not say whether this key can publish on this Page. Your first post will tell.");
+    else assert.match(service.note, /^This key only reads figures/);
   }
+  const two = bench({ noPages: true, scopes: scoped("1001", "1002"), portfolio: { 1001: PAGE_KEY, 1002: PAGE_KEY } });
+  assert.match((await two.connect("facebook")).services.find(({ id }) => id === "facebook").note, /on these Pages\. Your first post will tell\.$/);
+  // Unknown for another reason: it is asked again.
+  const down = bench({ publishes: true, permissionsDown: true });
+  assert.match((await down.connect("facebook")).services.find(({ id }) => id === "facebook").note, /^Social does not know yet.*It asks again/);
 });
 
 test("Facebook: a token whose list holds Pages is not asked about itself", async () => {
