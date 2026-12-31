@@ -17,7 +17,7 @@ const at = (ms) => new Date(Date.now() + ms).toISOString();
 const PHOTO = { type: "image", url: "https://cdn.example.com/beach.jpg" };
 const CLIP = { type: "video", url: "https://cdn.example.com/clip.mp4" };
 const REEL = { type: "video", file: "Posts/reel.mp4", name: "reel.mp4" };
-const TOKENS = { unified: KEYS["instagram-unified"], login: KEYS.instagram };
+const TOKENS = { unified: KEYS["instagram-unified"], "unified-eab": KEYS["instagram-unified-eab"], login: KEYS.instagram };
 
 async function bench({ state = {}, token = "unified", fetch: broken = null, projectFiles = [{ projectId: project, name: REEL.file, type: "video/mp4", size: 60_000_000 }], handles = ["atlas.app"] } = {}) {
   state.requests ||= [];
@@ -51,7 +51,7 @@ async function bench({ state = {}, token = "unified", fetch: broken = null, proj
 }
 const issue = (reply) => reply.issues?.[0].message || reply.error || JSON.stringify(reply);
 
-for (const token of ["unified", "login"]) {
+for (const token of ["unified", "unified-eab", "login"]) {
   test(`a photo, with a key of ${token} login: nothing before its time, then published once`, async () => {
     const { plan, later, get, sent, containers, notices } = await bench({ token });
     const { id } = await plan();
@@ -69,8 +69,8 @@ for (const token of ["unified", "login"]) {
   });
 }
 
-test("a reel of the project's files: planned by its name for any date, sent to Instagram near its time", async () => {
-  const { plan, later, get, sent, containers } = await bench();
+for (const token of ["unified", "unified-eab"]) test(`a reel of the project's files, with a key of ${token} login: planned by its name for any date, sent to Instagram near its time`, async () => {
+  const { plan, later, get, sent, containers } = await bench({ token });
   const { id, media } = await plan({ media: [REEL], at: at(240 * HOUR) });
   assert.deepEqual(media.map(({ file, url }) => [file, url]), [[REEL.file, undefined]]);
   await later(100 * HOUR);
@@ -385,6 +385,6 @@ test("neither the token nor Meta's own words leave the server", async () => {
   await later(DUE);
   const post = await get(id);
   assert.match(post.targets[0].error, /refused this post/);
-  assert.ok(!JSON.stringify([post, notices, await service(), app.storage()]).match(/private words|EAAfake/));
+  assert.ok(!JSON.stringify([post, notices, await service(), app.storage()]).match(/private words|EA[AB]fake/));
   assert.ok(state.asked.length > 0);
 });

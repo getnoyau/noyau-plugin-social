@@ -1,8 +1,10 @@
 // The read-only services and LinkedIn, as their documentation describes them, with made-up accounts. Used by the unit and browser tests.
 export const KEYS = {
-  instagram: "IGAAfaketoken0001", "instagram-unified": "EAAfakeunified001", "facebook-person": "EAAfakeperson0001", "facebook-page": "EAAfakepage00001",
+  instagram: "IGAAfaketoken0001", "instagram-unified": "EAAfakeunified001", "instagram-unified-eab": "EABfakeunified001", "facebook-person": "EAAfakeperson0001", "facebook-page": "EAAfakepage00001",
   youtube: "AIzaFakeKey000001", x: "AAAAfakeBearer001", twitterapis: "tw-fake-key-0001", linkedin: "AQFakeLinkedIn001",
 };
+// Meta starts these tokens with EAA or EAB.
+const UNIFIED = [KEYS["instagram-unified"], KEYS["instagram-unified-eab"]];
 export const HOSTS = { "graph.instagram.com": "instagram", "graph.facebook.com": "facebook", "rupload.facebook.com": "meta-upload", "www.googleapis.com": "youtube", "api.x.com": "x", "api.twitterapis.com": "twitterapis", "api.linkedin.com": "linkedin" };
 const SECRET = "private words of the service";
 const DAY = 86_400_000;
@@ -51,8 +53,8 @@ export const metaError = meta;
 function uploads(url, token, state, { method, headers }) {
   const [, kind, , id] = url.pathname.split("/");
   const container = kind === "video-upload" ? state.reels?.find((item) => item.id === id) : containerOf(state, id);
-  const owner = kind === "video-upload" ? KEYS["facebook-page"] : KEYS["instagram-unified"];
-  if (method !== "POST" || !container || token !== `OAuth ${owner}` || !(headers.file_url || (headers.offset === "0" && Number(headers.file_size)))) return { status: 401, body: { debug_info: { retriable: false, type: "NotAuthorizedError", message: SECRET } } };
+  const owners = kind === "video-upload" ? [KEYS["facebook-page"]] : UNIFIED;
+  if (method !== "POST" || !container || !owners.some((owner) => token === `OAuth ${owner}`) || !(headers.file_url || (headers.offset === "0" && Number(headers.file_size)))) return { status: 401, body: { debug_info: { retriable: false, type: "NotAuthorizedError", message: SECRET } } };
   if (state.uploadAnswer) return state.uploadAnswer;
   container.file = Number(headers.file_size) || headers.file_url;
   return ok({ success: true, message: "Upload successful." });
@@ -134,7 +136,7 @@ function pagePublishing(path, state, { method = "GET", body, form, headers = {} 
 const summary = (count) => ({ data: [], summary: { total_count: count } });
 function facebook(url, token, state, options) {
   const path = url.pathname.replace(/^\/v[\d.]+/, "");
-  if (token === KEYS["instagram-unified"] && !state.unifiedEnded) return unified(url, state, options);
+  if (UNIFIED.includes(token) && !state.unifiedEnded) return unified(url, state, options);
   // A token of Facebook itself has no list of Instagram accounts.
   if (path === "/me/assigned_instagram_accounts" && [KEYS["facebook-person"], KEYS["facebook-page"]].includes(token)) return meta(100);
   const page = { id: "1001", name: "Atlas", username: "atlas.page", followers_count: 900, fan_count: 880 };

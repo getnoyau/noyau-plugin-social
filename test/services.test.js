@@ -136,12 +136,12 @@ test("Instagram: the token is renewed before its end, once, and an ended one is 
 const unifiedKey = KEYS["instagram-unified"];
 const askedOf = (state, host) => state.asked.filter((line) => line.startsWith(`${host} `));
 
-test("Instagram, Unified Login: every account of the token, each with its own figures, and only on its own host", async () => {
+for (const [start, unifiedToken] of [["EAA", unifiedKey], ["EAB", KEYS["instagram-unified-eab"]]]) test(`Instagram, Unified Login, a token that starts with ${start}: every account of the token, each with its own figures, and only on its own host`, async () => {
   const beacon = { id: "178400002", username: "beacon.app" };
   const { app, state, call, connect, add, history, later, row } = bench({ unified: { accounts: [{ id: "178400001", username: "atlas.app" }, beacon] } });
   await add("instagram");
   await add("instagram", "beacon.app");
-  const reply = await connect("instagram", unifiedKey);
+  const reply = await connect("instagram", unifiedToken);
   assert.equal(reply.services.find(({ id }) => id === "instagram").connected, true);
   const { accounts } = await call("GET", "/accounts", { query: { project } });
   assert.deepEqual(accounts.map(({ handle, links, status }) => [handle, links.instagram, status.ok, status.source, status.partial]), [["atlas.app", "178400001", true, "instagram", undefined], ["beacon.app", beacon.id, true, "instagram", undefined]]);
@@ -152,7 +152,22 @@ test("Instagram, Unified Login: every account of the token, each with its own fi
   assert.equal((await row()).status.ok, true);
   assert.deepEqual(askedOf(state, "instagram"), [], "the token never goes to the host of the other login, not even to be renewed");
   assert.ok(askedOf(state, "facebook").every((line) => !/ \/v[\d.]+\/me(?:\?|\/insights)/.test(line)), "/me is not an Instagram account");
-  assert.ok(!JSON.stringify([reply, accounts, app.storage(), state.asked]).includes(unifiedKey), "the key stays sealed");
+  assert.ok(!JSON.stringify([reply, accounts, app.storage(), state.asked]).includes(unifiedToken), "the key stays sealed");
+});
+
+test("Instagram: a refused token goes to one host only, the one its first letters name", async () => {
+  for (const [key, host, other] of [["EABwrongtoken0001", "facebook", "instagram"], ["EAAwrongtoken0001", "facebook", "instagram"], ["IGAAwrongtoken001", "instagram", "facebook"], ["EA1wrongtoken0001", "instagram", "facebook"]]) {
+    const { connect, state } = bench();
+    assert.match((await connect("instagram", key)).error, /^Instagram refused the access token/, key);
+    assert.deepEqual([askedOf(state, host).length > 0, askedOf(state, other)], [true, []], key);
+  }
+});
+
+test("Facebook: a token that starts with EAB is read like the others", async () => {
+  const { connect, add, row } = bench({ facebookToken: "EABfakeperson0001" });
+  await add("facebook", "atlas.page");
+  assert.equal((await connect("facebook", "EABfakeperson0001")).services.find(({ id }) => id === "facebook").connected, true);
+  assert.equal((await row()).status.ok, true);
 });
 
 test("Instagram: a new kind of token takes the place of the old one and keeps the link and the figures", async () => {
