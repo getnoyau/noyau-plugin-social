@@ -2804,6 +2804,7 @@ th[aria-sort=descending] .sort-head {
   --net-linkedin: #e76624;
   --net-threads: #9887ef;
   --net-telegram: #0aac23;
+  --net-reddit: #f0642f;
 }
 :root[data-theme=light] {
   --net-instagram: #ee7fac;
@@ -2814,6 +2815,7 @@ th[aria-sort=descending] .sort-head {
   --net-linkedin: #f47230;
   --net-threads: #6a4ce2;
   --net-telegram: #008a17;
+  --net-reddit: #d93a00;
 }
 [data-network=instagram] {
   --net: var(--net-instagram);
@@ -2838,6 +2840,9 @@ th[aria-sort=descending] .sort-head {
 }
 [data-network=telegram] {
   --net: var(--net-telegram);
+}
+[data-network=reddit] {
+  --net: var(--net-reddit);
 }
 .mark,
 .tag {

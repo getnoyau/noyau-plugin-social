@@ -178,8 +178,8 @@ test("planned posts of the file show at any date within a year, once each howeve
 
 test("a LinkedIn profile with accents is added, kept in one form, and not added twice", async () => {
   const { add, rows } = bench();
-  const reply = await add([{ network: "linkedin", handle: "in/léo-mesbah" }]);
+  const reply = await add([{ network: "linkedin", handle: "in/zoé-martin" }]);
   assert.equal(reply.error, undefined, JSON.stringify(reply));
-  await add([{ network: "linkedin", handle: "https://www.linkedin.com/in/l%C3%A9o-mesbah/" }]);
-  assert.deepEqual((await rows()).map(({ network, handle }) => [network, handle]), [["linkedin", "in/léo-mesbah"]]);
+  await add([{ network: "linkedin", handle: "https://www.linkedin.com/in/zo%C3%A9-martin/" }]);
+  assert.deepEqual((await rows()).map(({ network, handle }) => [network, handle]), [["linkedin", "in/zoé-martin"]]);
 });

@@ -5,7 +5,7 @@ import { linkToCheck } from "../lib/link-check.js";
 import { readsFigures } from "./abilities.js";
 import { noyau, withQuery } from "./bridge.js";
 import { readAccounts, readServices } from "./connections.jsx";
-import { ago, at, plural } from "./format.js";
+import { ago, at, plural, shortDate } from "./format.js";
 import { forget, usePage } from "./kept.js";
 import { NetworkIcon } from "./network-icon.jsx";
 import { Banner, Button, Empty, Field, Skeleton } from "./ui.jsx";
@@ -60,6 +60,40 @@ function AccountForm({ project, account, networks, services, agents, onSaved, on
   </form>;
 }
 
+// Typed by the person, a day at a time, for a network nothing may read. The names are those the network uses.
+const TYPED = [["followers", "Followers"], ["views", "Views that day"], ["likes", "Upvotes that day"], ["comments", "Comments that day"]];
+
+function FiguresForm({ project, account, onSaved, onCancel }) {
+  // Days are counted in UTC, as everywhere in the figures. The browser's own picker does not follow Noyau's theme: a list is enough for 30 days.
+  const days = Array.from({ length: 31 }, (_, back) => new Date(Date.now() - back * 86_400_000).toISOString().slice(0, 10));
+  const [today] = days;
+  const dayText = (day, back) => `${back < 2 ? `${["Today", "Yesterday"][back]}, ` : ""}${shortDate(day)}${account.entered?.[day] ? " (entered)" : ""}`;
+  const textOf = (date) => Object.fromEntries(TYPED.map(([name]) => [name, String(account.entered?.[date]?.[name] ?? "")]));
+  const [date, setDate] = useState(today);
+  const [values, setValues] = useState(textOf(today));
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const before = Boolean(account.entered?.[date]);
+  const isEmpty = TYPED.every(([name]) => !values[name].trim());
+  const save = async (event) => {
+    event.preventDefault();
+    setSaving(true);
+    setError("");
+    try { onSaved((await noyau.put(`/accounts/${account.id}/figures`, { project, date, ...values })).accounts); }
+    catch (failure) { setError(failure.message); setSaving(false); }
+  };
+  return <form className="panel form" onSubmit={save} aria-label="Enter figures" noValidate>
+    <h2>Figures of {at(account.handle)} on {account.label}</h2>
+    <p className="note">{account.byHand}. Copy what you see on your own profile, and leave empty what you do not know.</p>
+    {error && <Banner>{error}</Banner>}
+    <div className="form-grid">
+      <Field label="Day" hint={before ? "Already entered: saving replaces it" : undefined}>{(props) => <select {...props} value={date} onChange={(event) => { setDate(event.target.value); setValues(textOf(event.target.value)); }}>{days.map((day, back) => <option key={day} value={day}>{dayText(day, back)}</option>)}</select>}</Field>
+      {TYPED.map(([name, label]) => <Field key={name} label={label}>{(props) => <input {...props} type="text" inputMode="numeric" value={values[name]} onChange={(event) => setValues((all) => ({ ...all, [name]: event.target.value }))} />}</Field>)}
+    </div>
+    <div className="form-actions"><Button onClick={onCancel}>Cancel</Button><Button kind="primary" type="submit" busy={saving} disabled={isEmpty && !before}>{isEmpty && before ? "Delete this day" : "Save figures"}</Button></div>
+  </form>;
+}
+
 // Only what is surely the project's own is ticked in advance (lib/accounts.js): a folder also holds invented profiles, and a service those of other projects.
 const likely = (proposals) => new Set(proposals.filter(({ sure }) => sure).map(keyOf));
 
@@ -103,18 +137,18 @@ function Proposals({ project, services, accounts, onAdded, onClose }) {
   </section>;
 }
 
-function AccountRow({ account, services, onEdit, onRemove }) {
+function AccountRow({ account, services, onEdit, onEnter, onRemove }) {
   const [asking, setAsking] = useState(false);
   const { status } = account;
   const connected = services.filter((service) => service.connected && linkIn(account.links, service));
   const gone = services.filter((service) => !service.connected && Object.keys(account.links).some((id) => id.split(".")[0] === service.id));
-  const linked = connected.length ? `${connected.map((service) => `${service.name === account.label ? "Official API" : service.name}${service.paid ? ", billed per read" : ""}${readsFigures(service) ? "" : ", publishes only"}`).join(" and ")}${status?.partial ? ", some figures missing" : status?.code === "no-followers" ? ", no follower count" : ""}` : gone.length ? `${gone[0].name} not connected` : status?.source === "agents" ? "From your agents" : status?.note || "Public page";
-  return <li className="row">
+  const linked = connected.length ? `${connected.map((service) => `${service.name === account.label ? "Official API" : service.name}${service.paid ? ", billed per read" : ""}${readsFigures(service) ? "" : ", publishes only"}`).join(" and ")}${status?.partial ? ", some figures missing" : status?.code === "no-followers" ? ", no follower count" : ""}` : gone.length ? `${gone[0].name} not connected` : status?.source === "agents" ? "From your agents" : status?.source === "manual" ? "Entered by hand" : status?.note || account.byHand || "Public page";
+  return <li className={account.byHand && !asking ? "row row--wrap" : "row"}>
     <NetworkIcon network={account.network} size={18} />
     <div className="row-text"><strong>{at(account.handle)}</strong><span>{account.label} · {linked}</span>{status?.error && <span className="row-error">{status.error}</span>}</div>
     {asking
       ? <div className="row-actions"><Button onClick={() => setAsking(false)}>Keep</Button><Button kind="danger" onClick={onRemove}>Remove and delete history</Button></div>
-      : <div className="row-actions"><Button kind="ghost" icon="edit" label={`Edit ${at(account.handle)} on ${account.label}`} onClick={onEdit} /><Button kind="ghost" icon="trash" label={`Remove ${at(account.handle)} on ${account.label}`} onClick={() => setAsking(true)} /></div>}
+      : <div className="row-actions">{account.byHand && <Button label={`Enter figures of ${at(account.handle)} on ${account.label}`} onClick={onEnter}>Enter figures</Button>}<Button kind="ghost" icon="edit" label={`Edit ${at(account.handle)} on ${account.label}`} onClick={onEdit} /><Button kind="ghost" icon="trash" label={`Remove ${at(account.handle)} on ${account.label}`} onClick={() => setAsking(true)} /></div>}
   </li>;
 }
 
@@ -144,7 +178,8 @@ function LinkCheck({ project, account, service, found, onConfirmed, onEdit }) {
 
 // Said once for all the accounts concerned; their rows only carry a short state.
 function ServiceNotice({ accounts, onOpen, onTell }) {
-  const without = accounts.filter(({ status }) => status?.code);
+  // An account filled by hand waits for no service: its row says so.
+  const without = accounts.filter(({ status, byHand }) => status?.code && !byHand);
   const names = [...new Set(without.filter(({ status }) => status.code === "needs-service").map(({ label }) => label))];
   if (!without.length) return null;
   const uncounted = without.filter(({ status }) => status.code === "no-followers");
@@ -177,6 +212,7 @@ export function Accounts({ project, networks, sync, agents, fromAgents, refreshe
   };
   const remove = (id) => noyau.delete(withQuery(`/accounts/${id}`, { project })).then((reply) => saved(reply.accounts), (failure) => setError(failure.message));
   const edited = accounts?.find(({ id }) => id === open);
+  const entering = accounts?.find(({ id }) => open === `figures/${id}`);
   const doubtful = (accounts || []).filter((account) => account !== edited).flatMap((account) => services.flatMap((service) => { const found = linkToCheck(service, account); return found ? [{ account, service, found }] : []; }));
   return <div className="stack">
     <div className="section-head"><div><h2>Accounts</h2><p>Social accounts followed for this project.</p></div><div className="actions"><Button icon="search" onClick={() => setOpen("find")}>Find accounts</Button><Button kind={open ? "secondary" : "primary"} icon="plus" onClick={() => setOpen("add")}>Add account</Button></div></div>
@@ -188,9 +224,10 @@ export function Accounts({ project, networks, sync, agents, fromAgents, refreshe
     {doubtful.length > 0 && <section className="panel" aria-label="Links to check"><ul className="rows">{doubtful.map((item) => <LinkCheck key={`${item.account.id}/${item.found.link}`} project={project} {...item} onConfirmed={setAccounts} onEdit={() => setOpen(item.account.id)} />)}</ul></section>}
     {open === "find" && <Proposals project={project} services={services} accounts={accounts || []} onAdded={saved} onClose={() => setOpen(null)} />}
     {(open === "add" || edited) && <AccountForm key={open} project={project} account={edited} networks={networks} services={services} agents={agents} onSaved={saved} onCancel={() => setOpen(null)} />}
+    {entering && <FiguresForm key={open} project={project} account={entering} onSaved={saved} onCancel={() => setOpen(null)} />}
     {!accounts && !error && <div className="panel rows" aria-busy="true" aria-label="Reading accounts">{[0, 1, 2].map((index) => <div key={index} className="row"><Skeleton width="45%" /></div>)}</div>}
     {accounts && (accounts.length
-      ? <section className="panel" aria-label="Followed accounts"><ul className="rows">{accounts.map((account) => <AccountRow key={account.id} account={account} services={services} onEdit={() => setOpen(account.id)} onRemove={() => remove(account.id)} />)}</ul><footer className="strip"><span>{plural(accounts.length, "account")}</span><span>{sync?.running ? "Updating…" : sync?.finishedAt ? `Updated ${ago(sync.finishedAt)}` : ""}</span></footer></section>
+      ? <section className="panel" aria-label="Followed accounts"><ul className="rows">{accounts.map((account) => <AccountRow key={account.id} account={account} services={services} onEdit={() => setOpen(account.id)} onEnter={() => setOpen(`figures/${account.id}`)} onRemove={() => remove(account.id)} />)}</ul><footer className="strip"><span>{plural(accounts.length, "account")}</span><span>{sync?.running ? "Updating…" : sync?.finishedAt ? `Updated ${ago(sync.finishedAt)}` : ""}</span></footer></section>
       : !open && <Empty title="No accounts" action={<Button onClick={() => setOpen("find")}>Find accounts</Button>}>Search the project's folder for its profiles, or add one by hand.</Empty>)}
   </div>;
 }

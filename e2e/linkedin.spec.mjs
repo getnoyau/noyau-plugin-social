@@ -13,7 +13,7 @@ test.beforeAll(async ({ browser }) => {
   social = await startSocial(browser, { files: { "README.md": "# Atlas" } });
   state = social.zernio.state;
   const admin = await social.open();
-  await social.noyau.api(admin, "POST", route("accounts"), { project: social.project.id, items: [{ network: "linkedin", handle: "in/leo-atlas" }, { network: "linkedin", handle: "company/atlas" }] });
+  await social.noyau.api(admin, "POST", route("accounts"), { project: social.project.id, items: [{ network: "linkedin", handle: "in/zoe-atlas" }, { network: "linkedin", handle: "company/atlas" }] });
   await admin.close();
 });
 test.afterAll(async () => { await social?.stop(); });
@@ -48,7 +48,7 @@ test("from nothing, on a Noyau without agents for keys: a form, a refused token,
   await button(linkedin, "Connect LinkedIn").click();
   const accounts = linkedin.getByRole("list", { name: "Accounts in LinkedIn" }).getByRole("listitem");
   await expect(accounts).toHaveCount(1);
-  await expect(accounts).toContainText("Léo Atlas");
+  await expect(accounts).toContainText("Zoé Atlas");
   expect(await view.document.evaluate(() => document.documentElement.outerHTML)).not.toContain(KEYS.linkedin);
   await button(linkedin, "Disconnect").click();
   await button(linkedin, "Delete the key").click();
@@ -76,7 +76,7 @@ for (const look of LOOKS) {
     await social.noyau.api(context, "PUT", route("connections/linkedin"), { key: KEYS.linkedin, project: social.project.id });
     await page.evaluate(() => { window.setup = { status: "connected" }; });
     await expect(linkedin.getByText("Connected", { exact: true })).toBeVisible({ timeout: 12_000 });
-    await expect(linkedin.getByRole("list", { name: "Accounts in LinkedIn" }).getByRole("listitem")).toHaveText([/Léo Atlas.*Profile/, /company\/atlas.*Page/]);
+    await expect(linkedin.getByRole("list", { name: "Accounts in LinkedIn" }).getByRole("listitem")).toHaveText([/Zoé Atlas.*Profile/, /company\/atlas.*Page/]);
     await expect(linkedin).toContainText("no figures without a review");
     await clean(view, "connected");
     await wholeShot(view, `linkedin-connected-${look.name}`);
@@ -85,19 +85,19 @@ for (const look of LOOKS) {
     const accounts = await social.openTab(context, "Accounts");
     const row = (text) => part(accounts.frame, "Followed accounts").getByRole("listitem").filter({ hasText: text });
     await expect(row("company/atlas")).toContainText("LinkedIn · Official API, publishes only", { timeout: 20_000 });
-    await accounts.frame.getByRole("button", { name: "Edit in/leo-atlas on LinkedIn" }).click();
-    await accounts.frame.getByLabel("LinkedIn account").selectOption({ label: "Léo Atlas · Profile" });
+    await accounts.frame.getByRole("button", { name: "Edit in/zoe-atlas on LinkedIn" }).click();
+    await accounts.frame.getByLabel("LinkedIn account").selectOption({ label: "Zoé Atlas · Profile" });
     await clean(accounts, "account form");
     await wholeShot(accounts, `linkedin-account-${look.name}`);
     await accounts.page.setViewportSize(size);
     await button(accounts.frame, "Save changes").click();
-    await expect(row("in/leo-atlas")).toContainText("publishes only");
+    await expect(row("in/zoe-atlas")).toContainText("publishes only");
 
     const calendar = await social.openTab(context, "Calendar");
     const { frame } = calendar;
     await button(frame, "New post").click();
     const editor = frame.getByRole("dialog");
-    await button(editor, "in/leo-atlas on LinkedIn").click();
+    await button(editor, "in/zoe-atlas on LinkedIn").click();
     await editor.getByLabel("Text").fill(`LinkedIn ${look.name}`);
     const files = (state.linkedinFiles || []).length;
     await editor.locator('input[type="file"]').setInputFiles({ name: "beach.png", mimeType: "image/png", buffer: png(7, 900, 1200) });

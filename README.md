@@ -6,7 +6,7 @@ Only the posts you schedule yourself are published. The plugin never likes, repl
 
 ## What it does
 
-- **Accounts per project**: Instagram, TikTok, X, YouTube, Facebook, LinkedIn, Threads and Telegram. The plugin looks for profile links in the project's folder and proposes them. You confirm what to follow: only an account that is surely the project's own is ticked in advance, such as the one its comments use, or the only one of its network when the README, the docs or a page of the site shows it. Accounts that the project's agents [already list](#figures-from-your-agents) are followed from the first opening.
+- **Accounts per project**: Instagram, TikTok, X, YouTube, Facebook, LinkedIn, Threads, Telegram and [Reddit](#reddit). The plugin looks for profile links in the project's folder and proposes them. You confirm what to follow: only an account that is surely the project's own is ticked in advance, such as the one its comments use, or the only one of its network when the README, the docs or a page of the site shows it. Accounts that the project's agents [already list](#figures-from-your-agents) are followed from the first opening.
 - **Daily figures**: one snapshot per account and per day, with followers, posts, views or reach, likes, comments, shares and saves. Each figure keeps its source and the time it was read.
 - **Overview**: totals, one card per network, the change over 7 or 30 days, a filter by network or account, charts over 7, 30 or 90 days, and a CSV export.
 - **Calendar**: week and month views with a coloured tag and a filter per network. A project without any account can be planned too: its posts are drafts tagged with the networks you choose. Write a draft, schedule it, move it or cancel it until it is published. Posts created directly in the connected service are shown too, and so are those that [the project's own automations](#figures-from-your-agents) will publish.
@@ -34,9 +34,19 @@ The first figures arrive within a minute. Zernio also gives the last 90 days, so
 |---|---|
 | Connected service | Accounts linked to one of its accounts: every figure it has, day by day. With Zernio, follower counts need a plan with analytics. Buffer has none at all: they then come from one of the two sources below. |
 | File of your agents | Accounts found in the file that the project's agents write (see below): every day it holds, with the label **From your agents**. Used when no connected service gives the figure. |
+| Entered by hand | [Reddit](#reddit) only: what you type for a day. |
 | Public profile page | Accounts that are not linked: the follower count only, when the site shows it and its `robots.txt` allows reading. In practice, Telegram channels and groups, TikTok profiles and most YouTube channels. |
 
 Instagram, Facebook, Threads and LinkedIn do not allow their public pages to be read this way, and some YouTube channel pages are too large. Link those accounts to a connected service, or let your agents write their figures: **Accounts** gives ready-made instructions to copy for them. The plugin never signs in to a network and never works around a protection.
+
+### Reddit
+
+Reddit does not allow automatic reading, so Social never opens its pages or its API, and says so on the account. You can still follow a profile (`u/atlas`) with the others:
+
+- **By hand**: in **Accounts**, choose **Enter figures**, then the day, the followers, and the views, upvotes and comments of that day. Leave empty what you do not know. Saving a day again replaces it, and saving it empty deletes it. The last 30 days can be filled.
+- **By your agents**: in [their file](#figures-from-your-agents), with figures a person gave them. For the same figure of the same day, yours comes first.
+
+Social does not publish on Reddit, by itself or through Zernio: a post for Reddit stays a draft. Its comments are prepared in **Comments**, as before.
 
 ## Connections per project
 
@@ -213,7 +223,7 @@ When no source has the figures of an account, **Accounts › Have an agent colle
 }
 ```
 
-- `network`: `instagram`, `tiktok`, `x`, `youtube`, `facebook`, `linkedin`, `threads` or `telegram`. `handle`: as in **Accounts**; upper and lower case do not matter.
+- `network`: `instagram`, `tiktok`, `x`, `youtube`, `facebook`, `linkedin`, `threads`, `telegram` or `reddit`. `handle`: as in **Accounts**; upper and lower case do not matter.
 - `days`: UTC dates. `followers` is the count on that day. `views`, `reach`, `likes`, `comments`, `shares` and `saves` are what the account gained that day, never running totals. All of them are optional: leave out what is not known, never write 0 instead.
 - A day written again replaces the earlier one. A day taken out of the file stays in the history. The last 400 days are kept.
 - `posts`, optional: the latest known figures of each post, for the audit. `at` is a date with its time, `media` is `video`, `carousel`, `image` or `text`, and `text` is the caption, used for hashtags and advice.

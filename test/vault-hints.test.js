@@ -78,7 +78,7 @@ test("the accounts chosen for the comments are proposed, once, and none is added
   const of = (network) => proposals.filter((item) => item.network === network).map(({ handle, files, file, comments = false, agents = false }) => ({ handle, files, file, comments, agents }));
   assert.deepEqual(of("youtube"), [{ handle: "atlas.tv", files: 2, file: "README.md", comments: true, agents: false }]);
   assert.deepEqual(of("instagram"), [{ handle: "atlas.app", files: 0, file: null, comments: true, agents: true }]);
-  assert.deepEqual([of("reddit"), of("x").some(({ comments }) => comments)], [[], false]);
+  assert.deepEqual([of("reddit"), of("x").some(({ comments }) => comments)], [[{ handle: "u/atlas", files: 0, file: null, comments: true, agents: false }], false]);
   await call("POST", "/accounts", { body: { project, items: [{ network: "youtube", handle: "atlas.tv" }] } });
   assert.deepEqual((await call("GET", "/proposals", { query: { project } })).proposals.filter(({ network }) => network === "youtube"), []);
 });

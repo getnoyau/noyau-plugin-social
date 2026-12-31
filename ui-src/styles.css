@@ -266,10 +266,10 @@ th[aria-sort="ascending"] .sort-head, th[aria-sort="descending"] .sort-head { co
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 /* Network colours: a tag always shows the network's logo too. */
-:root { --net-instagram: #e24d8b; --net-tiktok: #d28e05; --net-x: #00a888; --net-youtube: #eb6263; --net-facebook: #338ced; --net-linkedin: #e76624; --net-threads: #9887ef; --net-telegram: #0aac23; }
-:root[data-theme="light"] { --net-instagram: #ee7fac; --net-tiktok: #f2a600; --net-x: #00b894; --net-youtube: #ec4647; --net-facebook: #257de0; --net-linkedin: #f47230; --net-threads: #6a4ce2; --net-telegram: #008a17; }
+:root { --net-instagram: #e24d8b; --net-tiktok: #d28e05; --net-x: #00a888; --net-youtube: #eb6263; --net-facebook: #338ced; --net-linkedin: #e76624; --net-threads: #9887ef; --net-telegram: #0aac23; --net-reddit: #f0642f; }
+:root[data-theme="light"] { --net-instagram: #ee7fac; --net-tiktok: #f2a600; --net-x: #00b894; --net-youtube: #ec4647; --net-facebook: #257de0; --net-linkedin: #f47230; --net-threads: #6a4ce2; --net-telegram: #008a17; --net-reddit: #d93a00; }
 [data-network="instagram"] { --net: var(--net-instagram); } [data-network="tiktok"] { --net: var(--net-tiktok); } [data-network="x"] { --net: var(--net-x); } [data-network="youtube"] { --net: var(--net-youtube); }
-[data-network="facebook"] { --net: var(--net-facebook); } [data-network="linkedin"] { --net: var(--net-linkedin); } [data-network="threads"] { --net: var(--net-threads); } [data-network="telegram"] { --net: var(--net-telegram); }
+[data-network="facebook"] { --net: var(--net-facebook); } [data-network="linkedin"] { --net: var(--net-linkedin); } [data-network="threads"] { --net: var(--net-threads); } [data-network="telegram"] { --net: var(--net-telegram); } [data-network="reddit"] { --net: var(--net-reddit); }
 .mark, .tag { display: inline-flex; align-items: center; justify-content: center; flex: none; height: 18px; border-radius: 4px; background: color-mix(in srgb, var(--net, var(--muted)) 28%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--net, var(--muted)) 70%, transparent); color: var(--ink); }
 .mark { width: 18px; }
 .tag { gap: 4px; padding: 0 6px; font-size: var(--2xs); font-weight: var(--medium); line-height: 1; }

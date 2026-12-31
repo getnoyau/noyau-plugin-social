@@ -35,7 +35,7 @@ async function bench({ state = {}, connect = true, fetch: broken = null } = {}) 
   const linkedin = async () => (await call("GET", "/connections", { query: { project } })).services.find(({ id }) => id === "linkedin");
   const key = (value = KEYS.linkedin) => call("PUT", "/connections/linkedin", { body: { key: value } });
   if (connect) await key();
-  const { accounts } = await call("POST", "/accounts", { body: { project, items: [{ network: "linkedin", handle: "in/leo-atlas", ...(connect ? { links: { linkedin: PERSON } } : {}) }, { network: "linkedin", handle: "company/atlas", ...(connect && state.linkedinPages ? { links: { linkedin: PAGE } } : {}) }] } });
+  const { accounts } = await call("POST", "/accounts", { body: { project, items: [{ network: "linkedin", handle: "in/zoe-atlas", ...(connect ? { links: { linkedin: PERSON } } : {}) }, { network: "linkedin", handle: "company/atlas", ...(connect && state.linkedinPages ? { links: { linkedin: PAGE } } : {}) }] } });
   const [person, page] = accounts.map(({ id }) => id);
   const create = async (change) => (await call("POST", "/posts", { body: { project, text: "Hello (all) #launch", accounts: [person], at: at(2 * HOUR), ...change } })).post;
   const schedule = (id) => call("POST", `/posts/${id}/schedule`, { body: { project } });
@@ -53,7 +53,7 @@ test("a wrong token is said and not kept; a good one gives the profile, without 
   assert.equal((await linkedin()).connected, false);
   await key();
   const service = await linkedin();
-  assert.deepEqual([service.connected, service.connection.name, service.can, service.accounts.map(({ id, name, group, followers }) => [id, name, group, followers])], [true, "Léo Atlas", ["publish", "media"], [[PERSON, "Léo Atlas", "Profile", null]]]);
+  assert.deepEqual([service.connected, service.connection.name, service.can, service.accounts.map(({ id, name, group, followers }) => [id, name, group, followers])], [true, "Zoé Atlas", ["publish", "media"], [[PERSON, "Zoé Atlas", "Profile", null]]]);
   assert.ok(!JSON.stringify([refused, service, app.storage()]).match(/private words|AQFake/));
 });
 
@@ -62,7 +62,7 @@ test("a Page is offered only when the token has that right, and is linked by its
   await key();
   assert.deepEqual((await linkedin()).accounts.map(({ id, handle, group }) => [id, handle, group]), [[PERSON, "", "Profile"], [PAGE, "company/atlas", "Page"]], "not the Page where the member only reads");
   const { accounts } = await call("GET", "/accounts", { query: { project } });
-  assert.deepEqual(accounts.map(({ handle, links }) => [handle, links]), [["in/leo-atlas", {}], ["company/atlas", { linkedin: PAGE }]]);
+  assert.deepEqual(accounts.map(({ handle, links }) => [handle, links]), [["in/zoe-atlas", {}], ["company/atlas", { linkedin: PAGE }]]);
 });
 
 test("planned: nothing leaves before its time, then the post goes out once", async () => {
@@ -176,7 +176,7 @@ test("the key is deleted: its posts are not published, not even with a new key",
   const { call, plan, later, get, sent, key, linkedin, notices } = await bench();
   const { id } = await plan();
   await call("DELETE", "/connections/linkedin", { query: { project } });
-  assert.deepEqual((await linkedin()).held, [{ id: "linkedin", name: "Léo Atlas", count: 1, lost: true }]);
+  assert.deepEqual((await linkedin()).held, [{ id: "linkedin", name: "Zoé Atlas", count: 1, lost: true }]);
   await later(2 * HOUR + MINUTE);
   assert.match((await get(id)).targets[0].error, /not connected any more/);
   await key();

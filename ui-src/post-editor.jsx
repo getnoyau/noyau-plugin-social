@@ -125,7 +125,7 @@ function Editor({ project, accounts, connected, uploads, post, copy, day, onSave
   const cancel = () => run("cancel", async () => { onSaved((await noyau.post(`/posts/${id}/cancel`, { project })).post); });
   const remove = () => run("delete", async () => { await noyau.delete(withQuery(`/posts/${id}`, { project })); onSaved(null); });
   // The bridge gives the message only: the field it belongs to is read from its subject.
-  const fieldOf = ({ message }) => (/one account|no account yet|to its account in|different services/.test(message) ? "accounts" : /date|time at least/.test(message) ? "at" : /link|type of each|can hold|this file|stores files|the file/i.test(message) ? "media" : /agree/.test(message) ? "consent" : "");
+  const fieldOf = ({ message }) => (/one account|no account yet|to its account in|cannot publish on|different services/.test(message) ? "accounts" : /date|time at least/.test(message) ? "at" : /link|type of each|can hold|this file|stores files|the file/i.test(message) ? "media" : /agree/.test(message) ? "consent" : "");
   const errorAt = (field) => (failure && fieldOf(failure) === field ? failure.message : undefined);
   const general = failure && !FIELDS.includes(fieldOf(failure)) ? failure.message : "";
 

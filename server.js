@@ -11,7 +11,8 @@ import { coverage } from "./lib/coverage.js";
 import { dashboard } from "./lib/dashboard.js";
 import { runInsights } from "./lib/insights.js";
 import { addMedia, addProjectFile, projectFiles, projectFileThumb } from "./lib/media.js";
-import { NETWORKS, NETWORK_IDS } from "./lib/networks.js";
+import { NETWORKS, NETWORK_IDS, byHand } from "./lib/networks.js";
+import { enterFigures, entered } from "./lib/manual.js";
 import { openProject } from "./lib/opening.js";
 import { calendar, cancelPost, createPost, deletePost, getPost, keepLeft, movePost, schedulePost, syncCalendar, updatePost } from "./lib/posts.js";
 import { profile, profiles, syncProfile, thumbs } from "./lib/profile.js";
@@ -27,7 +28,11 @@ const PREFS = "prefs";
 
 async function accountRows(ctx, project) {
   const [accounts, status] = await Promise.all([listAccounts(ctx, project), readStatus(ctx)]);
-  return byNetwork(accounts).map((account) => ({ ...account, label: NETWORKS[account.network].label, status: status.accounts[account.id] || null }));
+  // `byHand`: why nothing reads this account, and `entered`, what the person typed for it.
+  return Promise.all(byNetwork(accounts).map(async (account) => {
+    const reason = byHand(account.network);
+    return { ...account, label: NETWORKS[account.network].label, status: status.accounts[account.id] || null, ...(reason ? { byHand: reason, entered: await entered(ctx, account) } : {}) };
+  }));
 }
 
 // A connection came or went, or a project chose another: the accounts already followed are linked to it, then read again.
@@ -71,6 +76,11 @@ const routes = {
   },
   "PATCH /accounts/:id": async ({ params, body }, ctx) => {
     await updateAccount(ctx, body?.project, params.id, body);
+    await requestRun(ctx);
+    return { accounts: await accountRows(ctx, body.project) };
+  },
+  "PUT /accounts/:id/figures": async ({ params, body }, ctx) => {
+    await enterFigures(ctx, body?.project, params.id, body || {});
     await requestRun(ctx);
     return { accounts: await accountRows(ctx, body.project) };
   },

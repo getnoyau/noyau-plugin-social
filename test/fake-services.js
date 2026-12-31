@@ -207,7 +207,7 @@ function linkedin(url, token, state, { method = "GET", body, headers = {} } = {}
   const no = (status, message = SECRET) => ({ status, body: { status, message } });
   if (token !== (state.linkedinToken || KEYS.linkedin)) return no(401);
   const { pathname: path } = url;
-  if (path === "/v2/userinfo") return ok({ sub: "p-Atlas_1", name: "Léo Atlas", picture: "https://media.licdn.com/me.jpg" });
+  if (path === "/v2/userinfo") return ok({ sub: "p-Atlas_1", name: "Zoé Atlas", picture: "https://media.licdn.com/me.jpg" });
   if (path.startsWith("/rest/") && !/^\d{6}$/.test(headers["linkedin-version"] || "")) return no(400);
   if (headers["x-restli-protocol-version"] !== "2.0.0" && !path.startsWith("/mediaUpload/")) return no(400);
   const isPage = path.startsWith("/rest/");

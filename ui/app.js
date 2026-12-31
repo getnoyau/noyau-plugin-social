@@ -14801,7 +14801,7 @@ Rules:
 - "days" uses UTC dates. "followers" is the count on that day. "views", "reach", "likes", "comments", "shares" and "saves" are what the account gained that day, never running totals.
 - "posts" is optional: the latest known totals of each post of the last 90 days. "media" is "video", "carousel", "image" or "text". "at" is the time it was published.
 - "planned" is optional: the posts that automations of this project will publish in the next 30 days, shown read only in the calendar, 500 at most. "at" holds its offset from UTC. "media", "automation" and "url" are optional. Write the whole list again each time, without the posts that will not go out any more.
-- Whole numbers only. Leave out what you do not know, never write 0 instead.
+${accounts.some(({ network }) => network === "reddit") ? "- Reddit does not allow automatic reading: only write the figures that a person of this project gives you. Never open its pages or its API for them.\n" : ""}- Whole numbers only. Leave out what you do not know, never write 0 instead.
 - Keep the days already in the file and add the new one, 400 days at most. Keep the file under 2 MB.
 - Write a temporary file first, then rename it into place.
 - Never put a key, a token or a password in this file.
@@ -14939,7 +14939,7 @@ Rules:
     linkedin: {
       label: "LinkedIn",
       hosts: ["linkedin.com"],
-      // Profile slugs can hold any letter, as LinkedIn shows them: "in/léo-martin".
+      // Profile slugs can hold any letter, as LinkedIn shows them: "in/zoé-martin".
       handle: LINKEDIN,
       parse: (parts) => {
         const handle = decoded(parts.join("/"));
@@ -14963,11 +14963,22 @@ Rules:
         return names2.length === 1 && /^[a-z]\w{3,31}$/i.test(names2[0]) && !["share", "joinchat", "addstickers", "proxy", "socks", "iv"].includes(names2[0].toLowerCase()) ? names2[0] : null;
       },
       url: (handle) => `https://t.me/${handle}`
+    },
+    reddit: {
+      label: "Reddit",
+      hosts: ["reddit.com"],
+      // Neither read nor published on by Social: its figures come from the person or the project's agents.
+      byHand: "Reddit does not allow automatic reading",
+      handle: /^u\/[\w-]{3,20}$/,
+      parse: (parts) => parts.length === 2 && ["u", "user"].includes(parts[0].toLowerCase()) && /^[\w-]{3,20}$/.test(parts[1]) ? `u/${parts[1]}` : null,
+      url: (handle) => `https://www.reddit.com/user/${handle.slice(2)}/`
     }
   };
   var NETWORK_IDS = Object.keys(NETWORKS);
+  var byHand = (network) => NETWORKS[network]?.byHand || null;
+  var READ_NETWORK_IDS = NETWORK_IDS.filter((id) => !byHand(id));
   var ALL_HOSTS = Object.values(NETWORKS).flatMap(({ hosts }) => hosts);
-  var bare = (handle) => decoded(handle).toLowerCase().replace(/^(?:company|in|school|showcase|c|user|channel)\//, "");
+  var bare = (handle) => decoded(handle).toLowerCase().replace(/^(?:company|in|school|showcase|c|u|user|channel)\//, "");
   var sameHandle = (a, b) => bare(a) === bare(b);
   var kindOf = (handle) => handle.includes("/") ? handle.split("/")[0].toLowerCase() : null;
   var sameKind = (a, b) => !kindOf(a) || !kindOf(b) || kindOf(a) === kindOf(b);
@@ -15509,11 +15520,12 @@ Rules:
     ] });
   }
   function Covered({ accounts, agents }) {
-    const read2 = accounts.some(({ by }) => by === "agents");
-    return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("section", { className: "panel", "aria-label": read2 ? "Read by your agents" : "Read from public pages", children: [
+    const has = (source) => accounts.some(({ by }) => by === source);
+    const [title, text] = has("agents") ? ["Read by your agents", "These accounts already have their figures, without any connection."] : has("page") ? ["Read from public pages", "These accounts already have their number of followers, without any connection."] : ["Entered by hand", "These accounts have the figures you typed, without any connection."];
+    return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("section", { className: "panel", "aria-label": title, children: [
       /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("header", { className: "panel-head", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("h2", { children: read2 ? "Read by your agents" : "Read from public pages" }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { children: read2 ? "These accounts already have their figures, without any connection." : "These accounts already have their number of followers, without any connection." })
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("h2", { children: title }),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { children: text })
       ] }) }),
       /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("ul", { className: "rows rows--top", children: accounts.map(({ id, network, label, handle, by, date }) => /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("li", { className: "row", children: [
         /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(NetworkIcon, { network, size: 18 }),
@@ -15522,7 +15534,7 @@ Rules:
           /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { children: [
             label,
             " \xB7 ",
-            by === "page" ? "Public page" : agents?.source || "From your agents"
+            by === "page" ? "Public page" : by === "manual" ? "Entered by hand" : agents?.source || "From your agents"
           ] })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: "note row-date", children: [
@@ -15773,6 +15785,54 @@ Rules:
       ] })
     ] });
   }
+  var TYPED = [["followers", "Followers"], ["views", "Views that day"], ["likes", "Upvotes that day"], ["comments", "Comments that day"]];
+  function FiguresForm({ project, account, onSaved, onCancel }) {
+    const days = Array.from({ length: 31 }, (_, back) => new Date(Date.now() - back * 864e5).toISOString().slice(0, 10));
+    const [today] = days;
+    const dayText = (day2, back) => `${back < 2 ? `${["Today", "Yesterday"][back]}, ` : ""}${shortDate(day2)}${account.entered?.[day2] ? " (entered)" : ""}`;
+    const textOf = (date2) => Object.fromEntries(TYPED.map(([name]) => [name, String(account.entered?.[date2]?.[name] ?? "")]));
+    const [date, setDate] = (0, import_react8.useState)(today);
+    const [values, setValues] = (0, import_react8.useState)(textOf(today));
+    const [error, setError] = (0, import_react8.useState)("");
+    const [saving, setSaving] = (0, import_react8.useState)(false);
+    const before = Boolean(account.entered?.[date]);
+    const isEmpty = TYPED.every(([name]) => !values[name].trim());
+    const save = async (event2) => {
+      event2.preventDefault();
+      setSaving(true);
+      setError("");
+      try {
+        onSaved((await noyau.put(`/accounts/${account.id}/figures`, { project, date, ...values })).accounts);
+      } catch (failure) {
+        setError(failure.message);
+        setSaving(false);
+      }
+    };
+    return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("form", { className: "panel form", onSubmit: save, "aria-label": "Enter figures", noValidate: true, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("h2", { children: [
+        "Figures of ",
+        at(account.handle),
+        " on ",
+        account.label
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("p", { className: "note", children: [
+        account.byHand,
+        ". Copy what you see on your own profile, and leave empty what you do not know."
+      ] }),
+      error && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Banner, { children: error }),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "form-grid", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Field, { label: "Day", hint: before ? "Already entered: saving replaces it" : void 0, children: (props) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("select", { ...props, value: date, onChange: (event2) => {
+          setDate(event2.target.value);
+          setValues(textOf(event2.target.value));
+        }, children: days.map((day2, back) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("option", { value: day2, children: dayText(day2, back) }, day2)) }) }),
+        TYPED.map(([name, label]) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Field, { label, children: (props) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("input", { ...props, type: "text", inputMode: "numeric", value: values[name], onChange: (event2) => setValues((all) => ({ ...all, [name]: event2.target.value })) }) }, name))
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "form-actions", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button, { onClick: onCancel, children: "Cancel" }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button, { kind: "primary", type: "submit", busy: saving, disabled: isEmpty && !before, children: isEmpty && before ? "Delete this day" : "Save figures" })
+      ] })
+    ] });
+  }
   var likely = (proposals) => new Set(proposals.filter(({ sure }) => sure).map(keyOf));
   var unknownText = (items) => {
     const services = new Intl.ListFormat("en").format([...new Set(items.map(({ service }) => service))]);
@@ -15828,13 +15888,13 @@ Rules:
       ] })
     ] });
   }
-  function AccountRow({ account, services, onEdit, onRemove }) {
+  function AccountRow({ account, services, onEdit, onEnter, onRemove }) {
     const [asking, setAsking] = (0, import_react8.useState)(false);
     const { status } = account;
     const connected = services.filter((service) => service.connected && linkIn(account.links, service));
     const gone = services.filter((service) => !service.connected && Object.keys(account.links).some((id) => id.split(".")[0] === service.id));
-    const linked = connected.length ? `${connected.map((service) => `${service.name === account.label ? "Official API" : service.name}${service.paid ? ", billed per read" : ""}${readsFigures(service) ? "" : ", publishes only"}`).join(" and ")}${status?.partial ? ", some figures missing" : status?.code === "no-followers" ? ", no follower count" : ""}` : gone.length ? `${gone[0].name} not connected` : status?.source === "agents" ? "From your agents" : status?.note || "Public page";
-    return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("li", { className: "row", children: [
+    const linked = connected.length ? `${connected.map((service) => `${service.name === account.label ? "Official API" : service.name}${service.paid ? ", billed per read" : ""}${readsFigures(service) ? "" : ", publishes only"}`).join(" and ")}${status?.partial ? ", some figures missing" : status?.code === "no-followers" ? ", no follower count" : ""}` : gone.length ? `${gone[0].name} not connected` : status?.source === "agents" ? "From your agents" : status?.source === "manual" ? "Entered by hand" : status?.note || account.byHand || "Public page";
+    return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("li", { className: account.byHand && !asking ? "row row--wrap" : "row", children: [
       /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(NetworkIcon, { network: account.network, size: 18 }),
       /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "row-text", children: [
         /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("strong", { children: at(account.handle) }),
@@ -15849,6 +15909,7 @@ Rules:
         /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button, { onClick: () => setAsking(false), children: "Keep" }),
         /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button, { kind: "danger", onClick: onRemove, children: "Remove and delete history" })
       ] }) : /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "row-actions", children: [
+        account.byHand && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button, { label: `Enter figures of ${at(account.handle)} on ${account.label}`, onClick: onEnter, children: "Enter figures" }),
         /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button, { kind: "ghost", icon: "edit", label: `Edit ${at(account.handle)} on ${account.label}`, onClick: onEdit }),
         /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button, { kind: "ghost", icon: "trash", label: `Remove ${at(account.handle)} on ${account.label}`, onClick: () => setAsking(true) })
       ] })
@@ -15893,7 +15954,7 @@ Rules:
     ] });
   }
   function ServiceNotice({ accounts, onOpen, onTell }) {
-    const without = accounts.filter(({ status }) => status?.code);
+    const without = accounts.filter(({ status, byHand: byHand2 }) => status?.code && !byHand2);
     const names2 = [...new Set(without.filter(({ status }) => status.code === "needs-service").map(({ label }) => label))];
     if (!without.length) return null;
     const uncounted = without.filter(({ status }) => status.code === "no-followers");
@@ -15922,6 +15983,7 @@ Rules:
     };
     const remove = (id) => noyau.delete(withQuery(`/accounts/${id}`, { project })).then((reply) => saved(reply.accounts), (failure) => setError(failure.message));
     const edited = accounts?.find(({ id }) => id === open);
+    const entering = accounts?.find(({ id }) => open === `figures/${id}`);
     const doubtful = (accounts || []).filter((account) => account !== edited).flatMap((account) => services.flatMap((service) => {
       const found = linkToCheck(service, account);
       return found ? [{ account, service, found }] : [];
@@ -15950,9 +16012,10 @@ Rules:
       doubtful.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("section", { className: "panel", "aria-label": "Links to check", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("ul", { className: "rows", children: doubtful.map((item) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(LinkCheck, { project, ...item, onConfirmed: setAccounts, onEdit: () => setOpen(item.account.id) }, `${item.account.id}/${item.found.link}`)) }) }),
       open === "find" && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Proposals, { project, services, accounts: accounts || [], onAdded: saved, onClose: () => setOpen(null) }),
       (open === "add" || edited) && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(AccountForm, { project, account: edited, networks, services, agents, onSaved: saved, onCancel: () => setOpen(null) }, open),
+      entering && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(FiguresForm, { project, account: entering, onSaved: saved, onCancel: () => setOpen(null) }, open),
       !accounts && !error && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "panel rows", "aria-busy": "true", "aria-label": "Reading accounts", children: [0, 1, 2].map((index) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "row", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Skeleton, { width: "45%" }) }, index)) }),
       accounts && (accounts.length ? /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("section", { className: "panel", "aria-label": "Followed accounts", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("ul", { className: "rows", children: accounts.map((account) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(AccountRow, { account, services, onEdit: () => setOpen(account.id), onRemove: () => remove(account.id) }, account.id)) }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("ul", { className: "rows", children: accounts.map((account) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(AccountRow, { account, services, onEdit: () => setOpen(account.id), onEnter: () => setOpen(`figures/${account.id}`), onRemove: () => remove(account.id) }, account.id)) }),
         /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("footer", { className: "strip", children: [
           /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { children: plural(accounts.length, "account") }),
           /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { children: sync?.running ? "Updating\u2026" : sync?.finishedAt ? `Updated ${ago(sync.finishedAt)}` : "" })
@@ -17035,7 +17098,7 @@ Rules:
   var import_react18 = __toESM(require_react(), 1);
 
   // ui-src/post-rules.js
-  var LIMITS2 = { instagram: 2200, tiktok: 2200, x: 280, youtube: 5e3, facebook: 63206, linkedin: 3e3, threads: 500, telegram: 4096 };
+  var LIMITS2 = { instagram: 2200, tiktok: 2200, x: 280, youtube: 5e3, facebook: 63206, linkedin: 3e3, threads: 500, telegram: 4096, reddit: 4e4 };
   var TELEGRAM_CAPTION = 1024;
   var light = (code) => code <= 4351 || code >= 8192 && code <= 8205 || code >= 8208 && code <= 8223 || code >= 8242 && code <= 8247;
   function textLength(network, text) {
@@ -17483,7 +17546,7 @@ Rules:
       await noyau.delete(withQuery(`/posts/${id}`, { project }));
       onSaved(null);
     });
-    const fieldOf = ({ message }) => /one account|no account yet|to its account in|different services/.test(message) ? "accounts" : /date|time at least/.test(message) ? "at" : /link|type of each|can hold|this file|stores files|the file/i.test(message) ? "media" : /agree/.test(message) ? "consent" : "";
+    const fieldOf = ({ message }) => /one account|no account yet|to its account in|cannot publish on|different services/.test(message) ? "accounts" : /date|time at least/.test(message) ? "at" : /link|type of each|can hold|this file|stores files|the file/i.test(message) ? "media" : /agree/.test(message) ? "consent" : "";
     const errorAt = (field) => failure && fieldOf(failure) === field ? failure.message : void 0;
     const general = failure && !FIELDS.includes(fieldOf(failure)) ? failure.message : "";
     return /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(Dialog, { label: planned ? "Edit scheduled post" : id ? "Edit draft" : "New post", onClose: close, children: [

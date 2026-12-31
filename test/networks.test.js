@@ -33,17 +33,17 @@ test("a typed handle accepts @name, name and the link of the same network only",
 });
 
 test("a LinkedIn slug with accents is one handle, typed, pasted as a link or percent-encoded", async () => {
-  const handle = "in/léo-mesbah";
+  const handle = "in/zoé-martin";
   // "e" + combining accent, as some keyboards type it, is the same letter.
-  for (const input of [handle, "in/l%C3%A9o-mesbah", "in/le\u0301o-mesbah", "https://www.linkedin.com/in/léo-mesbah/", "https://www.linkedin.com/in/l%C3%A9o-mesbah", "linkedin.com/in/l%c3%a9o-mesbah?trk=x"]) assert.equal(readHandle("linkedin", input), handle, input);
-  assert.equal(readHandle("linkedin", "in/l%ZZo"), null, "a broken encoding is refused, not saved");
-  assert.equal(readHandle("linkedin", "in/léo mesbah"), null);
-  assert.equal(NETWORKS.linkedin.url(handle), "https://www.linkedin.com/in/l%C3%A9o-mesbah/");
-  assert.equal(NETWORKS.linkedin.url("in/l%C3%A9o-mesbah"), "https://www.linkedin.com/in/l%C3%A9o-mesbah/", "a handle saved encoded is not encoded twice");
-  assert.ok(sameHandle("in/L%C3%A9o-Mesbah", handle), "a handle saved encoded before is the same account");
-  assert.deepEqual([atHandle("in/l%C3%A9o-mesbah"), at("in/l%C3%A9o-mesbah"), at(handle)], [handle, handle, handle]);
+  for (const input of [handle, "in/zo%C3%A9-martin", "in/zoe\u0301-martin", "https://www.linkedin.com/in/zoé-martin/", "https://www.linkedin.com/in/zo%C3%A9-martin", "linkedin.com/in/zo%c3%a9-martin?trk=x"]) assert.equal(readHandle("linkedin", input), handle, input);
+  assert.equal(readHandle("linkedin", "in/z%ZZo"), null, "a broken encoding is refused, not saved");
+  assert.equal(readHandle("linkedin", "in/zoé martin"), null);
+  assert.equal(NETWORKS.linkedin.url(handle), "https://www.linkedin.com/in/zo%C3%A9-martin/");
+  assert.equal(NETWORKS.linkedin.url("in/zo%C3%A9-martin"), "https://www.linkedin.com/in/zo%C3%A9-martin/", "a handle saved encoded is not encoded twice");
+  assert.ok(sameHandle("in/Zo%C3%A9-Martin", handle), "a handle saved encoded before is the same account");
+  assert.deepEqual([atHandle("in/zo%C3%A9-martin"), at("in/zo%C3%A9-martin"), at(handle)], [handle, handle, handle]);
   // The agents' file may write either form: its entries read as the account added here.
-  const file = { version: 1, accounts: [{ network: "linkedin", handle: "in/l%C3%A9o-mesbah", days: { "2026-03-01": { followers: 10 } } }], planned: [{ network: "linkedin", handle: "https://www.linkedin.com/in/l%C3%A9o-mesbah/", at: "2026-03-05T10:00:00Z", title: "Launch" }] };
+  const file = { version: 1, accounts: [{ network: "linkedin", handle: "in/zo%C3%A9-martin", days: { "2026-03-01": { followers: 10 } } }], planned: [{ network: "linkedin", handle: "https://www.linkedin.com/in/zo%C3%A9-martin/", at: "2026-03-05T10:00:00Z", title: "Launch" }] };
   const read = await readFile({ noyau: { projects: { data: async () => ({ data: file, updatedAt: "2026-03-01T12:00:00Z" }) } } }, "project-abc-0a1b2c", Date.parse("2026-03-02T00:00:00Z"));
   assert.deepEqual([read.accounts[0].handle, read.planned[0].handle], [handle, handle]);
 });

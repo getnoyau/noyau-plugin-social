@@ -106,7 +106,7 @@ for (const { width, theme, name } of LOOKS) {
     await frame.getByRole("button", { name: "New post", exact: true }).click();
     const editor = frame.getByRole("dialog", { name: "New post" });
     const networks = editor.getByRole("group", { name: "Networks" });
-    await expect(networks.getByRole("button")).toHaveCount(8);
+    await expect(networks.getByRole("button")).toHaveCount(9);
     await expect(networks).toContainText("The post stays a draft until this project has a connected account.");
     await chip(networks, "Instagram").click();
     await chip(networks, "TikTok").click();

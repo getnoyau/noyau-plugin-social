@@ -24,7 +24,7 @@ Rules:
 - "days" uses UTC dates. "followers" is the count on that day. "views", "reach", "likes", "comments", "shares" and "saves" are what the account gained that day, never running totals.
 - "posts" is optional: the latest known totals of each post of the last 90 days. "media" is "video", "carousel", "image" or "text". "at" is the time it was published.
 - "planned" is optional: the posts that automations of this project will publish in the next 30 days, shown read only in the calendar, 500 at most. "at" holds its offset from UTC. "media", "automation" and "url" are optional. Write the whole list again each time, without the posts that will not go out any more.
-- Whole numbers only. Leave out what you do not know, never write 0 instead.
+${accounts.some(({ network }) => network === "reddit") ? "- Reddit does not allow automatic reading: only write the figures that a person of this project gives you. Never open its pages or its API for them.\n" : ""}- Whole numbers only. Leave out what you do not know, never write 0 instead.
 - Keep the days already in the file and add the new one, 400 days at most. Keep the file under 2 MB.
 - Write a temporary file first, then rename it into place.
 - Never put a key, a token or a password in this file.

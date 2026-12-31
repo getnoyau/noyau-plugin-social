@@ -23,10 +23,13 @@ function KeyForm({ service, replace, first, busy, error, onSave, onCancel }) {
 
 // What already works without any service.
 function Covered({ accounts, agents }) {
-  const read = accounts.some(({ by }) => by === "agents");
-  return <section className="panel" aria-label={read ? "Read by your agents" : "Read from public pages"}>
-    <header className="panel-head"><div><h2>{read ? "Read by your agents" : "Read from public pages"}</h2><p>{read ? "These accounts already have their figures, without any connection." : "These accounts already have their number of followers, without any connection."}</p></div></header>
-    <ul className="rows rows--top">{accounts.map(({ id, network, label, handle, by, date }) => <li key={id} className="row"><NetworkIcon network={network} size={18} /><div className="row-text"><strong>{at(handle)}</strong><span>{label} · {by === "page" ? "Public page" : agents?.source || "From your agents"}</span></div><span className="note row-date">Last figures {shortDate(date)}</span></li>)}</ul>
+  const has = (source) => accounts.some(({ by }) => by === source);
+  const [title, text] = has("agents") ? ["Read by your agents", "These accounts already have their figures, without any connection."]
+    : has("page") ? ["Read from public pages", "These accounts already have their number of followers, without any connection."]
+      : ["Entered by hand", "These accounts have the figures you typed, without any connection."];
+  return <section className="panel" aria-label={title}>
+    <header className="panel-head"><div><h2>{title}</h2><p>{text}</p></div></header>
+    <ul className="rows rows--top">{accounts.map(({ id, network, label, handle, by, date }) => <li key={id} className="row"><NetworkIcon network={network} size={18} /><div className="row-text"><strong>{at(handle)}</strong><span>{label} · {by === "page" ? "Public page" : by === "manual" ? "Entered by hand" : agents?.source || "From your agents"}</span></div><span className="note row-date">Last figures {shortDate(date)}</span></li>)}</ul>
   </section>;
 }
 
