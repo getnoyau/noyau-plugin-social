@@ -25,6 +25,7 @@ Then open **Social** in the sidebar:
 1. Choose a project.
 2. In **Connections**, connect a service. [Zernio](https://zernio.com) reads the figures and publishes; [Buffer](#buffer) publishes and reads the results of its own posts; the [read-only services](#read-only-services) only read. For Zernio, paste an API key. Read access is enough for the figures. To schedule posts, the key also needs write access to posts.
 3. In **Accounts**, confirm the accounts found, or add one by hand. A project whose agents already list its accounts starts with them. Accounts already in a project are linked to a connected service when the handle is the same; a link you chose, or **Not linked**, is never changed. When two connected services serve the same account, choose which one gives the figures and which one publishes.
+   An agent can also ask to add or remove accounts, when your version of Noyau can do it: Noyau shows you what each one changes, such as the figures that would be deleted or a paid service that would read it, and nothing is saved until you accept. If accepting would now delete or bill more than you read, nothing is saved and Noyau asks again.
 
 The first figures arrive within a minute. Zernio also gives the last 90 days, so the changes show at once when it has them.
 

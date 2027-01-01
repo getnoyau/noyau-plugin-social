@@ -21,6 +21,7 @@ import { readStatus, requestRun, runSnapshots } from "./lib/sync.js";
 import { draftIdea, runScout, saveNiche, scout, scoutJob, setAuto, setEngine } from "./lib/scout.js";
 import { addFollow, fillTrends, readNiche, refreshTrends, removeFollow, saveTopics, trends, trendsJob } from "./lib/trends.js";
 import { voiceAccounts, voiceFigures, voicePlanned } from "./lib/voice.js";
+import { applyChange, planChange } from "./lib/changes.js";
 import { dismissVaultHint, vaultHints } from "./lib/vault-hints.js";
 import { watchPosts } from "./lib/watch.js";
 
@@ -93,6 +94,15 @@ const routes = {
     return { accounts: await accountRows(ctx, query.project) };
   },
   "GET /proposals": ({ query }, ctx) => proposals(ctx, query.project, services(ctx, query.project), readFile(ctx, query.project)),
+
+  // Called by Noyau alone: an agent asks to add or remove accounts, and the person accepts on a card (contributes.changes).
+  "POST /changes/accounts/plan": ({ body }, ctx) => planChange(ctx, body || {}),
+  "POST /changes/accounts": async ({ body }, ctx) => {
+    const reply = await applyChange(ctx, body || {});
+    // The accounts are saved: a run that cannot start now is the next one's.
+    if (!reply.status) await requestRun(ctx).catch(() => {});
+    return reply;
+  },
 
   "GET /vault-hints": ({ query }, ctx) => vaultHints(ctx, query.project),
   "PUT /vault-hints": ({ body }, ctx) => dismissVaultHint(ctx, body || {}),

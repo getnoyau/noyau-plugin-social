@@ -128,6 +128,7 @@
         "entry": "ui/index.html"
       }
     ],
+    "changes": [{ "id": "accounts", "title": "Accounts", "plan": "POST /changes/accounts/plan", "apply": "POST /changes/accounts" }],
     "schedules": [
       {
         "id": "snapshots",
