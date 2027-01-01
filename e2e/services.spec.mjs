@@ -108,6 +108,7 @@ for (const look of LOOKS) {
     await clean(preview, `services-preview-${look.name}`);
     const audit = await social.openTab(context, "Audit");
     for (const text of ["A week in one minute", "A calm week #planning"]) await expect(audit.frame.getByText(text).first()).toBeVisible({ timeout: 30_000 });
+    await expect(part(audit.frame, "Last posts").getByRole("listitem").first()).toContainText(/900 views · 700 reach.*Views\s*900/);
     await clean(audit, `services-audit-${look.name}`);
     expect([...connections.errors, ...accounts.errors, ...overview.errors, ...preview.errors, ...audit.errors]).toEqual([]);
     await context.close();

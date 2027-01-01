@@ -67,7 +67,7 @@ function Ranking({ posts, total, zone, networks, several }) {
   const counted = COUNTS.some(([name]) => name === sort);
   const label = SORTS.find(([name]) => name === sort)[1];
   return <section className="panel" aria-label="Last posts">
-    <header className="panel-head"><div><h2>{total > posts.length ? `Last ${posts.length} posts` : plural(posts.length, "post")}</h2><p>Engagement: likes, comments, shares and saves for each view. Reach: views, or people reached when views are not given.</p></div></header>
+    <header className="panel-head"><div><h2>{total > posts.length ? `Last ${posts.length} posts` : plural(posts.length, "post")}</h2><p>Engagement: likes, comments, shares and saves for each view, or for each person reached when views are not given.</p></div></header>
     <div className="ranking-tools">
       <MetricPicker label="Sort by" options={sorts.map(([name, text]) => [name, name === "views" ? metricLabel("views", posts.map((post) => post.network)) : text])} value={sort} onChange={(name) => { setSort(name); setReversed(false); }} />
       <Button icon={reversed ? "up" : "down"} onClick={() => setReversed(!reversed)}>{orders(sort)[Number(reversed)]}</Button>
@@ -77,7 +77,7 @@ function Ranking({ posts, total, zone, networks, several }) {
       <NetworkIcon network={post.network} size={16} />
       <div className="ranking-text"><Outside url={post.url}>{named(post, labelOf(post.network), day)}</Outside><span>{several.has(post.network) ? `${at(post.handle)} · ` : ""}{moment.format(new Date(post.at))} · {FORMATS[post.format]}{post.fresh ? " · still growing" : ""}</span><Counts post={post} /></div>
       <dl className="ranking-figures">
-        {counted ? <div><dt>{label}</dt><dd>{given(post[sort]) ? count(post[sort]) : <span title={`Not given by ${post.source || "the service"}`}>—</span>}</dd></div> : <div><dt>Reach</dt><dd>{post.audience === null ? "—" : count(post.audience)}</dd></div>}
+        {counted ? <div><dt>{label}</dt><dd>{given(post[sort]) ? count(post[sort]) : <span title={`Not given by ${post.source || "the service"}`}>—</span>}</dd></div> : <div><dt>{post.audienceName === "reach" ? "Reach" : "Views"}</dt><dd>{post.audience === null ? "—" : count(post.audience)}</dd></div>}
         <div><dt>Engagement</dt><dd>{post.rate === null ? "—" : percent(post.rate)}</dd></div>
         <div><dt>vs usual</dt><dd><Usual value={post.usual} /></dd></div>
       </dl>

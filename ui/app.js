@@ -16184,7 +16184,7 @@ Rules:
     return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("section", { className: "panel", "aria-label": "Last posts", children: [
       /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("header", { className: "panel-head", children: /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("h2", { children: total > posts.length ? `Last ${posts.length} posts` : plural(posts.length, "post") }),
-        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { children: "Engagement: likes, comments, shares and saves for each view. Reach: views, or people reached when views are not given." })
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { children: "Engagement: likes, comments, shares and saves for each view, or for each person reached when views are not given." })
       ] }) }),
       /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "ranking-tools", children: [
         /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(MetricPicker, { label: "Sort by", options: sorts.map(([name, text]) => [name, name === "views" ? metricLabel("views", posts.map((post) => post.network)) : text]), value: sort, onChange: (name) => {
@@ -16212,7 +16212,7 @@ Rules:
             /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("dt", { children: label }),
             /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("dd", { children: given(post[sort]) ? count(post[sort]) : /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { title: `Not given by ${post.source || "the service"}`, children: "\u2014" }) })
           ] }) : /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("dt", { children: "Reach" }),
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("dt", { children: post.audienceName === "reach" ? "Reach" : "Views" }),
             /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("dd", { children: post.audience === null ? "\u2014" : count(post.audience) })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { children: [

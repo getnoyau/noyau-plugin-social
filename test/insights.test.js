@@ -130,6 +130,8 @@ test("figures: medians by account, young posts left out, local time slots", () =
   assert.deepEqual([figures.total, figures.counted, figures.rate], [5, 3, 0.2]);
   assert.equal(figures.posts.find(({ id }) => id === "new").usual, 4.5);
   assert.equal(figures.posts.find(({ id }) => id === "none").rate, null);
+  const named = figuresOf([post("both", 3, 10, { reach: 50 }), post("reach", 3, 10, { views: null, reach: 50 }), post("none", 3, 10, { views: null })], { now }).posts;
+  assert.deepEqual(named.map(({ audienceName, audience, rate }) => [audienceName, audience, rate]), [["views", 100, 0.1], ["reach", 50, 0.2], [null, null, null]], "the figure shown has its own name");
   assert.deepEqual(figures.tags.map(({ tag, posts, enough }) => [tag, posts, enough]), [["#one", 3, true]]);
   assert.deepEqual(slotOf("2026-12-20T22:30:00Z", "Asia/Tokyo"), { weekday: "Mon", block: 1 });
   assert.deepEqual(tagsOf("See https://a.b/#top, #1 and #Été!"), ["#été"]);
