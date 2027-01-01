@@ -17972,44 +17972,6 @@ Rules:
     return Object.keys(left).length ? left : null;
   }
 
-  // ui-src/comment-open.js
-  var xPost = (address) => {
-    try {
-      const url = new URL(address);
-      return /(?:^|\.)(?:x|twitter)\.com$/.test(url.hostname) ? url.pathname.match(/\/status\/(\d+)/)?.[1] || null : null;
-    } catch {
-      return null;
-    }
-  };
-  function writtenAnswer(card) {
-    const comment = /^\d{5,25}$/.test(card.parentCommentId || "") ? card.parentCommentId : xPost(card.parentCommentId);
-    const post = card.network === "x" && (card.kind === "ownAnswer" ? comment : xPost(card.url));
-    return post ? `https://x.com/intent/tweet?in_reply_to=${post}&text=${encodeURIComponent(card.text)}` : null;
-  }
-  async function openCard(card, { mark, open, settle }) {
-    if (card.status === "ready") await mark(card.id);
-    let failure = null;
-    try {
-      if ((await open(writtenAnswer(card) || card.url))?.opened === false) failure = new Error("The page was not opened.");
-    } catch (error) {
-      failure = error;
-    }
-    if (!failure) return;
-    if (card.status === "ready") await settle(card.id, "notSent").catch(() => {
-      throw new Error(`${failure.message} Nothing was published: press Not sent to try again.`);
-    });
-    throw failure;
-  }
-  function pasteKeys({ platform = "", userAgent = "", maxTouchPoints = 0 } = {}) {
-    if (/iPhone|iPad|Android/.test(userAgent) || /Mac/.test(platform) && maxTouchPoints > 1) return "";
-    return /Mac/.test(platform) ? " with Cmd+V" : " with Ctrl+V";
-  }
-  function publishNote(card, { account = "", keys = "", isCopied = true } = {}) {
-    const who = account || "the account of this project";
-    if (writtenAnswer(card)) return `X opens with your text already written and answers with the account active in your browser. Check that it is ${who}, then press Post.`;
-    return isCopied ? `Your text is copied when the post opens. Paste it${keys}, as ${who}.` : `Your text could not be copied. Select it above, copy it, then paste it on the post as ${who}.`;
-  }
-
   // ui-src/comment-setup.js
   var STATES = {
     ready: { label: "Ready", tone: "good" },
@@ -18112,6 +18074,64 @@ Rules:
   var onComputer = (kind) => kind === "own" ? { ownMode: COMPUTER, ownAnswersOn: true } : { mode: COMPUTER, isOn: true };
   var buttonsOf = (setup) => ({ main: { change: onComputer(setup.kind) }, own: { change: onComputer("own") } });
 
+  // ui-src/comment-open.js
+  var xPost = (address) => {
+    try {
+      const url = new URL(address);
+      return /(?:^|\.)(?:x|twitter)\.com$/.test(url.hostname) ? url.pathname.match(/\/status\/(\d+)/)?.[1] || null : null;
+    } catch {
+      return null;
+    }
+  };
+  function writtenAnswer(card) {
+    const comment = /^\d{5,25}$/.test(card.parentCommentId || "") ? card.parentCommentId : xPost(card.parentCommentId);
+    const post = card.network === "x" && (card.kind === "ownAnswer" ? comment : xPost(card.url));
+    return post ? `https://x.com/intent/tweet?in_reply_to=${post}&text=${encodeURIComponent(card.text)}` : null;
+  }
+  async function openCard(card, { mark, open, settle, anyway = false }) {
+    if (card.status === "ready") await mark(card.id, anyway);
+    let failure = null;
+    try {
+      if ((await open(writtenAnswer(card) || card.url))?.opened === false) failure = new Error("The page was not opened.");
+    } catch (error) {
+      failure = error;
+    }
+    if (!failure) return;
+    if (card.status === "ready") await settle(card.id, "notSent").catch(() => {
+      throw new Error(`${failure.message} Nothing was published: press Not sent to try again.`);
+    });
+    throw failure;
+  }
+  function pasteKeys({ platform = "", userAgent = "", maxTouchPoints = 0 } = {}) {
+    if (/iPhone|iPad|Android/.test(userAgent) || /Mac/.test(platform) && maxTouchPoints > 1) return "";
+    return /Mac/.test(platform) ? " with Cmd+V" : " with Ctrl+V";
+  }
+  function publishNote(card, { account = "", keys = "", isCopied = true } = {}) {
+    const who = account || "the account of this project";
+    if (writtenAnswer(card)) return `X opens with your text already written and answers with the account active in your browser. Check that it is ${who}, then press Post.`;
+    return isCopied ? `Your text is copied when the post opens. Paste it${keys}, as ${who}.` : `Your text could not be copied. Select it above, copy it, then paste it on the post as ${who}.`;
+  }
+  var HELD = {
+    spacing: (network) => `Noyau leaves 30 minutes between two comments on ${network} so the account does not look like spam.`,
+    daily: (network) => `The daily number you chose for ${network} is reached.`,
+    author: () => "Noyau leaves 7 days between two comments to the same person.",
+    community: () => "Noyau leaves 7 days between two comments in the same subreddit."
+  };
+  var BLOCKED = {
+    paused: () => "Comments are paused or not started: start or resume them at the top of this page.",
+    off: (network) => `${network} is off: turn it on under Networks.`,
+    refusedPause: (network) => `${network} refused a comment: Noyau rests there for 48 hours.`,
+    refusedTwice: (network) => `${network} refused two comments in 30 days: resume it under Networks.`,
+    senderMissing: (network) => `The official ${network} API is not connected: connect it under Networks.`,
+    rulesMissing: () => "The rules of this subreddit are not known yet: paste them in Noyau.",
+    rulesOld: () => "The rules of this subreddit are over 90 days old: paste them again in Noyau.",
+    notAllowed: () => "This subreddit is not marked as allowed."
+  };
+  function waitNote({ code, until, reason }, network, options) {
+    const why = code === "wait" ? HELD[reason]?.(network) || `Noyau spaces the comments on ${network} and keeps to the daily number you chose, so the account does not look like spam.` : BLOCKED[code]?.(network) || "This comment has to wait.";
+    return until ? `Available ${momentText(until, options).replace(/^today /, "")}. ${why}` : why;
+  }
+
   // ui-src/comment-round.jsx
   var import_jsx_runtime24 = __toESM(require_jsx_runtime(), 1);
   function RoundLine({ round, isPaused, busy, onStart, onOpen }) {
@@ -18141,6 +18161,7 @@ Rules:
   // ui-src/comments.jsx
   var import_jsx_runtime25 = __toESM(require_jsx_runtime(), 1);
   var PASTE_KEYS = pasteKeys(navigator);
+  var LONGEST_TIMER_MS = 864e5;
   var OTHER_ACCOUNT = "__other__";
   var handleExample = (network) => network.id === "reddit" ? "u/username" : `@${network.label.toLowerCase()} handle`;
   var cleanHandle = (networkId, value) => {
@@ -18571,7 +18592,7 @@ Rules:
       ] })
     ] });
   }
-  function QueueCard({ card, onEdit, onOpen, onSend, onSettle, onSkip }) {
+  function QueueCard({ card, label, onDue, onEdit, onOpen, onSend, onSettle, onSkip }) {
     const [editing, setEditing] = (0, import_react22.useState)(false);
     const [draft, setDraft] = (0, import_react22.useState)(card.text);
     const [copied, setCopied] = (0, import_react22.useState)(true);
@@ -18591,9 +18612,17 @@ Rules:
         setBusy(false);
       }
     };
-    const handleOpenAndPublish = () => run(async () => {
+    const until = card.wait?.until;
+    const due = (0, import_react22.useRef)(onDue);
+    due.current = onDue;
+    (0, import_react22.useEffect)(() => {
+      if (!until || until - Date.now() > LONGEST_TIMER_MS) return void 0;
+      const timer = setTimeout(() => due.current(), Math.max(0, until - Date.now()) + 1e3);
+      return () => clearTimeout(timer);
+    }, [until]);
+    const openAndPublish = (anyway = false) => run(async () => {
       setCopied(copyText(card.text));
-      await openCard(card, { mark: onOpen, open: noyau.open, settle: onSettle });
+      await openCard(card, { mark: onOpen, open: noyau.open, settle: onSettle, anyway });
     });
     const openPost = () => run(() => noyau.open(card.url));
     const isTapOrAuto = card.mode === "tap" || card.mode === "auto";
@@ -18656,17 +18685,12 @@ Rules:
         /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Button, { kind: "danger", busy, onClick: () => run(() => onSettle(card.id, "refused")), children: "Site refused" }),
         /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Button, { kind: "ghost", icon: "external", onClick: openPost, children: "Open post" })
       ] }) : /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)(import_jsx_runtime25.Fragment, { children: [
-        isTapOrAuto ? /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Button, { kind: "primary", busy, disabled: Boolean(card.wait), onClick: () => run(() => onSend(card.id)), children: "Send" }) : /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Button, { kind: "primary", icon: "copy", busy, disabled: Boolean(card.wait), onClick: handleOpenAndPublish, children: "Open and publish" }),
+        isTapOrAuto ? /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Button, { kind: "primary", busy, disabled: Boolean(card.wait), onClick: () => run(() => onSend(card.id)), children: "Send" }) : /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Button, { kind: "primary", icon: "copy", busy, disabled: Boolean(card.wait), onClick: () => openAndPublish(), children: "Open and publish" }),
+        card.wait?.canPostAnyway && /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Button, { busy, onClick: () => openAndPublish(true), children: "Post anyway" }),
         /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Button, { icon: "edit", onClick: () => setEditing(true), children: "Edit" }),
         /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Button, { kind: "ghost", busy, onClick: () => run(() => onSkip(card.id)), children: "Skip" })
       ] }) })),
-      card.wait && /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("p", { className: "cmt-meta-line", children: [
-        "Waiting (",
-        card.wait.code,
-        ")",
-        card.wait.until ? ` until ${formatDate(card.wait.until)}` : "",
-        "."
-      ] }),
+      card.wait && /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("p", { className: "cmt-meta-line", children: waitNote(card.wait, label) }),
       error && /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("p", { className: "field-error", role: "alert", children: error })
     ] });
   }
@@ -18873,7 +18897,10 @@ Rules:
           {
             card,
             onEdit: (id, text) => apply(() => noyau.patch(`/comments/cards/${encodeURIComponent(id)}`, { project, text })),
-            onOpen: (id) => apply(() => noyau.post(`/comments/cards/${encodeURIComponent(id)}/open`, { project })),
+            label: networks.find((network) => network.id === card.network)?.label || card.network,
+            onDue: () => apply(() => noyau.get(withQuery("/comments", { project }))).catch(() => {
+            }),
+            onOpen: (id, anyway) => apply(() => noyau.post(`/comments/cards/${encodeURIComponent(id)}/open`, { project, ...anyway ? { anyway: true } : {} })),
             onSend: (id) => apply(() => noyau.post(`/comments/cards/${encodeURIComponent(id)}/send`, { project })),
             onSettle: (id, outcome) => apply(() => noyau.post(`/comments/cards/${encodeURIComponent(id)}/outcome`, { project, outcome })),
             onSkip: (id) => apply(() => noyau.post(`/comments/cards/${encodeURIComponent(id)}/skip`, { project }))

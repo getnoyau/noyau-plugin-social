@@ -165,7 +165,7 @@ const routes = {
   "POST /comments/networks/:network/resume": ({ params, body }, ctx) => resumeCommentNetwork(ctx, body?.project, params.network),
   "POST /comments/pause": ({ body }, ctx) => setCommentsPaused(ctx, body?.project, body?.paused === true),
   "PATCH /comments/cards/:card": ({ params, body }, ctx) => editCommentCard(ctx, body?.project, params.card, body?.text),
-  "POST /comments/cards/:card/open": ({ params, body }, ctx) => openCommentCard(ctx, body?.project, params.card),
+  "POST /comments/cards/:card/open": ({ params, body }, ctx) => openCommentCard(ctx, body?.project, params.card, { anyway: body?.anyway === true }),
   "POST /comments/cards/:card/send": ({ params, body }, ctx) => sendCommentCard(ctx, body?.project, params.card),
   "POST /comments/cards/:card/outcome": ({ params, body }, ctx) => settleCommentCard(ctx, body?.project, params.card, body?.outcome),
   "POST /comments/cards/:card/skip": ({ params, body }, ctx) => skipCommentCard(ctx, body?.project, params.card),

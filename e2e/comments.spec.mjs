@@ -110,6 +110,20 @@ test.beforeAll(async ({ browser }) => {
 
 test.afterAll(async () => { await social?.stop(); });
 
+// A comment held by the spacing, as a Noyau that says the reason gives it: older ones only give the time.
+async function waitingOnX(context) {
+  const sent = [];
+  await context.route(/\/routes\/comments\?/, async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    const now = Date.now();
+    data.queue = [...data.queue, { id: "cc_0000000000aa", network: "x", account: "atlas_x_main", mode: "copy", status: "ready", author: "devchannel", title: "How do you split CI caches?", url: "https://x.com/devchannel/status/1234567890123456789", reason: "A question about CI caches.", text: "One cache per worktree ended our conflicts.", createdAt: now, wait: { code: "wait", until: now + 20 * 60_000, reason: "spacing", canPostAnyway: true } }];
+    await route.fulfill({ response, json: data });
+  });
+  await context.route(/\/routes\/comments\/cards\/cc_0000000000aa\/open/, async (route) => { sent.push(route.request().postDataJSON()); await route.fulfill({ status: 409, json: { error: "Made-up refusal." } }); });
+  return sent;
+}
+
 // Every network starts closed; those without an account are inside one closed group.
 async function openRow(frame, id) {
   const row = frame.getByTestId(`cmt-net-${id}`);
@@ -251,13 +265,21 @@ test("Comments tab: accounts, modes shown, sending card without actions, daily n
   // Audit all 4 combinations with the sending card + populated history + mode badges: 1280 dark, 1280 light, 390 dark, 390 light.
   for (const look of LOOKS) {
     const ctx = await social.open(look);
+    const sent = await waitingOnX(ctx);
     const v = await social.openTab(ctx, "Comments");
     await expect(v.frame.getByTestId("social-comments-tab")).toBeVisible({ timeout: 20_000 });
-    await expect(v.frame.locator(".cmt-card")).toHaveCount(1);
+    await expect(v.frame.locator(".cmt-card")).toHaveCount(2);
+    const held = v.frame.getByTestId("cmt-card-cc_0000000000aa");
+    await expect(held).toContainText(/Available (?:tomorrow )?at .*Noyau leaves 30 minutes between two comments on X so the account does not look like spam\./);
+    await expect(held).toContainText("X opens with your text already written");
+    await expect(held.getByRole("button", { name: "Open and publish" })).toBeDisabled();
     expect(await auditUi(v.document, {}), look.name).toEqual([]);
     await openRow(v.frame, "youtube");
     await openRow(v.frame, "facebook");
     expect(await auditUi(v.document, {}), `open ${look.name}`).toEqual([]);
+    await held.getByRole("button", { name: "Post anyway" }).click();
+    await expect(held.getByRole("alert")).toHaveText("Made-up refusal.");
+    expect(sent).toEqual([{ project: social.project.id, anyway: true }]);
     await wholeShot(v, `social-comments-${look.name}`);
     expect(v.errors, look.name).toEqual([]);
     await ctx.close();

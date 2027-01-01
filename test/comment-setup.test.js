@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { openCard, publishNote, writtenAnswer } from "../ui-src/comment-open.js";
+import { openCard, publishNote, waitNote, writtenAnswer } from "../ui-src/comment-open.js";
 import { ACTIONS, buttonsOf, lacksComputer, lastRoundText, momentText, ownNote, reasonOf, secondStepOf, sentenceOf, setupOf, sortNetworks } from "../ui-src/comment-setup.js";
 
 test("networks: account and on, then account only, then none, keeping Noyau's order inside each group", () => {
@@ -111,4 +111,13 @@ test("a prepared comment is counted before the site opens, and comes back to rea
   assert.deepEqual((await run(() => ({ opened: true }))).slice(0, 2), [undefined, ["mark", "open"]]);
   assert.deepEqual(await run(() => { throw new Error("Link refused."); }), ["Link refused.", ["mark", "open", "settle"], ["settle", "c1", "notSent"]]);
   assert.deepEqual((await run(() => ({ opened: false })))[1], ["mark", "open", "settle"]);
+});
+
+test("a grey button says until when and why, also with a Noyau that only gives the time", () => {
+  const options = { now: Date.parse("2027-01-01T16:30:00Z"), timeZone: "Europe/Paris", locale: "en-GB" };
+  const until = Date.parse("2027-01-01T16:56:00Z");
+  assert.equal(waitNote({ code: "wait", until, reason: "spacing" }, "X", options), "Available at 17:56. Noyau leaves 30 minutes between two comments on X so the account does not look like spam.");
+  assert.match(waitNote({ code: "wait", until: until + 86_400_000, reason: "daily" }, "X", options), /^Available tomorrow at 17:56\. The daily number you chose for X/);
+  assert.match(waitNote({ code: "wait", until }, "X", options), /^Available at 17:56\. Noyau spaces the comments on X/);
+  assert.match(waitNote({ code: "paused", until: null }, "X", options), /^Comments are paused/);
 });

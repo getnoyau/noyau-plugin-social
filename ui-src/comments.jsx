@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { noyau, withQuery } from "./bridge.js";
 import { leftToSave, needsConsent as isConsentMode } from "./comment-save.js";
-import { openCard, pasteKeys, publishNote } from "./comment-open.js";
+import { openCard, pasteKeys, publishNote, waitNote } from "./comment-open.js";
 import { RoundLine } from "./comment-round.jsx";
 import { ACTIONS, buttonsOf, hasAccount, lacksComputer, momentText, ownNote, ownSetupOf, reasonOf, secondStepOf, sentenceOf, setupOf, sortNetworks, STATES } from "./comment-setup.js";
 import { copyText } from "./copy.js";
@@ -10,6 +10,7 @@ import { Banner, Button, Empty, Icon, Skeleton } from "./ui.jsx";
 import "./comments.css";
 
 const PASTE_KEYS = pasteKeys(navigator);
+const LONGEST_TIMER_MS = 86_400_000;
 const OTHER_ACCOUNT = "__other__";
 const handleExample = (network) => (network.id === "reddit" ? "u/username" : `@${network.label.toLowerCase()} handle`);
 
@@ -388,7 +389,7 @@ function NetworkRow({ project, network, sender, candidates = [], isOpen, onToggl
   </div>;
 }
 
-function QueueCard({ card, onEdit, onOpen, onSend, onSettle, onSkip }) {
+function QueueCard({ card, label, onDue, onEdit, onOpen, onSend, onSettle, onSkip }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(card.text);
   const [copied, setCopied] = useState(true);
@@ -403,9 +404,19 @@ function QueueCard({ card, onEdit, onOpen, onSend, onSettle, onSkip }) {
     try { await work(); } catch (failure) { setError(failure.message); } finally { setBusy(false); }
   };
 
-  const handleOpenAndPublish = () => run(async () => {
+  // The button comes back by itself when the wait ends.
+  const until = card.wait?.until;
+  const due = useRef(onDue);
+  due.current = onDue;
+  useEffect(() => {
+    if (!until || until - Date.now() > LONGEST_TIMER_MS) return undefined;
+    const timer = setTimeout(() => due.current(), Math.max(0, until - Date.now()) + 1000);
+    return () => clearTimeout(timer);
+  }, [until]);
+
+  const openAndPublish = (anyway = false) => run(async () => {
     setCopied(copyText(card.text));
-    await openCard(card, { mark: onOpen, open: noyau.open, settle: onSettle });
+    await openCard(card, { mark: onOpen, open: noyau.open, settle: onSettle, anyway });
   });
   const openPost = () => run(() => noyau.open(card.url));
 
@@ -468,10 +479,11 @@ function QueueCard({ card, onEdit, onOpen, onSend, onSettle, onSkip }) {
             {isTapOrAuto ? (
               <Button kind="primary" busy={busy} disabled={Boolean(card.wait)} onClick={() => run(() => onSend(card.id))}>Send</Button>
             ) : (
-              <Button kind="primary" icon="copy" busy={busy} disabled={Boolean(card.wait)} onClick={handleOpenAndPublish}>
+              <Button kind="primary" icon="copy" busy={busy} disabled={Boolean(card.wait)} onClick={() => openAndPublish()}>
                 Open and publish
               </Button>
             )}
+            {card.wait?.canPostAnyway && <Button busy={busy} onClick={() => openAndPublish(true)}>Post anyway</Button>}
             <Button icon="edit" onClick={() => setEditing(true)}>Edit</Button>
             <Button kind="ghost" busy={busy} onClick={() => run(() => onSkip(card.id))}>Skip</Button>
           </>
@@ -479,7 +491,7 @@ function QueueCard({ card, onEdit, onOpen, onSend, onSettle, onSkip }) {
       </div>
     ))}
 
-    {card.wait && <p className="cmt-meta-line">Waiting ({card.wait.code}){card.wait.until ? ` until ${formatDate(card.wait.until)}` : ""}.</p>}
+    {card.wait && <p className="cmt-meta-line">{waitNote(card.wait, label)}</p>}
     {error && <p className="field-error" role="alert">{error}</p>}
   </article>;
 }
@@ -672,7 +684,9 @@ export function Comments({ project, refreshed }) {
               key={card.id}
               card={card}
               onEdit={(id, text) => apply(() => noyau.patch(`/comments/cards/${encodeURIComponent(id)}`, { project, text }))}
-              onOpen={(id) => apply(() => noyau.post(`/comments/cards/${encodeURIComponent(id)}/open`, { project }))}
+              label={networks.find((network) => network.id === card.network)?.label || card.network}
+              onDue={() => apply(() => noyau.get(withQuery("/comments", { project }))).catch(() => {})}
+              onOpen={(id, anyway) => apply(() => noyau.post(`/comments/cards/${encodeURIComponent(id)}/open`, { project, ...(anyway ? { anyway: true } : {}) }))}
               onSend={(id) => apply(() => noyau.post(`/comments/cards/${encodeURIComponent(id)}/send`, { project }))}
               onSettle={(id, outcome) => apply(() => noyau.post(`/comments/cards/${encodeURIComponent(id)}/outcome`, { project, outcome }))}
               onSkip={(id) => apply(() => noyau.post(`/comments/cards/${encodeURIComponent(id)}/skip`, { project }))}
