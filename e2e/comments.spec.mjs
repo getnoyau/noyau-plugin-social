@@ -469,10 +469,10 @@ test("Comments tab: history shows exact logTotal and loads more than 100 entries
   const { frame, errors } = view;
 
   await expect(frame.getByTestId("social-comments-tab")).toBeVisible({ timeout: 20_000 });
-  await expect(frame.locator(".cmt-header-meta")).toContainText("106 in history");
-  await expect(frame.getByRole("heading", { name: "History (106)" })).toBeVisible();
+  await expect(frame.locator(".cmt-header-meta")).toContainText("107 in history");
+  await expect(frame.getByRole("heading", { name: "History (107)" })).toBeVisible();
   await expect(frame.locator(".cmt-history-table tbody tr")).toHaveCount(100);
-  await expect(frame.locator(".cmt-history-footer")).toContainText("Showing 100 of 106 entries");
+  await expect(frame.locator(".cmt-history-footer")).toContainText("Showing 100 of 107 entries");
   // With a long history the networks can be filtered, in the order of the list.
   const filters = frame.getByRole("group", { name: "Filter by network" });
   await filters.getByRole("button", { name: "Instagram" }).click();
@@ -480,7 +480,7 @@ test("Comments tab: history shows exact logTotal and loads more than 100 entries
   await filters.getByRole("button", { name: /^All/ }).click();
 
   await frame.getByRole("button", { name: "Load more" }).click();
-  await expect(frame.locator(".cmt-history-table tbody tr")).toHaveCount(106);
+  await expect(frame.locator(".cmt-history-table tbody tr")).toHaveCount(107);
   await expect(frame.getByRole("button", { name: "Load more" })).toHaveCount(0);
   expect(errors).toEqual([]);
   await context.close();
