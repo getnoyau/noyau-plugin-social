@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { noyau, withQuery } from "./bridge.js";
 import { leftToSave, needsConsent as isConsentMode } from "./comment-save.js";
 import { openCard, pasteKeys, publishNote, waitNote } from "./comment-open.js";
@@ -467,15 +467,16 @@ function QueueCard({ card, label, onDue, onEdit, onOpen, onSend, onSettle, onSki
       <p className="cmt-meta-line" role="status">Sending… Waiting for confirmation from Noyau.</p>
     ) : (
       <div className="cmt-card-actions">
+        {/* Keyed apart: a press or a focus on "Open and publish" must not carry over to "Sent". */}
         {isWaitingOutcome ? (
-          <>
+          <Fragment key="outcome">
             <Button kind="primary" busy={busy} onClick={() => run(() => onSettle(card.id, "sent"))}>Sent</Button>
             <Button busy={busy} onClick={() => run(() => onSettle(card.id, "notSent"))}>Not sent</Button>
             <Button kind="danger" busy={busy} onClick={() => run(() => onSettle(card.id, "refused"))}>Site refused</Button>
             <Button kind="ghost" icon="external" onClick={openPost}>Open post</Button>
-          </>
+          </Fragment>
         ) : (
-          <>
+          <Fragment key="publish">
             {isTapOrAuto ? (
               <Button kind="primary" busy={busy} disabled={Boolean(card.wait)} onClick={() => run(() => onSend(card.id))}>Send</Button>
             ) : (
@@ -486,7 +487,7 @@ function QueueCard({ card, label, onDue, onEdit, onOpen, onSend, onSettle, onSki
             {card.wait?.canPostAnyway && <Button busy={busy} onClick={() => openAndPublish(true)}>Post anyway</Button>}
             <Button icon="edit" onClick={() => setEditing(true)}>Edit</Button>
             <Button kind="ghost" busy={busy} onClick={() => run(() => onSkip(card.id))}>Skip</Button>
-          </>
+          </Fragment>
         )}
       </div>
     ))}

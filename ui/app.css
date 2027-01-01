@@ -3700,6 +3700,9 @@ progress::-moz-progress-bar {
   text-align: left;
   overflow-wrap: anywhere;
 }
+.tile:has(.tile-kind) .tile-text {
+  margin-right: 32px;
+}
 .tile-kind {
   position: absolute;
   top: 6px;

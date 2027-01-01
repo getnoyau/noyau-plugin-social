@@ -230,11 +230,41 @@ test("Comments tab: accounts, modes shown, sending card without actions, daily n
 
   // Open and publish -> Sent -> moves from queue to History!
   await expect(ytCard).toContainText(/Your text is copied when the post opens\. Paste it/);
+  // Before 0.403 Noyau opens no address of a commented post: the card says so, is ready again and nothing counts as sent.
   await ytCard.getByRole("button", { name: "Open and publish" }).click();
-  await ytCard.getByRole("button", { name: "Sent", exact: true }).click();
+  const sentButton = ytCard.locator("button:enabled").getByText("Sent", { exact: true });
+  const refusal = ytCard.getByRole("alert");
+  await expect(sentButton.or(refusal)).toBeVisible();
+  if (await refusal.count()) {
+    await expect(refusal).toContainText("www.youtube.com is not in the plugin's permissions");
+    await expect(ytCard.getByRole("button", { name: "Open and publish" })).toBeEnabled();
+    await expect(frame.getByTestId("cmt-net-youtube")).toContainText("0/12 today");
+    const { id } = (await social.noyau.api(context, "GET", `/api/projects/${social.project.id}/comments`)).queue.find((card) => card.network === "youtube");
+    for (const [step, body] of [["open", {}], ["outcome", { outcome: "sent" }]]) await social.noyau.api(context, "POST", `/api/plugins/social-copy/routes/comments/cards/${id}/${step}`, { project: social.project.id, ...body });
+    await frame.getByRole("button", { name: "Refresh" }).click();
+  } else {
+    await ytCard.getByRole("button", { name: "Sent", exact: true }).click();
+  }
   await expect(frame.locator(".cmt-card")).toHaveCount(1);
   await expect(frame.locator(".cmt-history-table")).toContainText("fighting over locks");
   await expect(frame.locator(".cmt-history-table")).toContainText("Sent");
+
+  // A Noyau that lets a person go before the spacing ends: the next comment waits, then opens all the same.
+  await cli(commentAgentId, ["start"]);
+  await cli(commentAgentId, ["propose", "--network", "youtube", "--url", "https://www.youtube.com/watch?v=socVid2", "--author", "OtherChannel", "--title", "Sharing a cache between runners", "--published", new Date(Date.now() - 3_600_000).toISOString(), "--score", "90", "--reason", "Directly about shared caches.", "--text", "A read-only shared cache with one writer kept our runners fast without any conflict."]);
+  await cli(commentAgentId, ["end", "--found", "1", "--dropped", "0"]);
+  await frame.getByRole("button", { name: "Refresh" }).click();
+  const nextCard = frame.locator(".cmt-card").filter({ hasText: "Sharing a cache between runners" });
+  await expect(nextCard.getByRole("button", { name: "Open and publish" })).toBeDisabled();
+  const { wait } = (await social.noyau.api(context, "GET", `/api/projects/${social.project.id}/comments`)).queue.find((card) => card.network === "youtube");
+  await expect(nextCard.getByRole("button", { name: "Post anyway" })).toHaveCount(wait.canPostAnyway ? 1 : 0);
+  if (wait.canPostAnyway) {
+    await nextCard.getByRole("button", { name: "Post anyway" }).click();
+    await nextCard.getByRole("button", { name: "Not sent" }).click();
+    await expect(nextCard.getByRole("button", { name: "Post anyway" })).toBeVisible();
+  }
+  await nextCard.getByRole("button", { name: "Skip" }).click();
+  await expect(frame.locator(".cmt-card")).toHaveCount(1);
 
   // Facebook answers were left on Automatic for another account: turning them on opens Noyau's window, and Cancel changes nothing.
   await frame.getByLabel("Facebook answers under own posts").check();

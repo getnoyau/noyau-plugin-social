@@ -63,8 +63,8 @@ for (const look of LOOKS) {
     await editor.getByRole("button", { name: /^Date/ }).click();
     const picker = editor.getByRole("group", { name: "Choose a date" });
     const day = new Date(Date.now() + 86_400_000);
-    if (!(await picker.getByRole("button", { name: longDay(day) }).count())) await picker.getByRole("button", { name: "Next month" }).click();
-    await picker.getByRole("button", { name: longDay(day) }).click();
+    if (!(await picker.getByRole("button", { name: longDay(day), exact: true }).count())) await picker.getByRole("button", { name: "Next month" }).click();
+    await picker.getByRole("button", { name: longDay(day), exact: true }).click();
     await editor.getByText("Facebook receives it in advance and publishes it itself").scrollIntoViewIfNeeded();
     await clean(calendar, "editor");
     await shot(calendar, `facebook-editor-${look.name}`);

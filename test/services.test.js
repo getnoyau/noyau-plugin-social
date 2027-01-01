@@ -287,7 +287,7 @@ test("Facebook: a reach that is refused, not allowed or not given is said in wor
   for (const [state, said, views] of [
     [{ pageViews: true, refusedPageMetric: "page_total_media_view_unique" }, /does not give the reach of this Page/, true],
     [{ noInsights: true }, /views and reach .* lacks the permission read_insights/, false],
-    [{}, /gave no views and reach/, false],
+    [{}, /gave no views or reach/, false],
   ]) {
     const { add, connect, history, row } = bench(state);
     await add("facebook");

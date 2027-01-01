@@ -91,7 +91,7 @@ for (const look of LOOKS) {
     await clean(connections, `services-connected-${look.name}`);
     const accounts = await social.openTab(context, "Accounts");
     for (const text of ["Instagram · Official API", "Facebook · Official API", "YouTube · Official API", "X · TwitterAPIs, billed per read", "LinkedIn · Needs a connected service"]) await expect(row(accounts.frame, text)).toHaveCount(1, { timeout: 20_000 });
-    await expect(row(accounts.frame, "Facebook · Official API")).toContainText("Facebook gave no views and reach for this Page.");
+    await expect(row(accounts.frame, "Facebook · Official API")).toContainText("Facebook gave no views or reach for this Page.");
     await accounts.frame.getByRole("button", { name: "Edit @atlas_hq on X" }).click();
     await expect(accounts.frame.getByLabel("TwitterAPIs account")).toHaveValue("handle");
     await clean(accounts, `services-accounts-${look.name}`);

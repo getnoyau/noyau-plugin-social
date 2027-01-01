@@ -81,8 +81,8 @@ for (const look of LOOKS) {
     await editor.getByRole("button", { name: /^Date/ }).click();
     const picker = editor.getByRole("group", { name: "Choose a date" });
     const day = new Date(Date.now() + 86_400_000);
-    if (!(await picker.getByRole("button", { name: longDay(day) }).count())) await picker.getByRole("button", { name: "Next month" }).click();
-    await picker.getByRole("button", { name: longDay(day) }).click();
+    if (!(await picker.getByRole("button", { name: longDay(day), exact: true }).count())) await picker.getByRole("button", { name: "Next month" }).click();
+    await picker.getByRole("button", { name: longDay(day), exact: true }).click();
     await editor.getByRole("button", { name: "Schedule", exact: true }).click();
     await expect(editor.getByRole("alert")).toContainText("The queue of this account is full in Buffer");
     await clean(calendar);

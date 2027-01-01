@@ -92,8 +92,8 @@ for (const look of LOOKS) {
     await editor.getByRole("button", { name: /^Date/ }).click();
     const picker = editor.getByRole("group", { name: "Choose a date" });
     const day = new Date(Date.now() + 86_400_000);
-    if (!(await picker.getByRole("button", { name: longDay(day) }).count())) await picker.getByRole("button", { name: "Next month" }).click();
-    await picker.getByRole("button", { name: longDay(day) }).click();
+    if (!(await picker.getByRole("button", { name: longDay(day), exact: true }).count())) await picker.getByRole("button", { name: "Next month" }).click();
+    await picker.getByRole("button", { name: longDay(day), exact: true }).click();
     const note = editor.getByText("On Instagram it goes out up to 15 minutes after this time, while Noyau is running.");
     await note.scrollIntoViewIfNeeded();
     await clean(calendar, "editor");

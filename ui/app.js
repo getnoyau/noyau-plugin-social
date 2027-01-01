@@ -18679,17 +18679,17 @@ Rules:
         ] })
       ] }) : /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("p", { className: "cmt-text", children: card.text }),
       !editing && isByHand && /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("p", { className: "cmt-meta-line", children: publishNote(card, { account: formatHandle(card.network, card.account), keys: PASTE_KEYS, isCopied: copied }) }),
-      !editing && (isSending ? /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("p", { className: "cmt-meta-line", role: "status", children: "Sending\u2026 Waiting for confirmation from Noyau." }) : /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("div", { className: "cmt-card-actions", children: isWaitingOutcome ? /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)(import_jsx_runtime25.Fragment, { children: [
+      !editing && (isSending ? /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("p", { className: "cmt-meta-line", role: "status", children: "Sending\u2026 Waiting for confirmation from Noyau." }) : /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("div", { className: "cmt-card-actions", children: isWaitingOutcome ? /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)(import_react22.Fragment, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Button, { kind: "primary", busy, onClick: () => run(() => onSettle(card.id, "sent")), children: "Sent" }),
         /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Button, { busy, onClick: () => run(() => onSettle(card.id, "notSent")), children: "Not sent" }),
         /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Button, { kind: "danger", busy, onClick: () => run(() => onSettle(card.id, "refused")), children: "Site refused" }),
         /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Button, { kind: "ghost", icon: "external", onClick: openPost, children: "Open post" })
-      ] }) : /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)(import_jsx_runtime25.Fragment, { children: [
+      ] }, "outcome") : /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)(import_react22.Fragment, { children: [
         isTapOrAuto ? /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Button, { kind: "primary", busy, disabled: Boolean(card.wait), onClick: () => run(() => onSend(card.id)), children: "Send" }) : /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Button, { kind: "primary", icon: "copy", busy, disabled: Boolean(card.wait), onClick: () => openAndPublish(), children: "Open and publish" }),
         card.wait?.canPostAnyway && /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Button, { busy, onClick: () => openAndPublish(true), children: "Post anyway" }),
         /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Button, { icon: "edit", onClick: () => setEditing(true), children: "Edit" }),
         /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Button, { kind: "ghost", busy, onClick: () => run(() => onSkip(card.id)), children: "Skip" })
-      ] }) })),
+      ] }, "publish") })),
       card.wait && /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("p", { className: "cmt-meta-line", children: waitNote(card.wait, label) }),
       error && /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("p", { className: "field-error", role: "alert", children: error })
     ] });

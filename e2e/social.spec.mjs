@@ -244,8 +244,8 @@ for (const { width, theme } of LOOKS) {
     const picker = editor.getByRole("group", { name: "Choose a date" });
     await audit();
     await shot(page, `date-picker-${name}`);
-    if (day.getMonth() !== new Date().getMonth() && !(await picker.getByRole("button", { name: longDay(day) }).count())) await picker.getByRole("button", { name: "Next month" }).click();
-    await picker.getByRole("button", { name: longDay(day) }).click();
+    if (day.getMonth() !== new Date().getMonth() && !(await picker.getByRole("button", { name: longDay(day), exact: true }).count())) await picker.getByRole("button", { name: "Next month" }).click();
+    await picker.getByRole("button", { name: longDay(day), exact: true }).click();
     await expect(picker).toBeHidden();
     await editor.getByLabel("Hour").selectOption("10");
     await editor.getByLabel("Minute").selectOption("30");
