@@ -9,7 +9,7 @@
   },
   "license": "MIT",
   "homepage": "https://github.com/getnoyau/noyau-plugin-social",
-  "noyau": ">=0.387.0",
+  "noyau": ">=0.417.0",
   "availability": "members",
   "icon": "icon.svg",
   "categories": [
