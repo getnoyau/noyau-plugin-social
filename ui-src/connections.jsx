@@ -135,7 +135,7 @@ export function Connections({ project, projects, refreshed, onChanged, onOpen })
   const links = (accounts || []).map((account) => account.links);
   const changed = () => { forget(project, ["proposals"]); readAgain(); readCovered(); onChanged(); };
   return <div className="stack">
-    <div className="section-head"><div><h2>Connections</h2><p>Services that read the figures of {projectOf(project)?.name}. Some also publish the posts you schedule. Each project can have its own keys, or use those of another project.</p></div></div>
+    <div className="section-head"><div><h2>Connections</h2><p>Services that read the figures of {projectOf(project)?.name}. Some also publish the posts you schedule. Each project can have its own keys, or use those of another project.</p></div><div className="actions"><Button icon="external" onClick={() => noyau.projectBrowser(project)}>Project browser</Button></div></div>
     <VaultKeys project={project} services={services} accounts={accounts} onConnected={() => { load(); changed(); }} onFollowed={changed} />
     {covered?.accounts.length > 0 && <AgentsNotice agents={covered.agents} />}
     {covered?.accounts.length > 0 && <Covered accounts={covered.accounts} agents={covered.agents} />}

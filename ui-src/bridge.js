@@ -61,6 +61,8 @@ export const noyau = {
   opened: (link, showing) => call("noyau:opened", { link, showing }, undefined, READ_MS),
   onItem: (open) => { openers.add(open); return () => openers.delete(open); },
   open: (url) => call("noyau:open", { url }),
+  // The browser of a project, where a person signs in to each network. An older Noyau opens its Projects page.
+  projectBrowser: (project) => call("noyau:navigate", { view: "projects", project, tab: "browser" }),
   // What only a person may give (a consent, a network's key, the start of the comments): Noyau asks in its own window. { confirmed }
   comments: (ask) => call("noyau:comments", ask),
   get: send("GET"), post: send("POST"), put: send("PUT"), patch: send("PATCH"), delete: send("DELETE"),

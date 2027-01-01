@@ -1,4 +1,6 @@
 // Connections per project: a key of its own, the one of another project in one click, or none.
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { ACCOUNTS, KEY } from "../test/fake-zernio.js";
 import { auditUi, LOOKS, pickProject, startSocial, wholeShot } from "./harness.mjs";
@@ -66,6 +68,11 @@ test("a project gets its own key, then uses the one of another project in one cl
   await part(frame).getByLabel("Name of the connection").fill("Atlas team");
   await part(frame).getByRole("button", { name: "Save name" }).click();
   await expect(frame.getByRole("list", { name: "Zernio connection of this project" })).toContainText("Atlas team");
+  // Noyau shows the browser of this project, and before 0.404 its Projects page.
+  const opensTab = (await readFile(path.join(process.env.NOYAU_DIR || process.cwd(), "apps/web/src/plugins/bridge.js"), "utf8")).includes("projectTabNavigation");
+  await frame.getByRole("button", { name: "Project browser" }).click();
+  if (opensTab) await expect(view.page.getByRole("button", { name: "Project browser", pressed: true })).toBeVisible();
+  else await expect(view.page.getByRole("heading", { name: "Projects" }).first()).toBeVisible();
   expect(errors).toEqual([]);
   await context.close();
 });

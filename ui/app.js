@@ -15057,6 +15057,8 @@ Rules:
       return () => openers.delete(open);
     },
     open: (url) => call("noyau:open", { url }),
+    // The browser of a project, where a person signs in to each network. An older Noyau opens its Projects page.
+    projectBrowser: (project) => call("noyau:navigate", { view: "projects", project, tab: "browser" }),
     // What only a person may give (a consent, a network's key, the start of the comments): Noyau asks in its own window. { confirmed }
     comments: (ask) => call("noyau:comments", ask),
     get: send("GET"),
@@ -15695,14 +15697,17 @@ Rules:
       onChanged();
     };
     return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "stack", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "section-head", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("h2", { children: "Connections" }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("p", { children: [
-          "Services that read the figures of ",
-          projectOf(project)?.name,
-          ". Some also publish the posts you schedule. Each project can have its own keys, or use those of another project."
-        ] })
-      ] }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "section-head", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("h2", { children: "Connections" }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("p", { children: [
+            "Services that read the figures of ",
+            projectOf(project)?.name,
+            ". Some also publish the posts you schedule. Each project can have its own keys, or use those of another project."
+          ] })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "actions", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Button, { icon: "external", onClick: () => noyau.projectBrowser(project), children: "Project browser" }) })
+      ] }),
       /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(VaultKeys, { project, services, accounts, onConnected: () => {
         load();
         changed();
