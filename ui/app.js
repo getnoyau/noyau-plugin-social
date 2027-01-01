@@ -17971,6 +17971,44 @@ Rules:
     return Object.keys(left).length ? left : null;
   }
 
+  // ui-src/comment-open.js
+  var xPost = (address) => {
+    try {
+      const url = new URL(address);
+      return /(?:^|\.)(?:x|twitter)\.com$/.test(url.hostname) ? url.pathname.match(/\/status\/(\d+)/)?.[1] || null : null;
+    } catch {
+      return null;
+    }
+  };
+  function writtenAnswer(card) {
+    const comment = /^\d{5,25}$/.test(card.parentCommentId || "") ? card.parentCommentId : xPost(card.parentCommentId);
+    const post = card.network === "x" && (card.kind === "ownAnswer" ? comment : xPost(card.url));
+    return post ? `https://x.com/intent/tweet?in_reply_to=${post}&text=${encodeURIComponent(card.text)}` : null;
+  }
+  async function openCard(card, { mark, open, settle }) {
+    if (card.status === "ready") await mark(card.id);
+    let failure = null;
+    try {
+      if ((await open(writtenAnswer(card) || card.url))?.opened === false) failure = new Error("The page was not opened.");
+    } catch (error) {
+      failure = error;
+    }
+    if (!failure) return;
+    if (card.status === "ready") await settle(card.id, "notSent").catch(() => {
+      throw new Error(`${failure.message} Nothing was published: press Not sent to try again.`);
+    });
+    throw failure;
+  }
+  function pasteKeys({ platform = "", userAgent = "", maxTouchPoints = 0 } = {}) {
+    if (/iPhone|iPad|Android/.test(userAgent) || /Mac/.test(platform) && maxTouchPoints > 1) return "";
+    return /Mac/.test(platform) ? " with Cmd+V" : " with Ctrl+V";
+  }
+  function publishNote(card, { account = "", keys = "", isCopied = true } = {}) {
+    const who = account || "the account of this project";
+    if (writtenAnswer(card)) return `X opens with your text already written and answers with the account active in your browser. Check that it is ${who}, then press Post.`;
+    return isCopied ? `Your text is copied when the post opens. Paste it${keys}, as ${who}.` : `Your text could not be copied. Select it above, copy it, then paste it on the post as ${who}.`;
+  }
+
   // ui-src/comment-setup.js
   var STATES = {
     ready: { label: "Ready", tone: "good" },
@@ -18101,6 +18139,7 @@ Rules:
 
   // ui-src/comments.jsx
   var import_jsx_runtime25 = __toESM(require_jsx_runtime(), 1);
+  var PASTE_KEYS = pasteKeys(navigator);
   var OTHER_ACCOUNT = "__other__";
   var handleExample = (network) => network.id === "reddit" ? "u/username" : `@${network.label.toLowerCase()} handle`;
   var cleanHandle = (networkId, value) => {
@@ -18534,7 +18573,7 @@ Rules:
   function QueueCard({ card, onEdit, onOpen, onSend, onSettle, onSkip }) {
     const [editing, setEditing] = (0, import_react22.useState)(false);
     const [draft, setDraft] = (0, import_react22.useState)(card.text);
-    const [copied, setCopied] = (0, import_react22.useState)(false);
+    const [copied, setCopied] = (0, import_react22.useState)(true);
     const [busy, setBusy] = (0, import_react22.useState)(false);
     const [error, setError] = (0, import_react22.useState)("");
     (0, import_react22.useEffect)(() => {
@@ -18552,14 +18591,14 @@ Rules:
       }
     };
     const handleOpenAndPublish = () => run(async () => {
-      const ok = copyText(card.text);
-      setCopied(ok);
-      if (card.status === "ready") await onOpen(card.id);
-      await noyau.open(card.url);
+      setCopied(copyText(card.text));
+      await openCard(card, { mark: onOpen, open: noyau.open, settle: onSettle });
     });
+    const openPost = () => run(() => noyau.open(card.url));
     const isTapOrAuto = card.mode === "tap" || card.mode === "auto";
     const isWaitingOutcome = card.status === "opened" || card.status === "prepared";
     const isSending = card.status === "sending";
+    const isByHand = !isTapOrAuto && ["ready", "opened"].includes(card.status);
     return /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("article", { className: "cmt-card", "data-testid": `cmt-card-${card.id}`, children: [
       /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("div", { className: "cmt-card-top", children: [
         /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("div", { className: "cmt-card-badges", children: [
@@ -18576,7 +18615,7 @@ Rules:
         /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("span", { className: "cmt-meta-line", children: formatDate(card.createdAt) })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("div", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("button", { type: "button", className: "cmt-post-link", onClick: () => noyau.open(card.url), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("button", { type: "button", className: "cmt-post-link", onClick: openPost, children: [
           /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("span", { children: card.title || card.url }),
           /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Icon, { name: "external", size: 14 })
         ] }),
@@ -18609,13 +18648,14 @@ Rules:
           }, children: "Cancel" })
         ] })
       ] }) : /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("p", { className: "cmt-text", children: card.text }),
+      !editing && isByHand && /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("p", { className: "cmt-meta-line", children: publishNote(card, { account: formatHandle(card.network, card.account), keys: PASTE_KEYS, isCopied: copied }) }),
       !editing && (isSending ? /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("p", { className: "cmt-meta-line", role: "status", children: "Sending\u2026 Waiting for confirmation from Noyau." }) : /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("div", { className: "cmt-card-actions", children: isWaitingOutcome ? /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)(import_jsx_runtime25.Fragment, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Button, { kind: "primary", busy, onClick: () => run(() => onSettle(card.id, "sent")), children: "Sent" }),
         /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Button, { busy, onClick: () => run(() => onSettle(card.id, "notSent")), children: "Not sent" }),
         /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Button, { kind: "danger", busy, onClick: () => run(() => onSettle(card.id, "refused")), children: "Site refused" }),
-        /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Button, { kind: "ghost", icon: "external", onClick: () => noyau.open(card.url), children: "Open post" })
+        /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Button, { kind: "ghost", icon: "external", onClick: openPost, children: "Open post" })
       ] }) : /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)(import_jsx_runtime25.Fragment, { children: [
-        isTapOrAuto ? /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Button, { kind: "primary", busy, disabled: Boolean(card.wait), onClick: () => run(() => onSend(card.id)), children: "Send" }) : /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Button, { kind: "primary", icon: "copy", busy, disabled: Boolean(card.wait), onClick: handleOpenAndPublish, children: copied ? "Copied \u2014 open post" : "Open and publish" }),
+        isTapOrAuto ? /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Button, { kind: "primary", busy, disabled: Boolean(card.wait), onClick: () => run(() => onSend(card.id)), children: "Send" }) : /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Button, { kind: "primary", icon: "copy", busy, disabled: Boolean(card.wait), onClick: handleOpenAndPublish, children: "Open and publish" }),
         /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Button, { icon: "edit", onClick: () => setEditing(true), children: "Edit" }),
         /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Button, { kind: "ghost", busy, onClick: () => run(() => onSkip(card.id)), children: "Skip" })
       ] }) })),

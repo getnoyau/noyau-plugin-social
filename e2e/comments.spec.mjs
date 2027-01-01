@@ -215,6 +215,7 @@ test("Comments tab: accounts, modes shown, sending card without actions, daily n
   await expect(frame.getByRole("group", { name: "Filter by network" })).toHaveCount(0);
 
   // Open and publish -> Sent -> moves from queue to History!
+  await expect(ytCard).toContainText(/Your text is copied when the post opens\. Paste it/);
   await ytCard.getByRole("button", { name: "Open and publish" }).click();
   await ytCard.getByRole("button", { name: "Sent", exact: true }).click();
   await expect(frame.locator(".cmt-card")).toHaveCount(1);

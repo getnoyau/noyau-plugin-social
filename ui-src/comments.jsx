@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { noyau, withQuery } from "./bridge.js";
 import { leftToSave, needsConsent as isConsentMode } from "./comment-save.js";
+import { openCard, pasteKeys, publishNote } from "./comment-open.js";
 import { RoundLine } from "./comment-round.jsx";
 import { ACTIONS, buttonsOf, hasAccount, lacksComputer, momentText, ownNote, ownSetupOf, reasonOf, secondStepOf, sentenceOf, setupOf, sortNetworks, STATES } from "./comment-setup.js";
 import { copyText } from "./copy.js";
@@ -8,6 +9,7 @@ import { NetworkIcon } from "./network-icon.jsx";
 import { Banner, Button, Empty, Icon, Skeleton } from "./ui.jsx";
 import "./comments.css";
 
+const PASTE_KEYS = pasteKeys(navigator);
 const OTHER_ACCOUNT = "__other__";
 const handleExample = (network) => (network.id === "reddit" ? "u/username" : `@${network.label.toLowerCase()} handle`);
 
@@ -389,7 +391,7 @@ function NetworkRow({ project, network, sender, candidates = [], isOpen, onToggl
 function QueueCard({ card, onEdit, onOpen, onSend, onSettle, onSkip }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(card.text);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -402,15 +404,15 @@ function QueueCard({ card, onEdit, onOpen, onSend, onSettle, onSkip }) {
   };
 
   const handleOpenAndPublish = () => run(async () => {
-    const ok = copyText(card.text);
-    setCopied(ok);
-    if (card.status === "ready") await onOpen(card.id);
-    await noyau.open(card.url);
+    setCopied(copyText(card.text));
+    await openCard(card, { mark: onOpen, open: noyau.open, settle: onSettle });
   });
+  const openPost = () => run(() => noyau.open(card.url));
 
   const isTapOrAuto = card.mode === "tap" || card.mode === "auto";
   const isWaitingOutcome = card.status === "opened" || card.status === "prepared";
   const isSending = card.status === "sending";
+  const isByHand = !isTapOrAuto && ["ready", "opened"].includes(card.status);
 
   return <article className="cmt-card" data-testid={`cmt-card-${card.id}`}>
     <div className="cmt-card-top">
@@ -426,7 +428,7 @@ function QueueCard({ card, onEdit, onOpen, onSend, onSettle, onSkip }) {
     </div>
 
     <div>
-      <button type="button" className="cmt-post-link" onClick={() => noyau.open(card.url)}>
+      <button type="button" className="cmt-post-link" onClick={openPost}>
         <span>{card.title || card.url}</span>
         <Icon name="external" size={14} />
       </button>
@@ -449,6 +451,7 @@ function QueueCard({ card, onEdit, onOpen, onSend, onSettle, onSkip }) {
       <p className="cmt-text">{card.text}</p>
     )}
 
+    {!editing && isByHand && <p className="cmt-meta-line">{publishNote(card, { account: formatHandle(card.network, card.account), keys: PASTE_KEYS, isCopied: copied })}</p>}
     {!editing && (isSending ? (
       <p className="cmt-meta-line" role="status">Sending… Waiting for confirmation from Noyau.</p>
     ) : (
@@ -458,7 +461,7 @@ function QueueCard({ card, onEdit, onOpen, onSend, onSettle, onSkip }) {
             <Button kind="primary" busy={busy} onClick={() => run(() => onSettle(card.id, "sent"))}>Sent</Button>
             <Button busy={busy} onClick={() => run(() => onSettle(card.id, "notSent"))}>Not sent</Button>
             <Button kind="danger" busy={busy} onClick={() => run(() => onSettle(card.id, "refused"))}>Site refused</Button>
-            <Button kind="ghost" icon="external" onClick={() => noyau.open(card.url)}>Open post</Button>
+            <Button kind="ghost" icon="external" onClick={openPost}>Open post</Button>
           </>
         ) : (
           <>
@@ -466,7 +469,7 @@ function QueueCard({ card, onEdit, onOpen, onSend, onSettle, onSkip }) {
               <Button kind="primary" busy={busy} disabled={Boolean(card.wait)} onClick={() => run(() => onSend(card.id))}>Send</Button>
             ) : (
               <Button kind="primary" icon="copy" busy={busy} disabled={Boolean(card.wait)} onClick={handleOpenAndPublish}>
-                {copied ? "Copied — open post" : "Open and publish"}
+                Open and publish
               </Button>
             )}
             <Button icon="edit" onClick={() => setEditing(true)}>Edit</Button>

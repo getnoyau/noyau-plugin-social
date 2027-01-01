@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { openCard, publishNote, writtenAnswer } from "../ui-src/comment-open.js";
 import { ACTIONS, buttonsOf, lacksComputer, lastRoundText, momentText, ownNote, reasonOf, secondStepOf, sentenceOf, setupOf, sortNetworks } from "../ui-src/comment-setup.js";
 
 test("networks: account and on, then account only, then none, keeping Noyau's order inside each group", () => {
@@ -88,4 +89,26 @@ test("answers never offer a way the server refuses", () => {
   assert.equal(setupOf(onComputer({ state: "ready", code: "signedIn", action: null, kinds: { own } })).kinds.own.action, "byHand");
   assert.equal(setupOf({ ...onComputer({ ...own, kind: "own" }), isOn: false }).action, "byHand");
   assert.equal(setupOf({ ...onComputer({ kinds: { own } }), ownModes: MODES }).kinds.own.action, "useComputer", "the day Noyau accepts it");
+});
+
+test("X opens the answer already written, to the right post; the other networks say to paste it", () => {
+  const card = { network: "x", url: "https://x.com/atlas_hq/status/1234567890123456789", text: "50% faster & calmer #ci" };
+  assert.equal(writtenAnswer(card), "https://x.com/intent/tweet?in_reply_to=1234567890123456789&text=50%25%20faster%20%26%20calmer%20%23ci");
+  // Under the project's own post the answer goes to the comment, never to the post.
+  assert.match(writtenAnswer({ ...card, kind: "ownAnswer", parentCommentId: "9876543210987654321" }), /in_reply_to=9876543210987654321&/);
+  for (const other of [{ kind: "ownAnswer", parentCommentId: "c1" }, { url: "https://x.com/atlas_hq" }, { url: "https://evil.example/a/status/1" }, { network: "threads" }]) assert.equal(writtenAnswer({ ...card, ...other }), null);
+  assert.match(publishNote(card, { account: "@atlas_hq" }), /already written.*@atlas_hq, then press Post/);
+  assert.match(publishNote({ network: "threads" }, { account: "@atlas", keys: " with Cmd+V" }), /Paste it with Cmd\+V, as @atlas/);
+});
+
+test("a prepared comment is counted before the site opens, and comes back to ready when it does not open", async () => {
+  const run = async (open) => {
+    const calls = [];
+    const step = (name) => async (...args) => { calls.push([name, ...args]); };
+    const failure = await openCard({ id: "c1", status: "ready", network: "threads", url: "https://www.threads.com/@a/post/b" }, { mark: step("mark"), open: async (url) => { calls.push(["open", url]); return open(); }, settle: step("settle") }).catch((error) => error.message);
+    return [failure, calls.map(([name]) => name), calls.at(-1)];
+  };
+  assert.deepEqual((await run(() => ({ opened: true }))).slice(0, 2), [undefined, ["mark", "open"]]);
+  assert.deepEqual(await run(() => { throw new Error("Link refused."); }), ["Link refused.", ["mark", "open", "settle"], ["settle", "c1", "notSent"]]);
+  assert.deepEqual((await run(() => ({ opened: false })))[1], ["mark", "open", "settle"]);
 });
