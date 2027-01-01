@@ -91,6 +91,7 @@ for (const look of LOOKS) {
     await clean(connections, `services-connected-${look.name}`);
     const accounts = await social.openTab(context, "Accounts");
     for (const text of ["Instagram · Official API", "Facebook · Official API", "YouTube · Official API", "X · TwitterAPIs, billed per read", "LinkedIn · Needs a connected service"]) await expect(row(accounts.frame, text)).toHaveCount(1, { timeout: 20_000 });
+    await expect(row(accounts.frame, "Facebook · Official API")).toContainText("Facebook gave no views and reach for this Page.");
     await accounts.frame.getByRole("button", { name: "Edit @atlas_hq on X" }).click();
     await expect(accounts.frame.getByLabel("TwitterAPIs account")).toHaveValue("handle");
     await clean(accounts, `services-accounts-${look.name}`);
@@ -100,7 +101,15 @@ for (const look of LOOKS) {
     await expect(overview.frame.locator('article[data-network="x"]')).toContainText("TwitterAPIs, billed per read");
     await expect(overview.frame.locator(".strip-error")).toHaveCount(0);
     await clean(overview, `services-overview-${look.name}`);
-    expect([...connections.errors, ...accounts.errors, ...overview.errors]).toEqual([]);
+    // The posts of the direct connections: in the grid, and ranked in the audit.
+    const preview = await social.openTab(context, "Preview");
+    await preview.frame.getByRole("button", { name: "@atlas.page on Facebook" }).click({ timeout: 20_000 });
+    await expect(part(preview.frame, "Draft profile").getByRole("button", { name: /^Published, .*A week in one minute/ })).toHaveCount(1, { timeout: 20_000 });
+    await clean(preview, `services-preview-${look.name}`);
+    const audit = await social.openTab(context, "Audit");
+    for (const text of ["A week in one minute", "A calm week #planning"]) await expect(audit.frame.getByText(text).first()).toBeVisible({ timeout: 30_000 });
+    await clean(audit, `services-audit-${look.name}`);
+    expect([...connections.errors, ...accounts.errors, ...overview.errors, ...preview.errors, ...audit.errors]).toEqual([]);
     await context.close();
   });
 }

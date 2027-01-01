@@ -113,7 +113,7 @@ function Service({ service, project, projectOf, networks, alone, followed, onSta
     {connected && service.byHandle && <p className="panel-body panel-body--first note">Reads the accounts of this project by their handle. There is nothing to link.</p>}
     {connected && service.note && <p className="panel-body panel-body--first note">{service.note}</p>}
     {accounts.length > 0 && <ul className="rows" aria-label={`Accounts in ${name}`}>{accounts.map((item) => <li key={item.id} className="row"><NetworkIcon network={item.network} size={18} /><div className="row-text"><strong>{item.handle && !item.unknown ? at(item.handle.replace(/^@/, "")) : item.name}</strong><span>{[item.group, item.followers !== null && `${count(item.followers)} followers`, item.publishes === true && "Can publish", item.publishes === false && "Figures only", followed(item.id) && "In this project"].filter(Boolean).join(" · ") || item.name}</span>{item.lost && <span className="row-error">Reconnect this account in {name}</span>}</div></li>)}</ul>}
-    <footer className="strip strip--wrap"><span>{[...service.can.map((ability) => ABILITIES[ability]), ...(service.can.length === 1 ? ["Read only"] : []), ...(service.paid ? ["Billed per read"] : [])].join("\u00a0· ")}</span>
+    <footer className="strip strip--wrap"><span>{[...service.can.map((ability) => ABILITIES[ability]), ...(service.can.includes("publish") ? [] : ["Read only"]), ...(service.paid ? ["Billed per read"] : [])].join("\u00a0· ")}</span>
       {connected ? <Button kind="ghost" onClick={() => onOpen("accounts")}>Choose this project's accounts</Button> : <Button kind="ghost" onClick={() => noyau.open(service.site).catch(() => {})}>Open {name}'s site</Button>}</footer>
   </section>;
 }

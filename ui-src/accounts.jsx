@@ -145,7 +145,7 @@ function AccountRow({ account, services, onEdit, onEnter, onRemove }) {
   const linked = connected.length ? `${connected.map((service) => `${service.name === account.label ? "Official API" : service.name}${service.paid ? ", billed per read" : ""}${readsFigures(service) ? "" : ", publishes only"}`).join(" and ")}${status?.partial ? ", some figures missing" : status?.code === "no-followers" ? ", no follower count" : ""}` : gone.length ? `${gone[0].name} not connected` : status?.source === "agents" ? "From your agents" : status?.source === "manual" ? "Entered by hand" : status?.note || account.byHand || "Public page";
   return <li className={account.byHand && !asking ? "row row--wrap" : "row"}>
     <NetworkIcon network={account.network} size={18} />
-    <div className="row-text"><strong>{at(account.handle)}</strong><span>{account.label} · {linked}</span>{status?.error && <span className="row-error">{status.error}</span>}</div>
+    <div className="row-text"><strong>{at(account.handle)}</strong><span>{account.label} · {linked}</span>{status?.lacking && <span>{status.lacking}</span>}{status?.error && <span className="row-error">{status.error}</span>}</div>
     {asking
       ? <div className="row-actions"><Button onClick={() => setAsking(false)}>Keep</Button><Button kind="danger" onClick={onRemove}>Remove and delete history</Button></div>
       : <div className="row-actions">{account.byHand && <Button label={`Enter figures of ${at(account.handle)} on ${account.label}`} onClick={onEnter}>Enter figures</Button>}<Button kind="ghost" icon="edit" label={`Edit ${at(account.handle)} on ${account.label}`} onClick={onEdit} /><Button kind="ghost" icon="trash" label={`Remove ${at(account.handle)} on ${account.label}`} onClick={() => setAsking(true)} /></div>}

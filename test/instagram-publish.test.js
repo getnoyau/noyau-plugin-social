@@ -102,7 +102,7 @@ test("a key that only reads: its figures stay, and publishing is refused in clea
   for (const token of ["unified", "login"]) {
     const { service, create, schedule, call, containers } = await bench({ state: { publishes: false }, token });
     const { can, accounts, note, connected } = await service();
-    assert.deepEqual([connected, can, accounts[0].publishes], [true, ["stats"], false]);
+    assert.deepEqual([connected, can, accounts[0].publishes], [true, ["stats", "posts", "insights"], false]);
     assert.match(note, /^This key only reads figures\. To publish/);
     assert.match(issue(await schedule((await create()).id)), /key of @atlas\.app only reads figures/);
     const board = await call("GET", "/calendar", { query: { project, from: at(0), to: at(24 * HOUR) } });
@@ -114,12 +114,12 @@ test("a key that only reads: its figures stay, and publishing is refused in clea
 test("a key that publishes says so; one that could not be asked is not known, and is not called read only", async () => {
   const { service, state, key, call } = await bench();
   const known = await service();
-  assert.deepEqual([known.can, known.accounts[0].publishes], [["stats", "publish"], true]);
+  assert.deepEqual([known.can, known.accounts[0].publishes], [["stats", "publish", "posts", "insights"], true]);
   assert.match(known.note, /This key can publish\. While your Meta app is in Development mode, only people with a role on it see the posts\./);
   state.limitDown = true;
   await key();
   const unknown = await service();
-  assert.deepEqual([unknown.can, unknown.accounts[0].publishes], [["stats", "publish"], null]);
+  assert.deepEqual([unknown.can, unknown.accounts[0].publishes], [["stats", "publish", "posts", "insights"], null]);
   assert.match(unknown.note, /does not know yet/);
   // An unknown right does not close the calendar.
   assert.equal((await call("GET", "/calendar", { query: { project, from: at(0), to: at(24 * HOUR) } })).connected, true);

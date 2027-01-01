@@ -15662,7 +15662,7 @@ Rules:
         ] })
       ] }, item.id)) }),
       /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("footer", { className: "strip strip--wrap", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: [...service.can.map((ability) => ABILITIES[ability]), ...service.can.length === 1 ? ["Read only"] : [], ...service.paid ? ["Billed per read"] : []].join("\xA0\xB7 ") }),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: [...service.can.map((ability) => ABILITIES[ability]), ...service.can.includes("publish") ? [] : ["Read only"], ...service.paid ? ["Billed per read"] : []].join("\xA0\xB7 ") }),
         connected ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Button, { kind: "ghost", onClick: () => onOpen("accounts"), children: "Choose this project's accounts" }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(Button, { kind: "ghost", onClick: () => noyau.open(service.site).catch(() => {
         }), children: [
           "Open ",
@@ -15903,6 +15903,7 @@ Rules:
           " \xB7 ",
           linked
         ] }),
+        status?.lacking && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { children: status.lacking }),
         status?.error && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "row-error", children: status.error })
       ] }),
       asking ? /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "row-actions", children: [
@@ -19652,7 +19653,7 @@ Rules:
     ] });
     if (!list2.accounts.length) return /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)(import_jsx_runtime28.Fragment, { children: [
       failed,
-      /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(Empty, { title: "No profile to preview", action: /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(Button, { kind: "primary", onClick: () => onOpen("accounts"), children: "Add accounts" }), children: "Add an Instagram or TikTok account to see its profile with your planned posts." })
+      /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(Empty, { title: "No profile to preview", action: /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(Button, { kind: "primary", onClick: () => onOpen("accounts"), children: "Add accounts" }), children: "Add an Instagram, Facebook or TikTok account to see its profile with your planned posts." })
     ] });
     const account = list2.accounts.find(({ id }) => id === chosen) || list2.accounts.find(({ posts }) => posts) || list2.accounts.find(({ linked }) => linked) || list2.accounts[0];
     return /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("div", { className: "stack", children: [

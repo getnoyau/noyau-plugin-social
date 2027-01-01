@@ -247,7 +247,7 @@ test("deleted on Facebook by hand: said at its time", async () => {
 test("the right is missing: the figures stay, and the reason is said", async () => {
   const { service, create, schedule } = await bench({ state: { publishes: false } });
   const { can, note, accounts } = await service();
-  assert.deepEqual([can, accounts[0].publishes], [["stats"], false]);
+  assert.deepEqual([can, accounts[0].publishes], [["stats", "posts", "insights"], false]);
   assert.match(note, /only reads figures/);
   assert.match(issue(await schedule((await create()).id)), /only reads figures/);
   const other = await bench({ state: { pageTasks: ["ANALYZE"] } });
@@ -257,7 +257,7 @@ test("the right is missing: the figures stay, and the reason is said", async () 
 test("what cannot be known is not called missing: the key of a Page, or Facebook away", async () => {
   const page = await bench({ key: KEYS["facebook-page"] });
   const known = await page.service();
-  assert.deepEqual([known.accounts[0].publishes, known.can], [null, ["stats", "publish"]]);
+  assert.deepEqual([known.accounts[0].publishes, known.can], [null, ["stats", "publish", "posts", "insights"]]);
   await page.plan();
   assert.equal(page.posts().length, 1, "it can still publish");
   const away = await bench({ state: { permissionsDown: true } });

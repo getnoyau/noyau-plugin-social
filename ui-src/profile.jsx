@@ -1,4 +1,4 @@
-// Preview of an Instagram or TikTok profile: as it is now, and with the planned posts above. Dragging a planned post exchanges times.
+// Preview of an Instagram, Facebook or TikTok profile: as it is now, and with the planned posts above. Dragging a planned post exchanges times.
 import { useEffect, useRef, useState } from "react";
 import { noyau, withQuery } from "./bridge.js";
 import { dayKey, longDay, tileDay, timeOf } from "./dates.js";
@@ -221,7 +221,7 @@ export function ProfilePreview({ project, refreshed, onOpen }) {
   const [profileError, setProfileError] = useState("");
   const failed = listError && <Banner action={<Button busy={busy} onClick={() => load()}>Try again</Button>}>{listError}</Banner>;
   if (!list) return failed || <div className="stack" aria-busy="true" aria-label="Reading the accounts"><Skeleton width="50%" height={32} /><Skeleton height={420} /></div>;
-  if (!list.accounts.length) return <>{failed}<Empty title="No profile to preview" action={<Button kind="primary" onClick={() => onOpen("accounts")}>Add accounts</Button>}>Add an Instagram or TikTok account to see its profile with your planned posts.</Empty></>;
+  if (!list.accounts.length) return <>{failed}<Empty title="No profile to preview" action={<Button kind="primary" onClick={() => onOpen("accounts")}>Add accounts</Button>}>Add an Instagram, Facebook or TikTok account to see its profile with your planned posts.</Empty></>;
   const account = list.accounts.find(({ id }) => id === chosen) || list.accounts.find(({ posts }) => posts) || list.accounts.find(({ linked }) => linked) || list.accounts[0];
   return <div className="stack">
     <div className="section-head"><div><h2>Preview</h2><p>The profile as it is now, and with the posts you planned.</p></div></div>

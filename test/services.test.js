@@ -9,7 +9,7 @@ import { PROVIDERS } from "../lib/providers/index.js";
 import { addDays, dayOf } from "../lib/stats.js";
 import { runSnapshots } from "../lib/sync.js";
 import { FILE, instructionsFor } from "../ui-src/instructions.js";
-import { answerService, KEYS, threadsViews } from "./fake-services.js";
+import { answerService, KEYS, pageViews, threadsViews } from "./fake-services.js";
 import { fakeFetch, KEY } from "./fake-zernio.js";
 
 const manifest = JSON.parse(readFileSync(new URL("../noyau-plugin.json", import.meta.url)));
@@ -28,7 +28,7 @@ function bench(state = {}) {
   state.requests ||= [];
   const zernio = fakeFetch(state);
   const app = testPlugin({ ...plugin, routes: { ...plugin.routes, "POST /later": ({ body }, ctx) => runSnapshots(ctx, body) } }, {
-    permissions: manifest.permissions, accountSchedules: ["snapshots"], web: async () => ({ status: 200, text: "" }),
+    permissions: manifest.permissions, accountSchedules: ["snapshots", "insights"], web: async () => ({ status: 200, text: "" }),
     noyau: { projects: { links: () => ({ links: [], truncated: false }), data: () => ({ data: null, updatedAt: null }) } },
     fetch: async (url, init) => {
       assert.ok(!Object.values(KEYS).some((key) => String(url).replace(ITSELF, "").includes(key)), "a key never goes in an address");
@@ -43,6 +43,8 @@ function bench(state = {}) {
     add: (network, handle = NAMES[network], where = project) => call("POST", "/accounts", { body: { project: where, items: [{ network, handle }] } }),
     row: async (where = project) => (await call("GET", "/accounts", { query: { project: where } })).accounts[0],
     card: async () => (await call("GET", "/dashboard", { query: { project } })).cards[0],
+    audit: async () => { await call("POST", "/audit", { body: { project } }); await app.schedule("insights", { as: "test" }); return call("GET", "/audit", { query: { project } }); },
+    grid: async (network) => { const { accounts } = await call("GET", "/profiles", { query: { project } }); return call("POST", "/profile/sync", { body: { project, account: accounts.find((account) => account.network === network).id } }); },
     history: () => { const all = app.storage(); return all[Object.keys(all).find((name) => name.startsWith("history."))] || {}; },
     // A run as it would be some days from now.
     later: (days) => app.route("POST", "/later", { body: { now: Date.now() + days * DAY } }),
@@ -250,6 +252,84 @@ test("Facebook: the token of a person or of a Page; plays that cannot be read ke
     const next = history()[dayOf(Date.now() + 2 * DAY)].facebook;
     assert.deepEqual([next.followers, next.likes, next.views, (await row()).status.partial], [900, 2, undefined, true]);
   }
+});
+
+const figuresIn = ({ posts }) => posts.map(({ format, url, views, reach, likes, comments, shares, saves }) => [format, url, views, reach, likes, comments, shares, saves]);
+const tilesIn = ({ current, error }) => [error, current.map(({ kind, text, url, thumb }) => [kind, text, url, Boolean(thumb)])];
+
+test("Facebook: the views and reach of each day, and the posts of the Page with their figures", async () => {
+  const { add, audit, connect, grid, history, row } = bench({ pageViews: true, writtenPost: true });
+  await add("facebook");
+  await connect("facebook");
+  const days = history();
+  const [yesterday, oldest] = [addDays(today, -2), addDays(today, -80)];
+  for (const date of [yesterday, oldest]) assert.deepEqual([days[date].facebook.views, days[date].facebook.reach], [pageViews(Date.parse(date)), pageViews(Date.parse(date)) - 100], date);
+  assert.deepEqual([days[today].facebook.followers, days[today].facebook.views, (await row()).status.lacking], [900, undefined, undefined], "the day is not over");
+  // The reel is in both lists of Facebook: once here. Its reach is not given, and not said to be 0.
+  assert.deepEqual(figuresIn(await audit()), [
+    ["video", "https://www.facebook.com/reel/7001/", 600, undefined, 20, 3, 4, undefined],
+    ["image", "https://www.facebook.com/1001/posts/2", 300, 210, 9, 1, 2, undefined],
+  ]);
+  assert.deepEqual(tilesIn(await grid("facebook")), [null, [["video", "A week in one minute", "https://www.facebook.com/reel/7001/", true], ["image", "Three boards #planning", "https://www.facebook.com/1001/posts/2", true]]]);
+});
+
+test("Facebook: the views of the Page already hold the plays of its reels", async () => {
+  const { add, connect, history, later, state } = bench({ pageViews: true });
+  await add("facebook");
+  await connect("facebook");
+  state.growth = 7;
+  await later(1);
+  const next = history()[dayOf(Date.now() + DAY)].facebook;
+  assert.deepEqual([next.likes, next.views], [7, undefined]);
+});
+
+test("Facebook: a reach that is refused, not allowed or not given is said in words, and the rest stays", async () => {
+  for (const [state, said, views] of [
+    [{ pageViews: true, refusedPageMetric: "page_total_media_view_unique" }, /does not give the reach of this Page/, true],
+    [{ noInsights: true }, /views and reach .* lacks the permission read_insights/, false],
+    [{}, /gave no views and reach/, false],
+  ]) {
+    const { add, connect, history, row } = bench(state);
+    await add("facebook");
+    await connect("facebook");
+    const { status } = await row();
+    assert.equal(status.ok, true);
+    assert.match(status.lacking, said);
+    const day = history()[addDays(today, -2)]?.facebook || {};
+    assert.deepEqual([history()[today].facebook.followers, day.views !== undefined, "reach" in day], [900, views, false]);
+  }
+});
+
+test("Instagram: the posts of both kinds of token with their figures; a refused figure or an old post leaves the others", async () => {
+  for (const key of ["instagram", "instagram-unified"]) {
+    const { add, audit, connect, grid } = bench();
+    await add("instagram");
+    await connect("instagram", KEYS[key]);
+    assert.deepEqual(figuresIn(await audit()), [
+      ["video", "https://www.instagram.com/reel/one/", 900, 700, 40, 6, 6, 8],
+      ["carousel", "https://www.instagram.com/p/two/", 900, 700, 20, 2, 6, 8],
+    ], key);
+    assert.deepEqual(tilesIn(await grid("instagram")), [null, [["video", "A calm week #planning", "https://www.instagram.com/reel/one/", true], ["album", "Three boards", "https://www.instagram.com/p/two/", true]]]);
+  }
+  const part = bench({ missingPostMetric: "shares" });
+  await part.add("instagram");
+  await part.connect("instagram");
+  assert.deepEqual((await part.audit()).posts.map(({ views, shares }) => [views, shares]), [[900, undefined], [900, undefined]]);
+  const old = bench({ oldPost: true });
+  await old.add("instagram");
+  await old.connect("instagram");
+  assert.deepEqual((await old.audit()).posts.map(({ views, likes }) => [views, likes]), [[undefined, null], [900, 40], [900, 20]]);
+});
+
+test("audit: the refused key of one service leaves the posts of the others, and says so", async () => {
+  const { add, audit, connect, state } = bench();
+  await add("instagram");
+  await add("facebook");
+  await connect("instagram");
+  await connect("facebook");
+  state.facebookToken = "another token";
+  const { error, posts, skipped } = await audit();
+  assert.deepEqual([error, [...new Set(posts.map(({ network }) => network))], skipped.map(({ label, action }) => [label, action])], [null, ["instagram"], [["Facebook @atlas.page", "connections"]]]);
 });
 
 const PAGE_KEY = { access_token: KEYS["facebook-page"] };

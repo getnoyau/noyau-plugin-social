@@ -111,7 +111,7 @@ test("audit: each account left out says what to do, and a new link reads the pos
   const before = await audit();
   assert.equal(before.total, 0);
   assert.deepEqual(before.skipped.map(({ reason, action }) => [reason, action]), [
-    ["Connect Zernio or Buffer in Connections, then link Instagram @atlas.app in Accounts to get its posts.", "connections"],
+    ["Connect Zernio, Instagram, or Buffer in Connections, then link Instagram @atlas.app in Accounts to get its posts.", "connections"],
     ["Connect Zernio in Connections, then link Telegram @atlas_news in Accounts to get its posts.", "connections"],
   ]);
   // Connecting links the account Zernio has: the audit kept from before is out of date.

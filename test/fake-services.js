@@ -60,12 +60,28 @@ function uploads(url, token, state, { method, headers }) {
   return ok({ success: true, message: "Upload successful." });
 }
 
+// What an Instagram account published: a reel and an album, and with `state.oldPost` a newer one without figures. `state.missingPostMetric`: a figure Meta refuses.
+function instagramPosts(url, path, ids, state, { method = "GET" } = {}) {
+  const [, id, edge] = path.split("/");
+  if (method !== "GET") return null;
+  if (ids.includes(id) && edge === "media") return ok({ data: [
+    ...(state.oldPost ? [{ id: "9300", media_type: "IMAGE", permalink: "https://www.instagram.com/p/old/", timestamp: ago(4).replace(/\.\d+Z/, "+0000"), comments_count: 1 }] : []),
+    { id: "9301", caption: "A calm week #planning", media_type: "VIDEO", media_url: "https://scontent.cdninstagram.com/v/reel.mp4", thumbnail_url: "https://scontent.cdninstagram.com/v/reel.jpg", permalink: "https://www.instagram.com/reel/one/", timestamp: ago(5).replace(/\.\d+Z/, "+0000"), like_count: 40, comments_count: 6 },
+    { id: "9302", caption: "Three boards", media_type: "CAROUSEL_ALBUM", media_url: "https://scontent.cdninstagram.com/v/album.jpg", permalink: "https://www.instagram.com/p/two/", timestamp: ago(8).replace(/\.\d+Z/, "+0000"), like_count: 20, comments_count: 2 },
+  ] });
+  if (!["9300", "9301", "9302"].includes(id) || edge !== "insights") return null;
+  const names = url.searchParams.get("metric").split(",");
+  if (id === "9300" || names.includes(state.missingPostMetric)) return meta(100);
+  const values = { views: 900, reach: 700, saved: 8, shares: 6 };
+  return ok({ data: names.map((name) => ({ name, period: "lifetime", values: [{ value: values[name] }] })) });
+}
+
 function instagram(url, token, state, options) {
   if (token !== (state.instagramToken || KEYS.instagram)) return meta(190, 401);
   const path = url.pathname.replace(/^\/v[\d.]+/, "");
   if (path === "/refresh_access_token") { state.instagramToken = `${KEYS.instagram}-renewed`; return ok({ access_token: state.instagramToken, token_type: "bearer", expires_in: 5_184_000 }); }
   if (path === "/me") return ok({ user_id: "178400001", username: "atlas.app", name: "Atlas", followers_count: 5200, media_count: 41 });
-  return path === "/me/insights" ? figures(url, state) : publishing(url, path, ["178400001"], state, options) || meta(100);
+  return path === "/me/insights" ? figures(url, state) : instagramPosts(url, path, ["178400001"], state, options) || publishing(url, path, ["178400001"], state, options) || meta(100);
 }
 function figures(url, state) {
   const names = url.searchParams.get("metric").split(",");
@@ -81,7 +97,7 @@ function unified(url, state, options) {
   // Not an Instagram account: the system user of the portfolio.
   if (path === "/me") return ok({ id: "9000001" });
   if (path === "/me/assigned_instagram_accounts") return lacks === "instagram_basic" ? meta(10, 403) : ok({ data: accounts, paging: { cursors: { before: "a", after: "b" } } });
-  const published = publishing(url, path, accounts.map((item) => item.id), state, options);
+  const published = instagramPosts(url, path, accounts.map((item) => item.id), state, options) || publishing(url, path, accounts.map((item) => item.id), state, options);
   if (published) return published;
   const [, id, edge] = path.split("/");
   const account = accounts.find((item) => item.id === id);
@@ -133,6 +149,23 @@ function pagePublishing(path, state, { method = "GET", body, form, headers = {} 
   return state.feedLost ? { status: 503, body: { error: SECRET } } : ok({ id: state.pagePosts.at(-1).id });
 }
 
+// The views and reach of the Page, with `state.pageViews`: none is given for a small Page. `state.refusedPageMetric`: a figure Meta ended. `state.noInsights`: the key lacks the right.
+export const pageViews = (time) => 400 + (Math.floor(time / DAY) % 50);
+function pageInsights(url, path, state) {
+  const names = (url.searchParams.get("metric") || "").split(",");
+  if (state.noInsights) return meta(200, 403);
+  if (names.includes(state.refusedPageMetric)) return meta(100);
+  if (path === "/1001_2/insights") return ok({ data: names.map((name) => ({ name, period: "lifetime", values: [{ value: { post_media_view: 300, post_total_media_view_unique: 210 }[name] }] })) });
+  if (path !== "/1001/insights") return null;
+  if (names.some((name) => !["page_media_view", "page_total_media_view_unique"].includes(name))) return meta(100);
+  const [since, until] = ["since", "until"].map((name) => Number(url.searchParams.get(name)) * 1000);
+  if (until - since > 90 * DAY) return meta(100);
+  const values = [];
+  // Days that end at 8:00, as Meta gives them, and only once they are over.
+  for (let end = since + 8 * 3_600_000; end <= until; end += DAY) values.push(end);
+  return ok({ data: state.pageViews ? names.map((name) => ({ name, period: "day", values: values.map((end) => ({ value: pageViews(end - DAY) - (name === "page_media_view" ? 0 : 100), end_time: new Date(end).toISOString().replace(".000Z", "+0000") })) })) : [] });
+}
+
 const summary = (count) => ({ data: [], summary: { total_count: count } });
 function facebook(url, token, state, options) {
   const path = url.pathname.replace(/^\/v[\d.]+/, "");
@@ -153,13 +186,16 @@ function facebook(url, token, state, options) {
   }
   if (token !== KEYS["facebook-page"]) return meta(190, 401);
   if (path === "/me") return ok(page);
+  const seen = path.endsWith("/insights") && pageInsights(url, path, state);
+  if (seen) return seen;
+  if (path === "/1001" && url.searchParams.get("fields")?.startsWith("picture")) return ok({ id: "1001", picture: { data: { url: "https://scontent.xx.fbcdn.net/v/page.jpg" } } });
   const published = pagePublishing(path, state, options);
   if (published) return published;
-  if (path === "/1001/video_reels") return ok({ data: [{ id: "7001", created_time: ago(5), likes: summary(total(state, 20)), comments: summary(3) }] });
+  if (path === "/1001/video_reels") return ok({ data: [{ id: "7001", created_time: ago(5), description: "A week in one minute", permalink_url: "/reel/7001/", picture: "https://scontent.xx.fbcdn.net/v/reel.jpg", likes: summary(total(state, 20)), comments: summary(3) }] });
   if (path === "/7001/video_insights") return state.noPlays ? meta(10, 403) : ok({ data: [{ name: "blue_reels_play_count", values: [{ value: total(state, 600) }] }, { name: "post_video_social_actions", values: [{ value: { SHARE: 4 } }] }] });
   if (path === "/1001/published_posts") return ok({ data: [
     { id: "1001_1", created_time: ago(5), permalink_url: "https://www.facebook.com/reel/7001/", likes: summary(total(state, 20)), comments: summary(3) },
-    ...(state.writtenPost ? [{ id: "1001_2", created_time: ago(6), permalink_url: "https://www.facebook.com/1001/posts/2", likes: summary(total(state, 9)), comments: summary(1), shares: { count: 2 } }] : []),
+    ...(state.writtenPost ? [{ id: "1001_2", created_time: ago(6), message: "Three boards #planning", full_picture: "https://scontent.xx.fbcdn.net/v/post.jpg", attachments: { data: [{ media_type: "photo" }] }, permalink_url: "https://www.facebook.com/1001/posts/2", likes: summary(total(state, 9)), comments: summary(1), shares: { count: 2 } }] : []),
   ] });
   return meta(100);
 }
